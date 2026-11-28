@@ -723,6 +723,48 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**28/11, 17:45–21:35: a fila soldada pelo Ivo; os dez fios lidos na foto dele; a conferência a
+multímetro, de fio a fio.**
+
+- **17:45:** a plaquinha ainda não estava soldada, e ele pediu outra vez a imagem e a lista,
+  fáceis de seguir. O desenho único deu lugar a quatro cartões, um por momento (as peças, os fios,
+  as tiras de solda por baixo e o multímetro): `docs/caixas/caixa1-fila-passo-1-pecas.jpg` a
+  `-passo-4-multimetro.jpg`, feitos por `software/ferramentas/caixas/caixa1_fila_passos.py`.
+- **21:01: soldou.** Mandou uma foto da plaquinha com os dez fios; as cores dos fios novos repetem
+  as dos antigos. A foto foi lida furo a furo, com a grelha das letras e das filas ajustada aos
+  furos da placa (232 furos, um pixel de erro médio): as quatro peças e os cinco fios novos estão
+  nos furos do desenho. Os fios, com o número que levam na foto marcada:
+
+  | N.º | Fio | Furo | O que é |
+  |---|---|---|---|
+  | 1 | azul da esquerda | D3 | dados do vento (já estava) |
+  | 2 | branco da esquerda | H4 | massa do mostrador do vento (já estava) |
+  | 3 | branco do meio | N5 | SENSOR GND |
+  | 4 | verde do meio | N4 | GND da caixa 1 (o verde sem fita) |
+  | 5 | amarelo | N3 | RX2 |
+  | 6 | roxo da frente | Q9 | RODA, lado do D27 |
+  | 7 | laranja | T7 | RODA, lado dos 3,3 V |
+  | 8 | verde da direita | T3 | 3V3 da caixa 1 (o verde com fita) |
+  | 9 | roxo de trás | V3 | SENSOR VIN |
+  | 10 | azul da direita | W9 | D27 |
+
+- **A fita.** Pediu-se-lhe um bocado de fita na ponta solta dos três fios novos que repetem a cor
+  de um antigo: o 3, o 9 e o 10. "Com fita" passa a ser: o verde dos 3,3 V, o branco e o roxo do
+  sensor e o azul do D27. Os desenhos usam o número e a cor com ou sem fita.
+- **A conferência a multímetro mede-se de fio a fio, na ponta solta.** No apito, com uma ponta
+  sempre no 4: com o 3 apita; com o 8, o 5, o 2 e o 1 não apita. Depois o 8 com o 9 apita e o 6 com
+  o 7 não apita. Em ohms: 4 com 6 dá 10 kΩ, 8 com 7 dá 1 kΩ e 6 com 10 dá 1 kΩ. São as medições do
+  cartão 4, ditas pelos fios dele.
+- **Desenhos:** `docs/caixas/caixa1-fila-soldada-os-dez-fios.jpg` e
+  `docs/caixas/caixa1-fila-soldada-multimetro.jpg` (a foto dele marcada); e, refeitos com os
+  números e as cores, `docs/caixas/caixa1-fila-ligacoes.jpg` e `docs/caixas/caixa1-esquema-barco.jpg`.
+- **Visto na foto, sem ser defeito.** Há solda em furos vazios ao lado das tiras (o W3, o N9, o O10
+  e o P10): são furos sem nada ligado. E o azul do vento entra no D3, com a perna da resistência de
+  1 kΩ no E3: uma coluna ao lado do desenho de 27/11 (C3 e D3). O circuito é o mesmo, e foi assim
+  que a plaquinha passou o ensaio de 27/11.
+- **Por fazer:** ele dizer o que deram as dez medições; ligar pela folha das ligações; e os ensaios
+  em casa (sensor, vento e roda).
+
 **28/11, 14:59–15:50: o Ivo quer instalar hoje, com a caixa 2; a revisão da regra da roda e a
 versão 0.3.4.**
 
