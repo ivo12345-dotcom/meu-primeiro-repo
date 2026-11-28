@@ -351,8 +351,8 @@ Ligações, com o cabo USB fora (`docs/caixas/vento-plaquinha-ensaio-ligacoes.jp
 dados da plaquinha (furo C3), um GND à massa do lado do mostrador (H4), RX2 ao furo N3, o outro GND ao
 N4, 3V3 ao T3. O 3V3 e um dos GND são os do sensor: o vermelho e o cinzento dele saem durante o
 ensaio e voltam no fim. Na plaquinha do Ivo os fios ficaram: azul em D3 (no desenho, C3), branco em H4, amarelo em N3,
-verde sem fita em N4 e verde com fita em T3 (no desenho de montagem, "AMARELO" e "VERDE" são as
-cores dos fios da ficha do mostrador, que ligam ao C3 e ao H4).
+um verde em N4 e outro verde em T3: são os fios 1, 2, 5, 4 e 8 da tabela mais abaixo (no desenho de
+montagem, "AMARELO" e "VERDE" são as cores dos fios da ficha do mostrador, que ligam ao C3 e ao H4).
 
 ```
 node ensaio/plaquinha-vento.js COM3        (três fases de 20 s; outro número de segundos a seguir à porta)
@@ -391,24 +391,27 @@ log precisam todos dele. A plaquinha do vento já o recebe (furo T3) e à massa 
 fazem-se nela, e as peças da roda do log ficam na mesma placa. Desenho de montagem, com a conferência
 a multímetro: `docs/caixas/caixa1-fila-montagem.jpg`, feito por
 `software/ferramentas/caixas/caixa1_fila.py` (que só desenha se as pontes derem o circuito). Onde os
-fios ligam na placa da caixa 1: `docs/caixas/caixa1-fila-ligacoes.jpg`.
+fios ligam, só pelos números: `docs/caixas/caixa1-fila-ligacoes.jpg` (na placa da caixa 1) e
+`docs/caixas/caixa1-fila-ligacoes-sensor.jpg` (no sensor).
 
 | N.º | Fio da plaquinha | Furo | Para onde vai |
 |---|---|---|---|
-| 8 | verde com fita | T3 | pino 3V3 da placa (1.º da fila do botão BOOT, a contar da ficha USB) |
-| 4 | verde sem fita | N4 | pino GND ao lado (2.º) |
+| 8 | verde | T3 | pino 3V3 da placa (1.º da fila do botão BOOT, a contar da ficha USB): é onde estava o vermelho do sensor |
+| 4 | verde | N4 | pino GND ao lado (2.º): é onde estava o cinzento do sensor |
 | 5 | amarelo | N3 | RX2 (6.º) |
-| 10 | azul com fita | W9 | D27: na outra fila, o 6.º a contar da ficha USB (o 1.º dessa fila é o VIN, 5 V) |
-| 9 | roxo com fita | V3 | pino VIN do sensor |
-| 3 | branco com fita | N5 | pino GND do sensor |
-| 7 e 6 | laranja e roxo sem fita | T7 e Q9 | os dois fios da roda do log, por qualquer ordem |
-| 1 e 2 | azul e branco sem fita | D3 e H4 | no barco, o amarelo e o verde da ficha do mostrador do vento |
+| 10 | azul | W9 | D27: na outra fila, o 6.º a contar da ficha USB, mesmo em frente ao RX2 (o 1.º dessa fila é o VIN, 5 V) |
+| 9 | roxo | V3 | pino VIN do sensor, no lugar do vermelho |
+| 3 | branco | N5 | pino GND do sensor, no lugar do cinzento |
+| 7 e 6 | laranja e roxo | T7 e Q9 | os dois fios da roda do log, por qualquer ordem |
+| 1 e 2 | azul e branco | D3 e H4 | no barco, o amarelo e o verde da ficha do mostrador do vento |
 
 As cores são as dos fios que o Ivo soldou a 28/11, e repetem-se: por isso cada fio tem um número, o
-da foto dele marcada (`docs/caixas/caixa1-fila-soldada-os-dez-fios.jpg`), e os três fios novos que
-repetem a cor de um antigo levam fita na ponta solta, como já levava o verde dos 3,3 V. A conferência
-a multímetro, de fio a fio, está em `docs/caixas/caixa1-fila-soldada-multimetro.jpg`. No ensaio da
-roda por fora, o roxo sem fita vai ao D26 e o laranja fica solto.
+da foto dele marcada (`docs/caixas/caixa1-fila-soldada-os-dez-fios.jpg`). Depois de medir, o Ivo pôs
+em cada um dos dez fios uma fita com esse número: os desenhos falam só pelo número (o "com fita" e
+o "sem fita" de antes deixaram de valer). A conferência a multímetro, de fio a fio, está em
+`docs/caixas/caixa1-fila-soldada-multimetro.jpg`, e a 28/11 deu tudo como no desenho. No ensaio da
+roda por fora, o fio 6 vai ao D26 (em frente ao TX2) e o fio 7 fica solto; no do vento, o fio 1 vai
+ao TX2 e o fio 2 ao GND da fila de trás (em frente ao outro GND).
 
 Na placa dele o azul do vento entra no D3 e a perna da resistência de 1 kΩ no E3, uma coluna ao lado
 do desenho de montagem (C3 e D3). O circuito é o mesmo.

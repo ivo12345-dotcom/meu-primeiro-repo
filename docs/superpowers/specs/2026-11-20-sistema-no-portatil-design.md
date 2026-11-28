@@ -723,6 +723,27 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**28/11, 21:37–23:05: as dez medições bateram certo; cada fio com o seu número na fita; as
+ligações só pelos números.**
+
+- **As dez medições deram todas como no desenho** (dito pelo Ivo às 22:39; a primeira, o 4 com o
+  8 sem apitar, às 21:37). Provam duas coisas: os 3,3 V e a massa não se tocam, e os números estão
+  nos fios certos (o 4 dá 10 kΩ com o 6 e o 8 dá 1 kΩ com o 7; com o 4 e o 8 trocados, as duas
+  davam circuito aberto).
+- **A fita mudou.** Em vez de fita só em três fios, o Ivo pôs em cada um dos dez uma fita com o
+  número da foto. O "com fita" e o "sem fita" deixaram de valer: os desenhos falam só pelo número.
+- **Ele pediu as ligações à placa pelos números.** A folha foi refeita e passou a duas:
+  `docs/caixas/caixa1-fila-ligacoes.jpg` (a placa: um mapa com cada número em cima do seu pino, a
+  foto dele da placa com os fios do sensor e a foto de cima com as duas filas) e
+  `docs/caixas/caixa1-fila-ligacoes-sensor.jpg` (o 9 e o 3). Em vez de contar pinos, cada fio
+  diz-se pelo que já lá está: o 8 no pino do vermelho do sensor e o 4 no do cinzento; o 1 no pino
+  vazio colado ao roxo do sensor e o 5 a seguir; na fila de trás, o 2 em frente ao 4, o 10 em
+  frente ao 5 e o 6 em frente ao 1; o 7 solto; no sensor, o 9 no pino do vermelho e o 3 no do
+  cinzento. O pino do canto da fila de trás (5 V), em frente ao 8, nunca.
+- `docs/caixas/caixa1-esquema-barco.jpg` refeito: FIO 1, FIO 2, FIO 7 e FIO 6.
+- **Por fazer:** ele ligar pelas duas folhas e dizer "está ligado"; depois os ensaios em casa
+  (sensor, vento e roda), tirar o 1, o 2 e o 6, e a bússola.
+
 **28/11, 17:45–21:35: a fila soldada pelo Ivo; os dez fios lidos na foto dele; a conferência a
 multímetro, de fio a fio.**
 
