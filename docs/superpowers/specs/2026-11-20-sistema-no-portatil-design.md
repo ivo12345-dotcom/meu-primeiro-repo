@@ -741,7 +741,16 @@ ligações só pelos números.**
   frente ao 5 e o 6 em frente ao 1; o 7 solto; no sensor, o 9 no pino do vermelho e o 3 no do
   cinzento. O pino do canto da fila de trás (5 V), em frente ao 8, nunca.
 - `docs/caixas/caixa1-esquema-barco.jpg` refeito: FIO 1, FIO 2, FIO 7 e FIO 6.
-- **Por fazer:** ele ligar pelas duas folhas e dizer "está ligado"; depois os ensaios em casa
+- **23:35: as duas folhas ainda eram difíceis** ("também é difícil de eu perceber"; pediu outra, e
+  que se lhe explicasse como liga os fios da plaquinha à placa e ao sensor). Tinham tudo de uma
+  vez: nove fios, um mapa e três fotos. Refeito em **seis cartões, um por momento**, como os das
+  soldas: `docs/caixas/caixa1-ligar-0-a-ideia.jpg` (o que liga a quê: a plaquinha no meio, dois
+  fios para o sensor, sete para a placa, o 7 solto, e o vermelho e o cinzento do sensor de fora),
+  `-1-o-vermelho.jpg` e `-2-o-cinzento.jpg` (uma troca cada: tira-se o fio do sensor e mete-se o
+  fio numerado no mesmo pino, primeiro na placa e depois no sensor; assim os quatro fios da
+  corrente não dependem de contar pinos), `-3-o-1-e-o-5.jpg`, `-4-a-outra-fila.jpg` e
+  `-5-conferir.jpg`. As ligações são as mesmas das duas folhas.
+- **Por fazer:** ele ligar pelos cartões e dizer "está ligado"; depois os ensaios em casa
   (sensor, vento e roda), tirar o 1, o 2 e o 6, e a bússola.
 
 **28/11, 17:45–21:35: a fila soldada pelo Ivo; os dez fios lidos na foto dele; a conferência a

@@ -392,7 +392,11 @@ fazem-se nela, e as peças da roda do log ficam na mesma placa. Desenho de monta
 a multímetro: `docs/caixas/caixa1-fila-montagem.jpg`, feito por
 `software/ferramentas/caixas/caixa1_fila.py` (que só desenha se as pontes derem o circuito). Onde os
 fios ligam, só pelos números: `docs/caixas/caixa1-fila-ligacoes.jpg` (na placa da caixa 1) e
-`docs/caixas/caixa1-fila-ligacoes-sensor.jpg` (no sensor).
+`docs/caixas/caixa1-fila-ligacoes-sensor.jpg` (no sensor). As mesmas ligações passo a passo, um
+cartão por momento e uma troca de cada vez (foi por estes que o Ivo ligou):
+`docs/caixas/caixa1-ligar-0-a-ideia.jpg`, `-1-o-vermelho.jpg` (sai o vermelho do sensor: o 8 no
+pino dele na placa, o 9 no pino dele no sensor), `-2-o-cinzento.jpg` (o 4 e o 3, da mesma maneira),
+`-3-o-1-e-o-5.jpg`, `-4-a-outra-fila.jpg` e `-5-conferir.jpg`.
 
 | N.º | Fio da plaquinha | Furo | Para onde vai |
 |---|---|---|---|
