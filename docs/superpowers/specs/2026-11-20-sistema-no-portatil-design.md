@@ -130,7 +130,8 @@ desenho (a fila do VIN do lado oposto à palavra PROA, e a seta X impressa no se
 onde aponta a seta da base), o eixo dele que aponta à proa é o X: na configuração do plugin das
 caixas fica `eixoProa: '+x'`, a confirmar com a bússola na bancada.
 
-**Base da caixa 1, versão 3 (29/11; a imprimir na Pro desde as 10:17).** Pedido do Ivo, com tudo
+**Base da caixa 1, versão 3 (29/11; impressa na Pro, acabou às 11:57 sem erros; por montar).**
+Pedido do Ivo, com tudo
 ligado na bancada: "a placa 1 tem que ficar mais perto do sensor 2,5 cm" e "temos que pôr também a
 placa nova que fizemos lá dentro". Gera-se com `software/ferramentas/caixas/caixa1_base.py`; os
 ficheiros para imprimir e as imagens estão em `docs/caixas/`.
@@ -171,7 +172,8 @@ ficheiros para imprimir e as imagens estão em `docs/caixas/`.
   prender o molho.
 - **Base da caixa 2:** a folha da versão 1 (26/11) foi-lhe mostrada outra vez, com o parecer de a
   imprimir já (para a caixa 2 não ir solta para o barco) e fazer a completa quando os relés
-  chegarem. Por decidir por ele.
+  chegarem. Decidido por ele às 14:58 ("Sim, imprime a da caixa 2 a seguir"): a imprimir na Pro
+  desde as 15:08 (ver "Base da caixa 2, versão 1").
 
 **Bancada de 28/11 (01:20–01:32), com o sensor novo na base: o X está ao comprido, mas parece
 apontar para a popa.** O Ivo inclinou a base para um lado e para o outro, ao comprido, com a caixa 1
@@ -766,6 +768,21 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
   ponta da caixa, e sem levar corrente de alimentação a sério.
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
+
+**29/11, 11:57–15:10: a base da caixa 1 saiu; a da caixa 2 (versão 1) a imprimir na Pro.**
+
+- A base da caixa 1, versão 3, acabou às 11:57 sem erros (97 minutos a imprimir, 17,6 m de
+  filamento, pelo registo da impressora). Por medir com as placas na mão: o encaixe da plaquinha.
+- Às 14:58 ele decidiu a base da caixa 2: "Sim, imprime a da caixa 2 a seguir", e às 15:03 "manda
+  imprimir". É a versão 1 de 26/11, sem mudar nada no desenho. Foi sozinha, ao meio da mesa
+  (x 86 a 214, y 120 a 180), com a receita da base da caixa 1 e a saia de purga de 5 voltas:
+  45 minutos e 21 g. O ficheiro passou a conferência e arrancou às 15:08. A mesa vazia não se viu
+  daqui (a Pro não dá imagem): partiu-se da pergunta dele, que já falava em mudar as placas para
+  "a outra base".
+- Às 15:06 as duas caixas continuavam ligadas e bem (caixa 1 na COM7, a medir e a ouvir a caixa 2
+  pelo rádio; caixa 2 na COM3).
+- Ele perguntou se já podia mudar as placas para a base nova: sim. Seguiu a ordem de baixo, com a
+  folha da base e a lista dos fios que ficam (3 e 9 no sensor; 4, 8, 5 e 10 na placa; 7 solto).
 
 **29/11, 08:42–10:20: a base da caixa 1, versão 3, desenhada, aprovada e a imprimir.**
 
@@ -1449,7 +1466,10 @@ Esquema das ligações e ordem dos passos numa folha: `docs/caixas/caixa2-esquem
 **Água doce (26/11, 14:59):** o medidor só entra quando houver o Pi. Até lá, o plugin da água fica
 desligado no perfil de bordo e o erro que ele dá no separador Motor ("HTTP 500") não se corrige.
 
-**Base da caixa 2, versão 1 (26/11, 14:45; desenhada; NÃO se imprime, ver a decisão acima).** Pedido
+**Base da caixa 2, versão 1 (26/11, 14:45; desenhada; a 26/11 ficou decidido não a imprimir; a
+29/11 ele mudou a decisão e está a imprimir na Pro desde as 15:08, em PETG transparente, 45 minutos
+e 21 g, com `Documents\Impressoras\arlequin_caixa1\fatiar_pro_petg_v3.py` e a peça ao meio da
+mesa).** Pedido
 dele: "desenha a base da caixa 2 para pormos as placas no sítio"; as medidas do espaço (8,5 × 20 ×
 30 cm) são o máximo, e pode ser mais pequena. Gera-se com `software/ferramentas/caixas/caixa2_base.py`
 (imagens com `caixa2_imagens.py`); ficheiros em `docs/caixas/caixa2-base.stl`, `.step` e `.jpg`.
