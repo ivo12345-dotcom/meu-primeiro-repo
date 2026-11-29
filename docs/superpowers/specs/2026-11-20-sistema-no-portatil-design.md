@@ -723,6 +723,33 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**29/11, 08:17–08:36: a plaquinha ligada à caixa 1; sensor, vento e roda passam em casa, pelo cabo
+USB de 5 m.**
+
+- **28/11, 23:53: os seis cartões também foram rodeios para ele.** Pediu a lista seca ("fio 1 no D
+  qualquer coisa, fio 2 no D, não ande com rodeios") e foi por ela que ligou: uma tabela de dez
+  linhas, fio, placa ou sensor, nome do pino, e por baixo a contagem a partir da ficha USB. É a
+  tabela do `software/caixas/README.md`. Para enfiar fios numerados em pinos com nome, a lista vem
+  primeiro e as imagens só se ele as pedir.
+- **29/11, 08:20:** ligou as duas caixas ao portátil, a caixa 1 pelo cabo USB novo de 5 m.
+  **As portas trocaram:** a caixa 1 está na COM7 e a caixa 2 na COM3 (visto a escutar, sem
+  escrever; a regra de escutar primeiro mantém-se).
+- **O sensor mede pela fila nova** (fios 8, 4, 9 e 3): 10 linhas por segundo, 60 em 6 s, nenhuma
+  em falta pelo número de ordem; adornamento −0,8°, caimento −1,0°, peso 9,60 m/s². A confiança da
+  bússola continua em 0 (o sensor ainda não foi rodado).
+- **O vento passa pela plaquinha soldada** (fios 1, 2 e 5): `ensaio/plaquinha-vento.js COM7`, três
+  fases, 20 frases certas em 20 em cada uma, nenhuma estragada.
+- **A entrada da roda passa pelo caminho verdadeiro** (fios 6 e 10; 10 kΩ, 100 nF e 1 kΩ soldados
+  por ele): `ensaio/roda-por-fora.js COM7`, seis fases, voltas iguais a impulsos em todas (40, 520,
+  1198, 520, 260 e 260). Nas duas fases do ressalto as subidas recusadas foram 275 e 298, a mais
+  comprida de 1,44 ms. Era o que faltava provar da regra da roda da versão 0.3.4: até aqui só
+  tinha corrido com fios de bancada.
+- **O cabo de 5 m** levou estes ensaios todos sem uma linha perdida (cerca de 4 minutos de
+  conversa). A prova comprida, de horas, fica para o ensaio de resistência.
+- **Caixa 2:** viva, versão 0.3.4, o rádio a ouvir e sem falhas; a caixa 1 recebe o batimento dela.
+- **Por fazer:** ele tirar o 1, o 2 e o 6 (ficam soltos até ao barco); a bússola à mão; o cabo do
+  motor da caixa 2; o ensaio de resistência com as duas.
+
 **28/11, 21:37–23:05: as dez medições bateram certo; cada fio com o seu número na fita; as
 ligações só pelos números.**
 
