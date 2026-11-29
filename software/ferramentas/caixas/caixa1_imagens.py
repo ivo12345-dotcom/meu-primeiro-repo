@@ -2,7 +2,10 @@
 #
 #   python caixa1_imagens.py <pasta das peças soltas> <pasta de saída>
 #
-# Precisa do vtk. As placas e as fichas aparecem só para se ver o conjunto; não se imprimem.
+# Precisa do vtk. As placas e as fichas aparecem só para se ver o conjunto; não se imprimem. Os fios
+# não se desenham: são fios de encaixe, passam por cima e cada um fica onde calhar.
+# Ao lado de cada imagem fica um .json com o sítio, em pixels, de alguns pontos da peça (o sensor, a
+# plaquinha, o ESP32, o cabo), para quem quiser pôr legendas por cima (caixa1_folha.py).
 import json
 import math
 import os
@@ -17,9 +20,8 @@ CORES = {
     'esp_pcb': (0.10, 0.13, 0.15), 'esp_baixo': (0.62, 0.64, 0.66), 'esp_reguas': (0.18, 0.18, 0.20),
     'esp_usb': (0.45, 0.47, 0.50),
     'sen_pcb': (0.12, 0.25, 0.55), 'sen_cima': (0.20, 0.20, 0.22),
+    'plq_pcb': (0.10, 0.45, 0.25), 'plq_cima': (0.16, 0.16, 0.18),
 }
-CORES_FIO = {'vermelho': (0.85, 0.10, 0.10), 'preto': (0.07, 0.07, 0.07), 'castanho': (0.50, 0.30, 0.12),
-             'laranja': (0.98, 0.52, 0.05)}
 
 
 def ator(pasta, nome, desloca=(0, 0, 0), opacidade=1.0):
@@ -56,7 +58,7 @@ def pinta(fonte, cor):
 
 
 def tubo(caminho, raio, cor):
-    """Um fio ou cabo: uma curva suave pelos pontos dados (com pontos a meio, para não fugir do caminho)."""
+    """Um cabo: uma curva suave pelos pontos dados (com pontos a meio, para não fugir do caminho)."""
     pontos = vtk.vtkPoints()
     for a, b in zip(caminho, caminho[1:]):
         n = max(1, int(math.dist(a, b) / 4.0))
@@ -76,24 +78,7 @@ def tubo(caminho, raio, cor):
     return pinta(t, cor)
 
 
-def fios(pasta):
-    """Os quatro fios do sensor, com uma ficha em cada ponta, nas cores que o Ivo usou."""
-    with open(os.path.join(pasta, 'fios.json'), encoding='utf-8') as f:
-        lista = json.load(f)
-    atores = []
-    for fio in lista:
-        atores.append(tubo(fio['pontos'], 0.65, CORES_FIO[fio['cor']]))
-        for limites in fio['fichas']:
-            cubo = vtk.vtkCubeSource()
-            cubo.SetBounds(*limites)
-            atores.append(pinta(cubo, (0.16, 0.16, 0.18)))
-    # o cabo USB: sai da ficha, passa pelo berço e segue para fora da caixa
-    usb = lista[0]['usb']
-    atores.append(tubo(usb, 2.2, (0.30, 0.31, 0.33)))
-    return atores
-
-
-def imagem(ficheiro, atores, olho, alvo, largura=1600, altura=1000, angulo=24.0, cima=(0, 0, 1)):
+def imagem(ficheiro, atores, olho, alvo, largura=1600, altura=1000, angulo=24.0, cima=(0, 0, 1), marcas=None):
     ren = vtk.vtkRenderer()
     ren.SetBackground(1, 1, 1)
     for a in atores:
@@ -131,31 +116,56 @@ def imagem(ficheiro, atores, olho, alvo, largura=1600, altura=1000, angulo=24.0,
     escritor.SetFileName(ficheiro)
     escritor.SetInputConnection(filtro.GetOutputPort())
     escritor.Write()
+    if marcas:
+        sitios = {}
+        for nome, ponto in marcas.items():
+            c = vtk.vtkCoordinate()
+            c.SetCoordinateSystemToWorld()
+            c.SetValue(*ponto)
+            x, y = c.GetComputedDoubleDisplayValue(ren)
+            sitios[nome] = [round(x, 1), round(altura - y, 1)]
+        with open(os.path.splitext(ficheiro)[0] + '.json', 'w', encoding='utf-8') as f:
+            json.dump(sitios, f)
     print('escrita', ficheiro)
 
 
 def main():
     pecas, saida = sys.argv[1], sys.argv[2]
     os.makedirs(saida, exist_ok=True)
-    placas = ['esp_pcb', 'esp_baixo', 'esp_reguas', 'esp_usb', 'sen_pcb', 'sen_cima']
+    with open(os.path.join(pecas, 'cabo.json'), encoding='utf-8') as f:
+        m = json.load(f)
+    e0, e1 = m['esp']
+    p0, p1 = m['plaquinha']
+    xs, comp = m['sensor'], m['comprimento']
+    placas = ['esp_pcb', 'esp_baixo', 'esp_reguas', 'esp_usb', 'sen_pcb', 'sen_cima', 'plq_pcb', 'plq_cima']
+    marcas = {'sensor': (xs, 0, 9), 'plaquinha': ((p0 + p1) / 2, -8, 11), 'esp': ((e0 + e1) / 2, 0, 11),
+              'cabo': (e1 + 60, 0, 6), 'proa': (comp - 8, 11.6, 4), 'unhas': (p0, -13, 12), 'cola': (p1, -13, 11),
+              'sensor_base': (xs, 0, 4), 'plaquinha_base': ((p0 + p1) / 2, 0, 3.5), 'esp_base': ((e0 + e1) / 2, 0, 4),
+              'berco': (e1 + 47, 0, 6), 'ponta0': (0, 0, 3), 'ponta1': (comp, 0, 3)}
 
     def conjunto():
-        return [ator(pecas, n) for n in ['base'] + placas] + fios(pecas)
+        return [ator(pecas, n) for n in ['base'] + placas] + [tubo(m['usb'], 2.2, (0.30, 0.31, 0.33))]
 
+    de_cima = dict(olho=(comp / 2 + 5, -265, 300), alvo=(comp / 2 + 5, -2, 4), altura=800, marcas=marcas)
     # 1. o conjunto montado
-    imagem(os.path.join(saida, 'caixa1-conjunto.png'), conjunto(), olho=(45, -300, 205), alvo=(140, 2, 6), altura=800)
+    imagem(os.path.join(saida, 'caixa1-conjunto.png'), conjunto(), **de_cima)
     # 2. só a base, como sai da impressora
-    imagem(os.path.join(saida, 'caixa1-base.png'), [ator(pecas, 'base')], olho=(45, -300, 205), alvo=(140, 2, 6), altura=800)
-    # 3. a ponta do ESP32, de perto, vista do lado do USB
-    imagem(os.path.join(saida, 'caixa1-esp32.png'), conjunto(), olho=(318, -112, 82), alvo=(208, 0, 10), angulo=26)
-    # 4. as torres do ESP32 sem a placa: os espigões, os quartos de anel e os batentes
-    imagem(os.path.join(saida, 'caixa1-torres.png'), [ator(pecas, 'base')], olho=(262, -88, 58), alvo=(202, 0, 5), angulo=26)
-    # 5. a ponta do sensor, de perto
+    imagem(os.path.join(saida, 'caixa1-base.png'), [ator(pecas, 'base')], **de_cima)
+    # 3. o sítio da plaquinha, de perto, sem ela e com ela
+    perto = dict(olho=(p0 - 42, -118, 92), alvo=((p0 + p1) / 2 - 2, 0, 6), angulo=26, marcas=marcas)
+    imagem(os.path.join(saida, 'caixa1-plaquinha-sitio.png'), [ator(pecas, 'base')], **perto)
+    imagem(os.path.join(saida, 'caixa1-plaquinha.png'), conjunto(), **perto)
+    # 4. a ponta do ESP32, de perto, vista do lado do USB
+    imagem(os.path.join(saida, 'caixa1-esp32.png'), conjunto(), olho=(e1 + 117, -112, 82), alvo=(e1 + 7, 0, 10), angulo=26)
+    # 5. as torres do ESP32 sem a placa: os espigões, os quartos de anel e os batentes
+    imagem(os.path.join(saida, 'caixa1-torres.png'), [ator(pecas, 'base')], olho=(e1 + 61, -88, 58), alvo=(e1 + 1, 0, 5), angulo=26)
+    # 6. a ponta do sensor, de perto
     imagem(os.path.join(saida, 'caixa1-sensor.png'), conjunto(), olho=(-22, -62, 56), alvo=(30, 0, 7), angulo=26)
-    # 6. como se monta: as placas levantadas por cima dos espigões
+    # 7. como se monta: as placas levantadas por cima dos apoios
     explodido = [ator(pecas, 'base')] + [ator(pecas, n, (0, 0, 16)) for n in placas if n != 'esp_usb']
-    imagem(os.path.join(saida, 'caixa1-montagem.png'), explodido, olho=(35, -320, 200), alvo=(140, 2, 14), altura=860)
-    # 7. a peça de ensaio
+    imagem(os.path.join(saida, 'caixa1-montagem.png'), explodido, olho=(comp / 2 + 5, -280, 300), alvo=(comp / 2 + 5, -2, 12),
+           altura=860, marcas=marcas)
+    # 8. a peça de ensaio
     imagem(os.path.join(saida, 'caixa1-ensaio.png'), [ator(pecas, 'ensaio')], olho=(10, -95, 80), alvo=(48, 17, 3), angulo=26, altura=900)
 
 

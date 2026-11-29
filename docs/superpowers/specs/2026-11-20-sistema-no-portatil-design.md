@@ -84,9 +84,10 @@ cabo curto do sensor. Regras da caixa:
 - caixa em PETG ou ASA (o PLA amolece com o calor do verão);
 - a 20–30 cm, pelo menos, da bússola do piloto velho.
 
-**Base da caixa 1, versão 2 (redesenhada a 22/11 à noite, depois do ensaio do Ivo; por imprimir).**
-Gera-se com `software/ferramentas/caixas/caixa1_base.py`; os ficheiros para imprimir e as imagens
-estão em `docs/caixas/`.
+**Base da caixa 1, versão 2 (redesenhada a 22/11 à noite, depois do ensaio do Ivo; impressa na Pro a
+23/11 e usada na bancada até 29/11; substituída pela versão 3, mais abaixo).** Gerava-se com
+`software/ferramentas/caixas/caixa1_base.py` (o programa desenha agora a versão 3; a 2 está no
+histórico do git).
 
 - Base de 280 × 52 mm (76 mm nas orelhas) e só 13 mm de altura, com o fundo de 3 mm e um rebordo de
   5 mm onde vai encaixar a tampa. É uma peça só: já não há estacas soltas.
@@ -128,6 +129,49 @@ circuito do log e do vento (há 12 cm livres entre o sensor e o ESP32). Com o se
 desenho (a fila do VIN do lado oposto à palavra PROA, e a seta X impressa no sensor a apontar para
 onde aponta a seta da base), o eixo dele que aponta à proa é o X: na configuração do plugin das
 caixas fica `eixoProa: '+x'`, a confirmar com a bússola na bancada.
+
+**Base da caixa 1, versão 3 (29/11; a imprimir na Pro desde as 10:17).** Pedido do Ivo, com tudo
+ligado na bancada: "a placa 1 tem que ficar mais perto do sensor 2,5 cm" e "temos que pôr também a
+placa nova que fizemos lá dentro". Gera-se com `software/ferramentas/caixas/caixa1_base.py`; os
+ficheiros para imprimir e as imagens estão em `docs/caixas/`.
+
+- **O ESP32 fica a 12,5 cm do centro do sensor, em vez de 15.** Ele não disse porquê; a leitura que
+  se fez é que o sensor novo se liga com fios de encaixe de 20 cm, que não chegam mais longe sem
+  esticar (a versão 1 tinha 12 cm pela mesma razão). Depois de ver o desenho perguntou se não devia
+  ficar mais afastada "para não baralhar o sensor". Contas feitas, não medidas: a placa a 12,5 cm e
+  a primeira peça da plaquinha a 5 cm mexem a proa menos de meio grau cada uma, e sempre o mesmo
+  valor, que o sensor desconta quando é rodado; a corrente da placa não chega a contar. O que conta
+  é nada mudar de sítio depois da afinação, e os fios junto ao sensor não abanarem. Decisão dele:
+  "fica então a 12 centímetros e meio".
+- **A plaquinha do vento e da roda tem sítio, entre o sensor e o ESP32** (de x = 62 a 132 mm), e
+  entra inteira, sem cortar (5 × 7 cm). Pousa em seis apoios: dois de cada lado, colados ao rebordo,
+  que entram só 2 mm por baixo da beira (a primeira fila de soldas começa a 2,5 mm), e dois em cada
+  ponta, por baixo das ilhas compridas da beira. Quatro ameias do rebordo guiam-na de lado. Na ponta
+  do sensor há duas unhas em rampa: a placa entra inclinada por baixo delas e baixa-se; na ponta do
+  ESP32 há dois batentes lisos, onde leva a gota de cola. Fica a 4,5 mm do fundo, com as soldas no
+  ar. Não vai em espigões porque os furos dos cantos dela têm 2 mm.
+- **A base alarga de 52 para 60 mm** (84 nas orelhas), para a plaquinha caber dentro do rebordo. O
+  comprimento (280 mm) e o sítio das orelhas ao comprido não mudam. O espaço no cubículo continua
+  por confirmar; o Ivo foi avisado dos 8 mm a mais.
+- O berço do cabo USB passa de 30 para 45 mm da ponta da placa (a ficha do cabo de 5 m é mais
+  comprida). A seta PROA e a marca "C1 v3" passam para a ponta dos cabos, onde continuam à vista.
+  As amarras do fundo ficam em x = 46 e 139 mm.
+- Os fios deixam de se desenhar e de se medir: são de encaixe e passam por cima das placas.
+- **Verificação do programa:** nada bate em nada; o ESP32 pousa em 10,4 mm², o sensor em 46,8 e a
+  plaquinha em 131; encostada a cada ponta e a cada lado, a plaquinha continua livre; levantada
+  1,5 mm, bate nas unhas.
+- Folha mostrada ao Ivo antes de imprimir: `docs/caixas/caixa1-base-folha.jpg`
+  (`software/ferramentas/caixas/caixa1_base_folha.py`, que põe as legendas por cima das imagens).
+- **Impressão:** K2 Pro, PETG transparente, a receita que imprimiu a versão 2
+  (`Documents\Impressoras\arlequin_caixa1\fatiar_pro_petg_v3.py`: a base na diagonal da mesa, bico
+  de 0,4, camada de 0,2, saia de purga de 5 voltas a 4 mm), 1 h 40 e 53 g. O ficheiro passou a
+  conferência (`verificar_gcode.py`) e arrancou às 10:17, com o "podes pôr a imprimir" dele.
+- **A bússola só se afina depois de tudo montado nesta base:** a afinação perde-se se a placa mudar
+  de sítio em relação ao sensor. Ao montar, entrançar o fio 9 com o 3 (a corrente do sensor) e
+  prender o molho.
+- **Base da caixa 2:** a folha da versão 1 (26/11) foi-lhe mostrada outra vez, com o parecer de a
+  imprimir já (para a caixa 2 não ir solta para o barco) e fazer a completa quando os relés
+  chegarem. Por decidir por ele.
 
 **Bancada de 28/11 (01:20–01:32), com o sensor novo na base: o X está ao comprido, mas parece
 apontar para a popa.** O Ivo inclinou a base para um lado e para o outro, ao comprido, com a caixa 1
@@ -722,6 +766,20 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
   ponta da caixa, e sem levar corrente de alimentação a sério.
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
+
+**29/11, 08:42–10:20: a base da caixa 1, versão 3, desenhada, aprovada e a imprimir.**
+
+- Pedido dele às 08:42 (a base das duas caixas; a da caixa 1 é a mais importante; a placa 2,5 cm
+  mais perto do sensor) e às 08:58 (a plaquinha nova também lá dentro). O desenho, as contas da
+  bússola e a impressão estão em "Base da caixa 1, versão 3".
+- Ele mandou imprimir na Pro, com o PETG transparente ("não te esqueças de fazer as linhas de
+  purga"). As impressoras estavam desligadas; ele ligou a Pro e deu o "podes pôr a imprimir".
+  Arrancou às 10:17.
+- Às 10:19 as duas caixas continuavam ligadas e bem (caixa 1 na COM7, caixa 2 na COM3), e os fios
+  1, 2 e 6 ainda estavam na placa: o ensaio do vento continuava a passar.
+- **Por fazer, quando a base sair:** cabo USB fora; as três placas para a base nova; tirar o 1, o
+  2 e o 6; entrançar o 9 com o 3; cabo USB outra vez; conferir o sensor; só então a bússola à mão
+  e o `guardar`. Depois o cabo do motor da caixa 2 e o ensaio de resistência com as duas.
 
 **29/11, 08:17–08:36: a plaquinha ligada à caixa 1; sensor, vento e roda passam em casa, pelo cabo
 USB de 5 m.**
