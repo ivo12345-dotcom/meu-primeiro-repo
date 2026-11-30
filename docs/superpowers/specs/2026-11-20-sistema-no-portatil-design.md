@@ -795,6 +795,29 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**30/11, 20:50–22:10: 72 minutos limpos com o cabo de 5 m na tomada 2; o Ivo mudou o cabo curto para
+a terceira tomada e o ensaio da noite recomeçou.**
+
+- **O primeiro ensaio da noite** arrancou às 20:50, com os cabos como tinham ficado da troca (a caixa 1
+  com o cabo de 5 m na tomada 2; a caixa 2 com o cabo curto na 7): `resistencia.js COM6 180
+  --sem-geradores --duas --motor`, com o motor a fingir da caixa 2 ligado à mão.
+- **72 minutos limpos:** 120 976 linhas, nenhuma estragada, nenhuma leitura de movimento em falta,
+  nenhum segundo sem batimento, nenhum recomeço, nenhum pacote perdido no rádio. É o mesmo ensaio que
+  de manhã, com o cabo de 5 m na tomada 7, deu 30 estragadas em 70 546 linhas ao fim de 42 minutos.
+  Neste ensaio só se escuta o cabo da caixa 1: a tomada 7 só dava corrente à caixa 2, por isso estes
+  72 minutos nada dizem sobre a 7.
+- **O Ivo mudou o cabo curto às 22:02:** "Já mudei o cabo curto da caixa 2 para a outra, para a única
+  disponível deste tipo." A caixa 2 ficou sem corrente uns segundos e recomeçou (3 s sem batimento,
+  1 recomeço, aos 72 min 54 s), o que apaga o motor a fingir. O ensaio foi parado aos 74 minutos e não
+  conta como ensaio de 3 horas (registo em `bancada/caixas/2026-11-30_2050_…-74min-interrompido.log`).
+- **Conferido no Windows:** a caixa 2 está agora na tomada que o Windows numera como 6, outra vez com a
+  COM3 (dada pelo número de série); a caixa 1 não se mexeu (tomada 2, COM6); a tomada 7 ficou vazia.
+  A "tomada 5" do registo de baixo é outra ficha, que o Ivo não conta como livre ou como "deste tipo":
+  a terceira tomada, para o barco, é esta 6. O portátil continua na corrente e não adormece.
+- **Segunda partida às 22:05, com os cabos assim:** 3 horas do ensaio completo (até à 01:05) e a seguir
+  3 horas a escutar as duas tomadas ao mesmo tempo, a 2 com o cabo de 5 m e a 6 com o cabo curto (até
+  às 04:05). O resultado aponta-se aqui.
+
 **30/11, 19:49–20:15: os dois cabos USB trocados de tomada no portátil: o estrago ficou na tomada, não
 foi atrás do cabo de 5 m.**
 
