@@ -297,7 +297,9 @@ entrega milhares de cópias da mesma linha ao abrir a porta, e às vezes mete um
 no meio dos dados. O plugin deita fora as cópias (o estado mostra "N cópias deitadas fora" quando as
 houve) e as linhas estragadas caem pela soma de controlo. No `/estado`, `repetidas` conta as cópias e
 `ultimasInvalidas` guarda as últimas 10 linhas que não se perceberam, com a hora: algumas inválidas por
-hora são normais; muitas seguidas pedem que se veja o cabo USB.
+hora são normais; muitas seguidas pedem primeiro que se mude o cabo USB de tomada no portátil (a
+30/11/2026 o estrago ficou numa das tomadas, com dois cabos e com as duas caixas) e só depois que se
+veja o cabo.
 
 **Segurança (estado a 22/11/2026).** O aviso CVE-2026-123807 (GHSA-4xm8-rg9h-jhq2) diz que o servidor
 SignalK e o plugin das rotas e pontos (`@signalk/resources-provider`) deixavam ler, escrever e apagar

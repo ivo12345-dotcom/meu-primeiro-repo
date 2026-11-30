@@ -400,7 +400,10 @@ dois defeitos têm o tamanho de um pacote USB ou chegam mais depressa do que o f
    propósito a leitura até 6 segundos não o provoca. **Proteção:** a soma de controlo deita fora a
    linha colada, e o número de ordem do movimento diz quantas leituras faltaram; o plugin guarda as
    últimas 10 linhas inválidas, com a hora, para se ver o que são. Nenhum valor errado chega ao ecrã
-   nem à gravação: perdem-se uma ou duas linhas por minuto nos períodos maus.
+   nem à gravação: perdem-se uma ou duas linhas por minuto nos períodos maus. **A 30/11 viu-se que
+   nesse dia só aparecia numa das tomadas USB do portátil**, com dois cabos e com as duas caixas (o
+   registo desse dia, das 19:49, em "Peças"): quando aparecer, a primeira coisa a fazer é mudar o
+   cabo de tomada.
 
 **Uma hora seguida com as duas caixas (23/11, das 16:14 às 17:14, com todos os sinais a fingir
 ligados e o programa de ensaio a ler a porta):** 104 413 linhas, 29 por segundo, **nenhuma
@@ -791,6 +794,48 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
   ponta da caixa, e sem levar corrente de alimentação a sério.
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
+
+**30/11, 19:49–20:15: os dois cabos USB trocados de tomada no portátil: o estrago ficou na tomada, não
+foi atrás do cabo de 5 m.**
+
+- O Ivo trocou as duas fichas no portátil (19:49) sem mexer em mais nada: "Já troquei a entrada USB da
+  caixa 1 para o sítio onde estava a 2 e a 2 para 1. No portátil, só troquei no portátil." Conferido
+  no Windows antes de escutar: a caixa 1, com o cabo de 5 m, ficou na tomada que o Windows numera como
+  2 (porta COM6); a caixa 2, com o cabo curto, na 7 (COM3). De manhã era ao contrário (a caixa 1 na 7,
+  com a COM7).
+- **A mesma escuta da manhã: 12 minutos, as duas ao mesmo tempo, com o motor a fingir da caixa 2
+  ligado** (19:51–20:03; um programa só a ouvir a caixa 1, outro a pedir o estado à caixa 2 dez vezes
+  por segundo, que são linhas de 132 letras):
+
+  | Tomada do portátil | De manhã | À noite, trocados |
+  |---|---|---|
+  | a 7 | cabo de 5 m, caixa 1: 11 estragadas em 20 155 linhas | cabo curto, caixa 2: 4 estragadas em 6 568 linhas compridas |
+  | a 2 | cabo curto, caixa 2: 0 em 6 675 linhas compridas | cabo de 5 m, caixa 1: 0 em 20 160 linhas |
+
+- **As quatro da noite têm a cara das da manhã:** as primeiras 64 letras da linha trocadas por 0xFF e
+  o resto inteiro. Vieram todas no mesmo minuto (aos 454, 457, 507 e 510 s da escuta).
+- **O que os dois ensaios mostram:** o estrago apareceu das duas vezes na tomada 7, com um cabo e com
+  o outro, com uma caixa e com a outra. Não foi atrás do cabo de 5 m, nem da placa da caixa 1, nem do
+  programa que escuta (cada programa escutou uma vez cada tomada), nem do número que o Windows dá à
+  porta (a COM3, dada pelo número de série, esteve limpa de manhã e estragada à noite).
+- **O que falta para ficar provado:** é a mania n.º 2 da ponte USB das placas (em "Das caixas para o
+  portátil"), que a 23/11 e a 26/11, antes de o cabo de 5 m existir, apareceu e desapareceu sozinha
+  com a mesma montagem. Doze minutos limpos não chegam por isso para dar uma tomada por boa: a prova
+  comprida do cabo de 5 m na tomada 2 é o ensaio de 3 horas com as duas caixas. Os ensaios limpos de
+  27 e 28/11 correram todos na COM3, que não diz em que tomada estava a caixa.
+- **Porquê nessa tomada, não se sabe.** Pode ser a ficha (sujidade, contactos gastos) ou a parte do
+  portátil que a serve. Com o cabo curto o ritmo foi mais baixo (4 em 12 minutos, contra 11 com o de
+  5 m): o comprimento do cabo pode pesar numa tomada que já está no limite. Uma explicação possível,
+  por confirmar: nessa tomada há pacotes USB que chegam mal ao portátil e são pedidos outra vez, e a
+  ponte das placas responde à repetição com um pacote vazio (tudo 0xFF), que chega "bem" e passa.
+- **O que muda no barco:** a caixa 1 liga-se à tomada 2 (onde o cabo de 5 m ficou). A tomada 7 leva
+  um bocado de fita e não serve para as caixas nem para o AIS (o B330 tem uma ponte USB da mesma
+  família e frases com mais de 64 letras). Há uma terceira tomada, usada a 23/11 (a que o Windows
+  numera como 5; dá a COM5), por ensaiar: pediu-se ao Ivo que mude para lá o cabo curto. Se faltarem
+  tomadas, a chave USB das cartas é a que vai para a 7 (por confirmar em casa que as cartas abrem com
+  ela lá).
+- **Fica por fazer:** o ensaio de 3 horas com as duas caixas, com o cabo de 5 m na tomada 2; a
+  terceira tomada; a bússola à mão.
 
 **30/11, 08:01–10:00: as placas na base nova; três ensaios em casa, sem o Ivo; a porta do B330 passa a
 procurar-se sozinha; linhas estragadas no caminho do cabo USB de 5 m.**
