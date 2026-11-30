@@ -16,12 +16,15 @@
 // Os modos:
 //
 //   bordo    (npm start)        garante que a pasta do barco existe e guarda uma cópia dela na pasta dos
-//                               dados quando mudou. Não muda valor nenhum: o que o barco tem, fica.
+//                               dados quando mudou. Não muda valor nenhum: o que o barco tem, fica. A
+//                               única exceção é a entrada "b330" de antes de 30/11/2026, que abria uma
+//                               porta série escolhida à mão: passa a ser a do modelo (ver atualizarB330).
 //   ensaio   (npm run ensaio)   copia a configuração do barco para config-ensaio e põe-lhe por cima:
 //                                 caixas: porta "tcp://localhost:8765" e "ensaio" ligado (tudo simulado),
 //                                   com a montagem de quem finge (eixo y à proa, z para cima)
 //                                 caixa negra, AI e rota: a pasta de dados "arlequin-dados-ensaio"
-//                                 o GPS a fingir ligado e o B330 verdadeiro desligado
+//                                 o GPS a fingir ligado e o B330 verdadeiro desligado (a entrada do
+//                                   servidor e a procura da porta dele, que é do plugin das caixas)
 //   ensaio-placa (npm run ensaio-placa)  o mesmo ensaio, mas com a caixa 1 verdadeira ligada por USB: fica
 //                               a porta que o barco tiver escolhida (e "ensaio" ligado: tudo simulado)
 //   criar    (npm run instalar) só garante que a pasta do barco existe, para se instalarem os plugins.
@@ -45,6 +48,7 @@ const COM_DADOS = ['signalk-arlequin-caixanegra', 'signalk-arlequin-ia', 'signal
 const COPIAS = 'copias-da-configuracao'
 const GUARDADAS = 10 // quantas cópias da configuração do barco ficam
 const CARIMBO = /^\d{4}-\d{2}-\d{2}_\d{6}$/ // o nome de uma cópia: AAAA-MM-DD_HHMMSS
+const ANTES_DO_B330 = 'settings.json.antes-do-b330-automatico' // o settings.json de antes de atualizarB330
 const escrito = (json) => JSON.stringify(json, null, 2) + '\n'
 
 function lerJson (pasta, nome) {
@@ -123,6 +127,8 @@ function paraOEnsaio (config, ensaio, comAPlaca = false) {
   // com a do barco, o adornamento a fingir saía como caimento.
   caixas.eixoProa = '+y'
   caixas.eixoCima = '+z'
+  // no ensaio não se procura o B330 verdadeiro (nem se abrem portas série à procura dele)
+  caixas.portaB330 = 'desligada'
   for (const id of COM_DADOS) deUmPlugin(id).pasta = DADOS_ENSAIO
   fornecedor('b330').enabled = false
   fornecedor('b330-a-fingir').enabled = true
@@ -134,6 +140,27 @@ function paraOEnsaio (config, ensaio, comAPlaca = false) {
     fs.mkdirSync(path.dirname(destino), { recursive: true })
     fs.writeFileSync(destino, texto)
   }
+}
+
+// A entrada "b330" de antes de 30/11/2026 abria uma porta série escolhida à mão. Para o Windows, o
+// B330 e as duas caixas são o mesmo aparelho, e o número da porta de cada um muda com a ordem por que se
+// ligam: nesse dia a porta escrita para o B330 calhou à caixa 1, e o servidor ficou com o cabo dela (sem
+// instrumentos e sem AIS). Agora quem procura o B330 é o plugin das caixas, pelo que ele diz, e a
+// entrada do servidor lê do plugin. Uma configuração do barco que ainda traga a entrada antiga (a deste
+// portátil, ou uma cópia antiga reposta) fica com a do modelo; o ficheiro antigo guarda-se ao lado.
+// → a porta que estava escrita à mão ('(nenhuma)' se não havia), ou null se não havia nada a corrigir.
+function atualizarB330 (modelo, config) {
+  const doBarco = lerJson(config, 'settings.json')
+  const fornecedores = Array.isArray(doBarco.pipedProviders) ? doBarco.pipedProviders : []
+  const i = fornecedores.findIndex(p => p && p.id === 'b330')
+  const antigas = i < 0 ? null : fornecedores[i].pipeElements?.[0]?.options?.subOptions
+  if (!antigas || antigas.type !== 'serial') return null
+  const doModelo = (lerJson(modelo, 'settings.json').pipedProviders || []).find(p => p.id === 'b330')
+  if (!doModelo) return null
+  fs.copyFileSync(path.join(config, 'settings.json'), path.join(config, ANTES_DO_B330))
+  fornecedores[i] = doModelo
+  fs.writeFileSync(path.join(config, 'settings.json'), escrito(doBarco))
+  return antigas.device || '(nenhuma)'
 }
 
 // O servidor procura os plugins em <pasta de configuração>/node_modules. A pasta do ensaio usa os do
@@ -180,22 +207,29 @@ function guardarCopia (config, destino, agora) {
 }
 
 // → { pasta (a que se dá ao servidor), criados (o que veio do modelo), copia (a cópia guardada, ou null),
-//     aviso (se a cópia falhou), semPlugins (true se ainda falta "npm run instalar") }
+//     aviso (se a cópia ou a correção do B330 falharam), semPlugins (true se ainda falta "npm run
+//     instalar"), b330 (a porta do B330 que estava escrita à mão e deixou de estar, ou null) }
 function preparar (modo, { modelo = PASTAS.modelo, config = PASTAS.config, ensaio = PASTAS.ensaio, copias, agora = new Date() } = {}) {
   if (!MODOS.includes(modo)) throw new Error(`modo desconhecido: ${JSON.stringify(modo)} (é "bordo", "ensaio", "ensaio-placa" ou "criar")`)
-  const r = { pasta: config, criados: completar(modelo, config), copia: null, aviso: null, semPlugins: false }
+  const r = { pasta: config, criados: completar(modelo, config), copia: null, aviso: null, semPlugins: false, b330: null }
   r.semPlugins = !fs.existsSync(path.join(config, 'node_modules'))
   if (modo === 'ensaio' || modo === 'ensaio-placa') {
     paraOEnsaio(config, ensaio, modo === 'ensaio-placa')
     ligarPlugins(config, ensaio)
     r.pasta = ensaio
   } else if (modo === 'bordo') {
-    // uma cópia que falhe (disco cheio, pasta sem acesso) não pode impedir o barco de arrancar
+    // nem a correção do B330 nem uma cópia que falhe (disco cheio, pasta sem acesso) podem impedir o
+    // barco de arrancar
+    try {
+      r.b330 = atualizarB330(modelo, config)
+    } catch (erro) {
+      r.aviso = `não consegui corrigir a entrada do B330 na configuração do barco: ${erro.message}`
+    }
     try {
       const destino = copias || pastaDasCopias(lerJson(config, 'plugin-config-data/signalk-arlequin-caixanegra.json'), os.homedir(), AQUI)
       r.copia = guardarCopia(config, destino, agora)
     } catch (erro) {
-      r.aviso = `não consegui guardar a cópia da configuração do barco: ${erro.message}`
+      r.aviso = [r.aviso, `não consegui guardar a cópia da configuração do barco: ${erro.message}`].filter(Boolean).join('; ')
     }
   }
   return r
@@ -217,6 +251,10 @@ if (require.main === module) {
       console.log('A pasta de configuração do barco (config) está pronta.')
     }
     for (const c of r.criados) console.log(`  veio do modelo: ${c}`)
+    if (r.b330) {
+      console.log(`  O AIS (B330) estava preso à porta ${r.b330}, escolhida à mão. Passou a ser procurado sozinho, pelo que diz,`)
+      console.log(`  como a caixa 1: pode ligar-se por qualquer ordem. O ficheiro antigo ficou em config/${ANTES_DO_B330}`)
+    }
     if (r.copia) console.log(`  cópia da configuração do barco guardada em ${r.copia}`)
     if (r.aviso) console.log(`  AVISO: ${r.aviso}`)
     if (modo !== 'criar' && r.semPlugins) {

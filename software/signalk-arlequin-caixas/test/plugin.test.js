@@ -42,10 +42,11 @@ function appFalso () {
 
 // Uma fonte a fingir: guarda o que o plugin lhe deu, para o teste lhe "mandar" linhas e estados.
 function fonteAFingir () {
-  const f = { abertas: 0, fechadas: 0, porta: null, aoLinha: null, aoEstado: null }
-  f.abrirFonte = ({ porta, aoLinha, aoEstado }) => {
+  const f = { abertas: 0, fechadas: 0, porta: null, aoLinha: null, aoEstado: null, deps: null }
+  f.abrirFonte = ({ porta, aoLinha, aoEstado, deps }) => {
     f.abertas++
     f.porta = porta
+    f.deps = deps
     f.aoLinha = aoLinha
     f.aoEstado = aoEstado
     return { fechar () { f.fechadas++ } }
@@ -53,14 +54,28 @@ function fonteAFingir () {
   return f
 }
 
+// A entrada do B330 a fingir: guarda o que o plugin lhe deu e responde ao estado() com o que o teste
+// puser em oEstado. Por omissão está desligada, como nos ensaios.
+function b330AFingir () {
+  const b = { abertos: 0, fechados: 0, porta: null, vez: null, oEstado: { desligado: true } }
+  b.abrirB330 = ({ porta, vez }) => {
+    b.abertos++
+    b.porta = porta
+    b.vez = vez
+    return { fechar () { b.fechados++ }, estado: () => b.oEstado }
+  }
+  return b
+}
+
 // O plugin a correr com a porta COM7 aberta (os relógios do teste já têm de estar ligados).
 function montar (opcoes = {}) {
   const app = appFalso()
   const f = fonteAFingir()
-  const p = criar(app, { abrirFonte: f.abrirFonte })
+  const b = b330AFingir()
+  const p = criar(app, { abrirFonte: f.abrirFonte, abrirB330: b.abrirB330 })
   p.start(opcoes)
   f.aoEstado({ aberta: true, nome: 'COM7' })
-  return { app, f, p }
+  return { app, f, p, b }
 }
 
 function arrancar (t, opcoes = {}) {
@@ -422,12 +437,14 @@ test('eixos paralelos: erro claro e a fonte não se abre', (t) => {
   for (const eixos of [{ eixoProa: '+z', eixoCima: '-z' }, { eixoProa: '+y', eixoCima: '+y' }, { eixoProa: 'proa' }]) {
     const app = appFalso()
     const f = fonteAFingir()
-    const p = criar(app, { abrirFonte: f.abrirFonte })
+    const b = b330AFingir()
+    const p = criar(app, { abrirFonte: f.abrirFonte, abrirB330: b.abrirB330 })
     p.start(eixos)
     t.mock.timers.tick(3000)
     p.stop()
     assert.deepEqual(app.erros, ['o eixo da proa e o eixo de cima têm de ser diferentes e perpendiculares'])
     assert.equal(f.abertas, 0)
+    assert.equal(b.abertos, 0, 'nem a porta do B330')
     assert.deepEqual(app.fontes, [])
   }
 })
@@ -493,6 +510,7 @@ test('a configuração: os valores por omissão do desenho', () => {
   const omissao = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.default]))
   assert.deepEqual(omissao, {
     porta: 'auto',
+    portaB330: 'auto',
     ensaio: false,
     nosPorHz: 0.2,
     desvioVento: 0,
@@ -622,4 +640,58 @@ test('as últimas linhas inválidas ficam guardadas, com a hora, para se verem n
   f.aoLinha('x'.repeat(300)) // uma linha enorme guarda-se cortada
   assert.equal(estado(p).ultimasInvalidas.at(-1).linha.length, 120)
   p.stop()
+})
+
+// --- O B330 (AIS e GPS): o plugin das caixas é quem lhe procura a porta (lib/b330.js) --------------
+
+const B330_ACHADO = { aberta: true, nome: 'COM5', motivo: '', aEscutar: true, maquina: '127.0.0.1', porto: 8767, motivoDoPorto: '', clientes: 1, frases: 10, deitadasFora: 0, copias: 0 }
+
+test('o B330 abre-se com a porta da configuração e com a mesma vez da caixa 1, e fecha-se com o plugin', (t) => {
+  const { f, p, b } = arrancar(t)
+  assert.equal(b.abertos, 1)
+  assert.equal(b.porta, 'auto', 'por omissão procura-o sozinho')
+  assert.equal(typeof b.vez, 'function')
+  assert.equal(f.deps.vez, b.vez, 'as duas procuras provam as portas uma de cada vez')
+  p.stop()
+  assert.equal(b.fechados, 1)
+  p.stop()
+  assert.equal(b.fechados, 1, 'parar duas vezes não o fecha duas vezes')
+
+  const outro = montar({ portaB330: 'COM5' })
+  assert.equal(outro.b.porta, 'COM5')
+  outro.p.start({ portaB330: 'desligada' }) // arrancar de novo fecha o que estava e abre com os valores novos
+  assert.deepEqual([outro.b.abertos, outro.b.fechados, outro.b.porta], [2, 1, 'desligada'])
+  outro.p.stop()
+})
+
+test('o estado do plugin diz onde está o B330, ou porque não está', (t) => {
+  const { app, f, p, b } = arrancar(t)
+  const passo = (oEstado) => {
+    b.oEstado = oEstado
+    f.aoLinha(batimento(1))
+    t.mock.timers.tick(1000)
+    return app.estados.at(-1)
+  }
+  assert.doesNotMatch(passo({ desligado: true }), /AIS/, 'desligado na configuração: não se fala dele')
+  assert.match(passo(B330_ACHADO), / · AIS em COM5$/)
+  assert.match(passo({ ...B330_ACHADO, aberta: false, nome: 'auto', motivo: 'nenhuma porta com o B330 (vistas: COM3)' }), / · AIS: nenhuma porta com o B330 \(vistas: COM3\)$/)
+  assert.match(passo({ ...B330_ACHADO, aberta: false, nome: 'auto', motivo: '' }), / · AIS: à procura$/)
+  assert.match(passo({ ...B330_ACHADO, aEscutar: false, motivoDoPorto: 'a porta 8767 desta máquina está ocupada por outro programa' }), / · AIS: a porta 8767 desta máquina está ocupada por outro programa$/)
+  // achado mas sem ninguém a lê-lo: a entrada "b330" do servidor não está virada para aqui
+  assert.match(passo({ ...B330_ACHADO, clientes: 0 }), / · AIS em COM5, mas a entrada "b330" do servidor não o está a ler$/)
+
+  // sem a caixa 1, o aviso também diz do AIS: são cabos diferentes
+  b.oEstado = B330_ACHADO
+  t.mock.timers.tick(6000)
+  assert.match(app.erros.at(-1), /^Sem a caixa dos instrumentos: .+ · AIS em COM5$/)
+  p.stop()
+})
+
+test('o /estado traz o B330 tal como ele se diz', (t) => {
+  const { p, b } = arrancar(t)
+  assert.deepEqual(estado(p).b330, { desligado: true })
+  b.oEstado = B330_ACHADO
+  assert.deepEqual(estado(p).b330, B330_ACHADO)
+  p.stop()
+  assert.deepEqual(estado(p).b330, { desligado: true }, 'parado, não há B330')
 })

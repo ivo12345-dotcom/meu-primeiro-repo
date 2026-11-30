@@ -33,6 +33,11 @@
 //     nunca manda duas linhas iguais tão juntas, e a mesma frase do vento um décimo de segundo depois
 //     continua a contar.
 //
+//   - O B330 (AIS e GPS) também se liga por USB, e é este plugin que lhe procura a porta (lib/b330.js):
+//     para o Windows ele e as caixas são o mesmo aparelho, e só pelo que cada um diz se sabe qual é
+//     qual. As frases dele não se leem aqui: seguem para a entrada "b330" do servidor. As duas procuras
+//     provam as portas uma de cada vez, a da caixa 1 primeiro.
+//
 // A proa e a atitude saem 2 vezes por segundo; o resto, 1 vez. O bloco do movimento (as leituras do
 // sensor de um segundo, tal como chegaram) sai num caminho só, para a caixa negra o gravar.
 
@@ -40,7 +45,8 @@ const { ler, linhaMotor } = require('./lib/linhas')
 const contas = require('./lib/contas')
 const { novoBloco, juntar, fechar, emFalta } = require('./lib/movimento')
 const { novoEstadoCaixas, anotarBatimento, anotarPorta, avaliarCaixas } = require('./lib/caixas')
-const { abrirFonte: abrirFonteVerdadeira } = require('./lib/fonte')
+const { abrirFonte: abrirFonteVerdadeira, novaVez } = require('./lib/fonte')
+const { abrirB330: abrirB330Verdadeiro } = require('./lib/b330')
 
 const VELHO = 5000 // uma linha mais velha do que isto já não vale
 const PASSO = 500 // ms: a atitude sai a cada passo, o resto de dois em dois
@@ -51,6 +57,7 @@ const EIXOS = ['+x', '-x', '+y', '-y', '+z', '-z']
 const DIZER = { 'a-receber': 'a receber', 'sem-ligacao': 'sem ligação' }
 const POR_OMISSAO = {
   porta: 'auto',
+  portaB330: 'auto',
   ensaio: false,
   nosPorHz: 0.2,
   desvioVento: 0,
@@ -69,8 +76,8 @@ const POR_OMISSAO = {
 const fresco = (visto, agora) => agora - visto <= VELHO
 const numero = (v) => (Number.isFinite(v) ? v : null)
 
-// deps (só para os testes): abrirFonte (o de lib/fonte.js).
-module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
+// deps (só para os testes): abrirFonte (o de lib/fonte.js) e abrirB330 (o de lib/b330.js).
+module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 = abrirB330Verdadeiro } = {}) {
   const plugin = {
     id: 'signalk-arlequin-caixas',
     name: 'Arlequin · caixas',
@@ -82,6 +89,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
     type: 'object',
     properties: {
       porta: { type: 'string', title: 'Porta da caixa 1: "auto" (procura-a sozinho), o nome de uma porta (COM7) ou tcp://máquina:porta (a caixa a fingir)', default: POR_OMISSAO.porta },
+      portaB330: { type: 'string', title: 'Porta do B330 (AIS e GPS): "auto" (procura-o sozinho), o nome de uma porta (COM5), tcp://máquina:porta ou "desligada"', default: POR_OMISSAO.portaB330 },
       ensaio: { type: 'boolean', title: 'Ensaio: marca tudo como simulado (em casa, com a caixa verdadeira), para não ensinar a AI', default: POR_OMISSAO.ensaio },
       nosPorHz: { type: 'number', title: 'Roda do log: nós por impulso por segundo (acerta-se contra o GPS)', default: POR_OMISSAO.nosPorHz },
       desvioVento: { type: 'number', title: 'Vento: graus a somar ao ângulo do mostrador', default: POR_OMISSAO.desvioVento },
@@ -120,6 +128,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
   let o = { ...POR_OMISSAO }
   let aCorrer = false
   let fonte = null
+  let b330 = null
   let temporizador = null
   let montagem = null // os eixos do barco no referencial do sensor
   let porta, estadoCaixas, avaliado, info
@@ -162,6 +171,16 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
   zerar(0)
 
   const aFingir = () => o.ensaio === true || avaliado?.sim === true
+
+  // O que o estado do plugin diz do B330: onde está, ou porque não está (nada, se estiver desligado).
+  const doB330 = () => (b330 ? b330.estado() : { desligado: true })
+  function dizerB330 () {
+    const e = doB330()
+    if (e.desligado) return ''
+    if (!e.aEscutar && e.motivoDoPorto) return ` · AIS: ${e.motivoDoPorto}`
+    if (!e.aberta) return ` · AIS: ${e.motivo || 'à procura'}`
+    return ` · AIS em ${e.nome}${e.clientes === 0 ? ', mas a entrada "b330" do servidor não o está a ler' : ''}`
+  }
 
   function enviar (values) {
     if (!values.length) return
@@ -307,10 +326,10 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
     enviar(valores)
 
     if (!viva1) {
-      app.setPluginError(`Sem a caixa dos instrumentos: ${c1.motivo}`)
+      app.setPluginError(`Sem a caixa dos instrumentos: ${c1.motivo}${dizerB330()}`)
     } else {
       app.setPluginStatus(`${porta.nome || o.porta} · caixa 1 ${DIZER[c1.estado]} · caixa 2 ${DIZER[c2.estado]} · ${nLinhas} linhas · ` +
-        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${aFingir() ? ' · A FINGIR' : ''}`)
+        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
     }
   }
 
@@ -325,7 +344,10 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
       return
     }
     aCorrer = true
-    fonte = abrirFonte({ porta: o.porta, aoLinha, aoEstado })
+    // a mesma vez para as duas procuras; a da caixa 1 pede-a primeiro, e por isso prova primeiro
+    const vez = novaVez()
+    fonte = abrirFonte({ porta: o.porta, aoLinha, aoEstado, deps: { vez } })
+    b330 = abrirB330({ porta: o.portaB330, vez })
     temporizador = setInterval(passo, PASSO)
   }
 
@@ -334,6 +356,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
     temporizador = null
     if (fonte) fonte.fechar()
     fonte = null
+    if (b330) b330.fechar()
+    b330 = null
     // um aviso não pode ficar preso na árvore depois de o plugin parar (auditoria I-21)
     if (aCorrer && avisoAceso) publicarNotificacoes([{ id: 'caixa1', state: 'normal', method: [], message: 'Normal' }])
     if (aCorrer && avisoSensorAceso) publicarNotificacoes([{ id: 'sensor', state: 'normal', method: [], message: 'Normal' }])
@@ -350,6 +374,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira } = {}) {
         porta: { pedida: o.porta, ...porta },
         caixas: Object.fromEntries([1, 2].map(n => [n, { ...caixas[n], ...(info[n] || {}) }])),
         sim: aFingir(),
+        b330: doB330(),
         linhas: nLinhas,
         invalidas,
         repetidas,

@@ -17,7 +17,7 @@ pasta é o quê, como se testa no portátil e o que cada plugin precisa no barco
 | `signalk-arlequin-gasoleo/` | Gasóleo pela sonda original (ADS1115): calibração, reserva ≤ 40 L, fuga, consumo anormal, abastecimentos | Sim |
 | `signalk-arlequin-agua/` | Água doce pelas pedaladas das bombas de pé: Enchi, calibrar a bomba, aviso ≤ 20 %, dias que faltam | Sim |
 | `signalk-arlequin-j1939/` | Motor D1-20B pelo J1939 do MDI: rotações, horas, temperaturas, tensão, consumo, alarmes, estado da ligação, descoberta da PGN 65417. Três fontes: `candump` (adaptador CAN no Pi), `caixa` (as caixas ESP32, no portátil) e `simulador` | Sim |
-| `signalk-arlequin-caixas/` | **As caixas ESP32** (o sistema no portátil): lê o que a caixa 1 manda pelo cabo USB e põe no SignalK a velocidade na água (roda do log), o vento aparente, a proa, o adornamento e o caimento (sensor BNO085), o bloco do movimento para a caixa negra, o estado das duas caixas e as tramas do motor para o plugin do motor. As calibrações estão na configuração do plugin | Sim (com as caixas) |
+| `signalk-arlequin-caixas/` | **As caixas ESP32** (o sistema no portátil): lê o que a caixa 1 manda pelo cabo USB e põe no SignalK a velocidade na água (roda do log), o vento aparente, a proa, o adornamento e o caimento (sensor BNO085), o bloco do movimento para a caixa negra, o estado das duas caixas e as tramas do motor para o plugin do motor. As calibrações estão na configuração do plugin. Também procura a porta USB do B330 (AIS e GPS) e passa as frases dele à entrada `b330` do servidor (`lib/b330.js`) | Sim (com as caixas) |
 | `bordo/` | **O SignalK do portátil a bordo**, com as duas caixas e sem simulador: o modelo da configuração (`modelo/`), o `preparar.js` (que cria a pasta do barco e a do ensaio) e os comandos. Ver "No portátil a bordo, com as duas caixas" | **Não** (é o portátil) |
 | `caixas/` | **O programa das duas placas ESP32** (caixa 1, instrumentos; caixa 2, motor só em escuta) e os ensaios que correm com as placas ligadas ao portátil. Ver `caixas/README.md` | **Não** (grava-se nas placas) |
 | `ferramentas/caixa-a-fingir/` | Faz de caixa 1 e de GPS no próprio portátil (por TCP), para ensaiar tudo em casa sem as placas; o que manda sai marcado como simulado | Não |
@@ -187,7 +187,7 @@ npm run ensaio-placa     # o SignalK ligado à caixa verdadeira, com tudo marcad
 | | `npm start` (bordo) | `npm run ensaio` |
 |---|---|---|
 | A caixa 1 | pelo cabo USB (procura a porta sozinho) | a caixa a fingir (`tcp://localhost:8765`) |
-| O GPS e o AIS | o B330, depois de se lhe escolher a porta | o GPS a fingir (porta 8766) |
+| O GPS e o AIS | o B330, pelo cabo USB (procura a porta sozinho) | o GPS a fingir (porta 8766) |
 | Os dados (caixa negra, AI, rota) | `~/arlequin-dados` | `software/bordo/arlequin-dados-ensaio/` (fora do git) |
 | A pasta de configuração do servidor | `software/bordo/config/` | `software/bordo/config-ensaio/` |
 | Marca de simulado | não | **sim, em tudo:** a AI não aprende com um ensaio |
@@ -205,7 +205,8 @@ comandos chamam antes de arrancar o servidor):
   ensaio deixava lá diário e consumos a fingir). O que se mexer no Admin UI durante um ensaio fica só no
   ensaio e perde-se no ensaio seguinte. Para recomeçar o ensaio do zero, apaga-se a pasta `config-ensaio`.
 - **O `npm start` não muda valor nenhum na pasta do barco**: o que o barco tem, fica. Só lhe acrescenta o
-  que o modelo ganhar de novo (um ficheiro que falte; um plugin novo na lista, com a versão do modelo).
+  que o modelo ganhar de novo (um ficheiro que falte; um plugin novo na lista, com a versão do modelo). A
+  única exceção é a entrada antiga do B330, por porta série (ver "A porta do B330 procura-se sozinha").
 - **As calibrações do barco já não estão no git.** Para não ficarem só numa pasta, cada `npm start` guarda
   uma cópia datada da configuração em `~/arlequin-dados/copias-da-configuracao/` quando ela mudou (ficam as
   últimas 10; a segurança do servidor e o que os plugins guardam não vão na cópia). Para repor uma, copia-se
@@ -224,11 +225,31 @@ comandos chamam antes de arrancar o servidor):
   erro abaixo deste limite. Enquanto não, o ecrã fica sem proa (o adornamento e o caimento continuam) e o
   estado do plugin diz porquê ("sem proa: o sensor ainda não confia na bússola dele"). Acerta-se a bússola
   do sensor rodando o barco; não se sobe o limite para "fazer aparecer" a proa;
-- `porta`: fica em `auto`; só se escreve o nome (`COM7`) se a procura automática se enganar.
+- `porta`: fica em `auto`; só se escreve o nome (`COM7`) se a procura automática se enganar;
+- `portaB330`: a porta do B330, também em `auto` (ver a seguir).
 
-**A porta do B330** escolhe-se uma vez no Admin UI (Server → Data Connections → `b330`: escolher a porta
-e ligar a entrada), ou em `software/bordo/config/settings.json` (o `device` da entrada `b330`, por exemplo
-`"COM5"`, e `"enabled": true`). O `npm start` já não a liga nem desliga sozinho.
+**A porta do B330 procura-se sozinha** (desde 30/11/2026), como a da caixa 1. Para o Windows, o B330 e as
+duas caixas são o mesmo aparelho (o mesmo chip de USB, com o mesmo nome e o mesmo número de série), e o
+número da porta de cada um muda com a tomada e com a ordem por que se ligam. Com a porta do B330 escrita
+à mão na configuração do servidor, nesse dia o número calhou à caixa 1: o servidor abriu o cabo dela a
+pensar que era o AIS, e ficou-se sem instrumentos e sem AIS. Agora:
+
+- quem abre a porta do B330 é o plugin das caixas (`signalk-arlequin-caixas/lib/b330.js`). Reconhece-o
+  pelo que ele diz: frases NMEA com a soma certa, a 38 400 (as do AIS, `!AIVDM` e `!AIVDO`, e as do GPS).
+  As duas procuras, a da caixa 1 e a do B330, provam as portas uma de cada vez, e a que já está aberta
+  por uma nunca é tirada pela outra;
+- as frases seguem tal como chegaram para a entrada `b330` do servidor, por uma porta TCP só deste
+  computador (`127.0.0.1:8767`). Daí em diante o caminho é o de sempre: as fontes `b330.GP` e `b330.AI`
+  e as prioridades não mudaram. **O servidor já não abre portas série por conta dele**;
+- o estado do plugin das caixas diz onde ele está: "… · AIS em COM5", ou porque não está ("AIS: nenhuma
+  porta com o B330 (vistas: COM3, COM7)" quando o B330 está desligado ou sem cabo). Enquanto não o
+  encontra, continua a procurar: pode ligar-se depois de o sistema arrancar;
+- `portaB330` (configuração do plugin das caixas): `auto` (de fábrica), o nome de uma porta (`COM5`),
+  `tcp://máquina:porta` ou `desligada` (é como fica nos ensaios, em que a posição vem do GPS a fingir);
+- uma configuração do barco de antes desta mudança (com a entrada `b330` virada para uma porta série)
+  corrige-se sozinha no `npm start`: a entrada passa a ser a do modelo e o ficheiro antigo fica guardado
+  ao lado, em `config/settings.json.antes-do-b330-automatico`. É a única coisa que o `npm start` muda na
+  pasta do barco.
 
 **O B330 pelo USB só mandava as mensagens de AIS** (visto a bordo a 26/11/2026), com a posição do
 próprio barco dentro delas (`!AIVDO`). Nesse dia ligaram-se no próprio aparelho as frases de GPS
@@ -254,7 +275,7 @@ GPS manda-a vazia de segundo a segundo e, sem a prioridade, a proa verdadeira s�
 10 s (visto no ensaio geral de 22/11/2026).
 
 **O que diz se está tudo bem:** o estado do plugin das caixas no Admin UI ("COM7 · caixa 1 a receber ·
-caixa 2 a receber · … linhas · 0 inválidas · 0 leituras em falta") e
+caixa 2 a receber · … linhas · 0 inválidas · 0 leituras em falta · AIS em COM5") e
 `http://localhost:3000/plugins/signalk-arlequin-caixas/estado` (as últimas 20 linhas recebidas). Quando a
 caixa 1 se cala, os valores passam a "sem dado" em 5 s e o ecrã apita uma vez; quando volta, voltam sozinhos.
 Se for a caixa do motor a calar-se, o estado do motor passa logo a "sem leitura", mas o apito só vem ao fim

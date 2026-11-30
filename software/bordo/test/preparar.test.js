@@ -49,11 +49,13 @@ function chaves (pasta) {
     ensaio: caixas.ensaio,
     pastas: DADOS.map(id => plugin(pasta, id).configuration.pasta),
     gpsAFingir: fornecedor(pasta, 'b330-a-fingir').enabled,
-    b330: fornecedor(pasta, 'b330').enabled
+    b330: fornecedor(pasta, 'b330').enabled,
+    portaB330: caixas.portaB330
   }
 }
-const BORDO = { porta: 'auto', ensaio: false, pastas: Array(3).fill('~/arlequin-dados'), gpsAFingir: false, b330: false }
-const ENSAIO = { porta: 'tcp://localhost:8765', ensaio: true, pastas: Array(3).fill('arlequin-dados-ensaio'), gpsAFingir: true, b330: false }
+const BORDO = { porta: 'auto', ensaio: false, pastas: Array(3).fill('~/arlequin-dados'), gpsAFingir: false, b330: true, portaB330: 'auto' }
+// no ensaio não se procura o B330 verdadeiro: a posição vem do GPS a fingir
+const ENSAIO = { porta: 'tcp://localhost:8765', ensaio: true, pastas: Array(3).fill('arlequin-dados-ensaio'), gpsAFingir: true, b330: false, portaB330: 'desligada' }
 
 test('a configuração do barco nasce do modelo, e cada modo diz ao servidor a sua pasta', (t) => {
   const p = pastas(t)
@@ -105,9 +107,9 @@ test('o que se acerta no barco fica no barco: nem o modo de bordo nem o modelo l
   preparar('bordo', p)
   mexer(p.config, 'signalk-arlequin-caixas', c => { c.porta = 'COM7'; c.nosPorHz = 0.23; c.desvioProa = 4; c.tabelaDesvios = [{ rumo: 90, desvio: -2 }] })
   mexer(p.config, 'signalk-arlequin-caixanegra', c => { c.limiteAviso = 70; c.pasta = 'D:/arlequin-dados' })
+  mexer(p.config, 'signalk-arlequin-caixas', c => { c.portaB330 = 'COM5' })
   const s = ler(p.config, 'settings.json')
-  Object.assign(s.pipedProviders.find(x => x.id === 'b330'), { enabled: true })
-  s.pipedProviders.find(x => x.id === 'b330').pipeElements[0].options.subOptions.device = 'COM5'
+  Object.assign(s.pipedProviders.find(x => x.id === 'b330'), { enabled: false }) // desligada à mão, para usar o programa do fabricante
   gravar(p.config, 'settings.json', s)
   gravar(p.config, 'priorities.json', { priorityOverrides: { 'navigation.headingMagnetic': [{ sourceRef: 'piloto', timeout: 5000 }] } })
   const antes = tudo(p.config)
@@ -118,15 +120,10 @@ test('o que se acerta no barco fica no barco: nem o modo de bordo nem o modelo l
 test('o ensaio ensaia a configuração do barco: leva as calibrações, e o que se mexer no ensaio não volta', (t) => {
   const p = pastas(t)
   preparar('bordo', p)
-  mexer(p.config, 'signalk-arlequin-caixas', c => { c.porta = 'COM7'; c.nosPorHz = 0.23 })
-  const s = ler(p.config, 'settings.json')
-  Object.assign(s.pipedProviders.find(x => x.id === 'b330'), { enabled: true })
-  s.pipedProviders.find(x => x.id === 'b330').pipeElements[0].options.subOptions.device = 'COM5'
-  gravar(p.config, 'settings.json', s)
+  mexer(p.config, 'signalk-arlequin-caixas', c => { c.porta = 'COM7'; c.nosPorHz = 0.23; c.portaB330 = 'COM5' })
   preparar('ensaio', p)
   assert.equal(plugin(p.ensaio, 'signalk-arlequin-caixas').configuration.nosPorHz, 0.23)
   assert.deepEqual(chaves(p.ensaio), ENSAIO, 'com a porta, o GPS e o B330 do ensaio por cima')
-  assert.equal(fornecedor(p.ensaio, 'b330').pipeElements[0].options.subOptions.device, 'COM5')
   mexer(p.ensaio, 'signalk-arlequin-caixas', c => { c.nosPorHz = 0.5 }) // alguém mexe no ecrã durante o ensaio
   preparar('ensaio', p)
   assert.equal(plugin(p.ensaio, 'signalk-arlequin-caixas').configuration.nosPorHz, 0.23, 'o ensaio seguinte parte outra vez da do barco')
@@ -330,4 +327,71 @@ test('o modelo traz a montagem da caixa 1 como está na base: a seta X do sensor
   const c = plugin(MODELO, 'signalk-arlequin-caixas').configuration
   assert.equal(c.eixoProa, '-x')
   assert.equal(c.eixoCima, '+z')
+})
+
+// --- A entrada "b330" de antes de 30/11/2026 ---------------------------------------------------------
+//
+// Até 30/11/2026 a porta do B330 escolhia-se à mão na configuração do servidor (uma porta série). Com
+// o B330 e as caixas a trocarem de número entre si, essa entrada acabava a abrir o cabo da caixa 1. Uma
+// configuração do barco que ainda a traga (a deste portátil, ou uma cópia antiga reposta) corrige-se
+// sozinha no arranque de bordo.
+
+function comB330Antigo (p, { device = 'COM7', enabled = true } = {}) {
+  const s = ler(p.config, 'settings.json')
+  const i = s.pipedProviders.findIndex(x => x.id === 'b330')
+  s.pipedProviders[i] = { id: 'b330', enabled, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'serial', device, baudrate: 38400, validateChecksum: true } } }] }
+  gravar(p.config, 'settings.json', s)
+  return fs.readFileSync(path.join(p.config, 'settings.json'), 'utf8')
+}
+
+test('a entrada b330 por porta série passa a ser a do modelo no arranque de bordo; o resto fica', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  mexer(p.config, 'signalk-arlequin-caixas', c => { c.nosPorHz = 0.23 })
+  const s0 = ler(p.config, 'settings.json')
+  s0.vessel.name = 'Outro nome'
+  gravar(p.config, 'settings.json', s0)
+  const antigo = comB330Antigo(p)
+  const r = preparar('bordo', p)
+  assert.equal(r.b330, 'COM7', 'diz a porta que estava escrita à mão')
+  assert.deepEqual(fornecedor(p.config, 'b330'), fornecedor(p.modelo, 'b330'))
+  assert.equal(fs.readFileSync(path.join(p.config, 'settings.json.antes-do-b330-automatico'), 'utf8'), antigo, 'o ficheiro antigo fica guardado ao lado')
+  const s = ler(p.config, 'settings.json')
+  assert.equal(s.vessel.name, 'Outro nome')
+  assert.deepEqual(s.pipedProviders.map(x => x.id), ['b330', 'b330-a-fingir'], 'na mesma ordem')
+  assert.equal(plugin(p.config, 'signalk-arlequin-caixas').configuration.nosPorHz, 0.23)
+  assert.deepEqual(ler(r.copia, 'settings.json'), s, 'a cópia guardada neste arranque já é a corrigida')
+
+  const depois = tudo(p.config)
+  const outra = preparar('bordo', p)
+  assert.equal(outra.b330, null, 'à segunda já não há nada a corrigir')
+  assert.deepEqual(tudo(p.config), depois)
+})
+
+test('a entrada b330 antiga corrige-se mesmo desligada e sem porta, como vinha do modelo antigo', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  comB330Antigo(p, { device: '', enabled: false })
+  assert.equal(preparar('bordo', p).b330, '(nenhuma)')
+  assert.deepEqual(fornecedor(p.config, 'b330'), fornecedor(p.modelo, 'b330'))
+})
+
+test('uma configuração acabada de nascer do modelo, ou já corrigida, não tem nada a corrigir', (t) => {
+  const p = pastas(t)
+  const r = preparar('bordo', p)
+  assert.equal(r.b330, null)
+  assert.equal(fs.existsSync(path.join(p.config, 'settings.json.antes-do-b330-automatico')), false)
+})
+
+test('os ensaios não corrigem a configuração do barco: copiam-na como está, com o B330 desligado', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  comB330Antigo(p)
+  const antes = tudo(p.config)
+  for (const modo of ['ensaio', 'ensaio-placa', 'criar']) {
+    assert.equal(preparar(modo, p).b330, null, modo)
+    assert.deepEqual(tudo(p.config), antes, modo)
+  }
+  assert.equal(fornecedor(p.ensaio, 'b330').enabled, false)
+  assert.equal(plugin(p.ensaio, 'signalk-arlequin-caixas').configuration.portaB330, 'desligada')
 })

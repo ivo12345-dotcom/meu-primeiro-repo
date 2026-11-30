@@ -480,8 +480,31 @@ simulador, e duas peças de código:
    (ignição desligada, conta como vela).
 
 O resto vem como no Pi: `signalk-derived-data` (vento real, corrente, proa verdadeira, dia e noite),
-o diário, a rota ativa, a caixa negra, a AI, a Melhor rota, o AIS e a energia. O B330 entra por USB
-como uma ligação NMEA 0183 normal do SignalK.
+o diário, a rota ativa, a caixa negra, a AI, a Melhor rota, o AIS e a energia. O B330 entra por USB.
+
+**A porta do B330 procura-se sozinha (mudado a 30/11/2026).** Até esse dia era uma ligação NMEA 0183
+normal do SignalK, com a porta série escolhida à mão. Não chega: para o Windows, o B330 e as duas
+caixas são o mesmo aparelho (o mesmo chip de USB, com o mesmo nome e o mesmo número de série), e o
+número da porta de cada um muda com a tomada e com a ordem por que se ligam. Nesse dia a porta
+escrita para o B330 (COM7, de 26/11) calhou à caixa 1: o servidor abriu o cabo dela a pensar que era
+o AIS, e o sistema ficou sem instrumentos e sem AIS (provado em casa, com e sem a entrada ligada).
+Desde então:
+
+- quem abre a porta do B330 é o plugin das caixas (`lib/b330.js`), que o reconhece pelo que ele diz
+  (frases NMEA com a soma certa, a 38 400), com a mesma procura que já achava a caixa 1 (`lib/fonte.js`,
+  agora com a velocidade e o sinal de quem se procura a pedido);
+- as duas procuras partilham uma vez: provam as portas uma de cada vez, a da caixa 1 primeiro, e a
+  porta que uma tem aberta nunca lhe é tirada pela outra;
+- as frases seguem tal como chegaram para a entrada `b330` do servidor, por uma porta TCP só do
+  portátil (`127.0.0.1:8767`): as fontes (`b330.GP`, `b330.AI`) e as prioridades ficam como estavam,
+  e o servidor deixa de abrir portas série por conta dele;
+- enquanto não o acha, continua a procurar (o B330 pode ligar-se depois do arranque), e o estado do
+  plugin das caixas diz onde ele está ou porque não está;
+- uma configuração do barco com a entrada antiga corrige-se sozinha no `npm start` (o ficheiro antigo
+  fica guardado ao lado). Nos ensaios a procura fica desligada: a posição vem do GPS a fingir.
+
+Por provar no barco, com o B330 verdadeiro: a procura a achá-lo a 38 400 (em casa provou-se com
+portas a fingir, com o GPS a fingir por TCP e com as duas caixas verdadeiras a não serem estorvadas).
 
 Coisas só do Linux que neste perfil ficam desligadas ou por adaptar: os comandos que arrumam as
 janelas do OpenCPN (plugin do ecrã), a fotografia do plugin do porto e o `nice` do treino da AI (a
@@ -768,6 +791,71 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
   ponta da caixa, e sem levar corrente de alimentação a sério.
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
+
+**30/11, 08:01–10:00: as placas na base nova; três ensaios em casa, sem o Ivo; a porta do B330 passa a
+procurar-se sozinha; linhas estragadas no caminho do cabo USB de 5 m.**
+
+- O Ivo montou as três placas da caixa 1 na base nova e ligou as duas caixas ao portátil (08:05), antes
+  de ir para o barco, que vai hoje para a água. O sistema não foi ("não tive tempo de fazer as coisas"),
+  os relés ainda não chegaram e a tampa não se imprime por agora. Perguntou se eu queria fazer mais
+  ensaios; fizeram-se três.
+- **1. Nada se soltou na mudança.** Caixa 1 na COM7 e caixa 2 na COM3, as duas na 0.3.4. Sensor: 121
+  linhas em 12 s, nenhuma em falta, peso 9,64 m/s², adornamento +1,6°, caimento −3,6°, bússola ainda
+  com confiança 0 (falta rodá-la à mão). Os contadores de estado das duas a zero, o rádio a −36.
+  Um comando de bancada à caixa 2 ficou uma vez sem resposta, logo depois de ela ser ligada; não se
+  repetiu em mais de 6 000.
+- **2. O sistema completo, numa cópia de ensaio da configuração do barco, sem nada a fingir.** Com a
+  entrada do B330 como o barco a tinha (porta série COM7, escrita a 26/11): "nenhuma porta com a caixa
+  1 (vistas: COM3, COM7)". O servidor tinha aberto o cabo da caixa 1 a pensar que era o AIS. Com essa
+  entrada desligada: a caixa 1 achada sozinha na COM7, a caixa 2 a receber, adornamento e caimento no
+  SignalK, a proa retida ("o sensor ainda não confia na bússola dele") e o motor "calado (ignição
+  desligada)". A causa e a correção estão em "A porta do B330 procura-se sozinha" (em "No portátil").
+- **A correção, feita e ensaiada no mesmo dia.** Testes primeiro: 22 novos no plugin das caixas (97 ao
+  todo), 5 novos no perfil de bordo (34 ao todo), e a bateria inteira do projeto a passar. A
+  configuração deste portátil corrigiu-se sozinha com o `preparar.js bordo` (a entrada antiga ficou em
+  `config/settings.json.antes-do-b330-automatico`).
+  - **Um defeito apanhado só ao vivo:** na primeira volta, uma procura abria a porta que a outra tinha
+    acabado de mandar fechar, dava com ela ocupada e a caixa 1 só era achada à segunda volta (uns 10 s
+    de atraso). Fechar uma porta leva uns milissegundos, e a porta a fingir dos testes fechava logo.
+    Agora a porta a fingir demora a fechar como a verdadeira (o teste falhou como ao vivo), e uma prova
+    só passa a vez depois de o sistema largar a porta de facto. Se o sistema nunca responder ao pedido
+    de fechar (pode acontecer num caminho USB a falhar), ao fim de 2 s a vez segue na mesma.
+  - **Ao vivo, com as duas caixas verdadeiras:** a caixa 1 achada à primeira, 8 s depois de o servidor
+    arrancar; o estado diz "COM7 · caixa 1 a receber · caixa 2 a receber · … · AIS: nenhuma porta com o
+    B330 (vistas: COM3, COM7)", que é a verdade em casa; a entrada `b330` do servidor ligada à porta
+    8767 (um leitor).
+  - **A procura do B330, sempre a tentar, não estorva as caixas:** em 10 minutos com ela ligada a
+    caixa 1 nunca deixou de receber (7 961 linhas, ao ritmo certo) e a caixa 2 também não. Linhas
+    inválidas: 24 com a procura ligada e 16 em 10 minutos iguais com ela desligada, diferença que não
+    se distingue do acaso. São as do caminho do cabo de 5 m (ponto 3), aqui a um ritmo maior do que
+    nas escutas (1,5 a 2,4 por minuto contra 0,7 a 0,9; nas escutas o motor a fingir estava ligado).
+  - **O caminho inteiro do B330, com um GPS a fingir no lugar dele** (`portaB330` =
+    `tcp://127.0.0.1:8766`, a ferramenta da caixa a fingir): 46 frases em 20 s, nenhuma deitada fora;
+    a posição, a velocidade, o rumo e a hora chegaram ao SignalK com a fonte `b330.GP`, a de sempre;
+    o estado diz "… · AIS em tcp://127.0.0.1:8766"; as caixas verdadeiras a medir ao mesmo tempo.
+  - **Fica por provar no barco:** o B330 verdadeiro a ser achado pela porta série, a 38 400. Se a
+    procura falhar lá, escreve-se o nome da porta em `portaB330` (configuração do plugin das caixas).
+- **3. O ensaio longo com as duas caixas não acabou limpo: há linhas estragadas no caminho do cabo de
+  5 m.** `resistencia.js COM7 180 --sem-geradores --duas --motor`, com o motor a fingir da caixa 2
+  ligado à mão: parado aos 42 minutos com **30 linhas estragadas em 70 546 (0,043 %)** e 27 leituras
+  de movimento em falta (registo em `bancada/caixas/2026-11-30_0828_…`). A 28/11, com as mesmas linhas
+  ao mesmo ritmo: nenhuma em 213 392. O resto esteve bem: nenhum segundo sem batimento, nenhum
+  recomeço, nenhum pacote perdido no rádio.
+  - **Todas têm a mesma cara** (duas escutas de 12 minutos, 8 e 11 estragadas): as primeiras 64 letras
+    da linha do sensor trocadas por 0xFF, e o resto da linha inteiro. 64 letras é um pacote USB cheio, e
+    a linha do sensor é a única que a caixa 1 manda com mais de 64. A soma apanha o estrago: a linha
+    deita-se fora, não passa por boa.
+  - **Não é da caixa nem do programa dela:** nos mesmos 12 minutos e no mesmo portátil, a caixa 2, pelo
+    cabo curto, mandou 6 675 linhas de 132 letras (dois pacotes cheios cada) sem uma estragada. E a
+    placa da caixa 1 esteve limpa a 27 e 28/11 com o cabo curto.
+  - **O que mudou desde 28/11 no caminho da caixa 1:** o cabo USB de 5 m e a tomada do portátil onde
+    está ligada. As duas caixas ligam direto ao portátil, sem repetidor pelo meio (visto na lista de
+    dispositivos do Windows). Por separar, com as mãos do Ivo: trocar os dois cabos de tomada e escutar
+    12 minutos; depois o cabo curto na caixa 1.
+  - **O que isto faz no barco:** perde-se uma leitura do sensor (de 10 por segundo) a cada minuto e
+    meio, e o estado mostra as inválidas a crescer devagar. Os valores do ecrã não se estragam. Mas um
+    caminho USB a falhar assim pode também largar a ligação com o barco a mexer: fica por resolver
+    antes de se dar o cabo por bom.
 
 **29/11, 11:57–15:10: a base da caixa 1 saiu; a da caixa 2 (versão 1) a imprimir na Pro.**
 

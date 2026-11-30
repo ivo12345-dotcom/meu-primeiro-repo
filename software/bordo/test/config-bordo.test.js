@@ -68,10 +68,21 @@ test('o estado no git é o de bordo: a caixa verdadeira, os dados na pasta de ca
   }
   const s = json(CONFIG, 'settings.json')
   assert.deepEqual(s.pipedProviders, [
-    { id: 'b330', enabled: false, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'serial', device: '', baudrate: 38400, validateChecksum: true } } }] },
+    { id: 'b330', enabled: true, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'tcp', host: '127.0.0.1', port: 8767, validateChecksum: true } } }] },
     { id: 'b330-a-fingir', enabled: false, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'tcp', host: 'localhost', port: 8766, validateChecksum: true } } }] }
   ])
   assert.equal(s.vessel.name, 'Arlequin')
+})
+
+// O servidor não abre portas série por conta dele: para o Windows, o B330 e as caixas são o mesmo
+// aparelho, e uma porta escrita à mão acabava a abrir o cabo da caixa 1 (visto a 30/11/2026). Quem
+// procura o B330 é o plugin das caixas, pelo que ele diz; a entrada "b330" lê do plugin, nesta máquina.
+test('a entrada b330 do servidor lê da procura do plugin das caixas: a mesma máquina e a mesma porta', () => {
+  const { PORTO_B330, MAQUINA } = require('../../signalk-arlequin-caixas/lib/b330')
+  const b330 = json(CONFIG, 'settings.json').pipedProviders.find(p => p.id === 'b330')
+  assert.equal(b330.enabled, true, 'ligada de fábrica: liga-se o cabo e funciona')
+  assert.deepEqual(b330.pipeElements.map(e => e.options.subOptions), [{ type: 'tcp', host: MAQUINA, port: PORTO_B330, validateChecksum: true }])
+  assert.equal(plugin('signalk-arlequin-caixas').configuration.portaB330, 'auto')
 })
 
 // A única coisa que o modelo traz diferente do plugin é a montagem da caixa 1 tal como está na base: a

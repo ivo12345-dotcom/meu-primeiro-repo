@@ -4,7 +4,7 @@
   "pipedProviders": [
     {
       "id": "b330",
-      "enabled": false,
+      "enabled": true,
       "pipeElements": [
         {
           "type": "providers/simple",
@@ -12,9 +12,9 @@
             "logging": false,
             "type": "NMEA0183",
             "subOptions": {
-              "type": "serial",
-              "device": "",
-              "baudrate": 38400,
+              "type": "tcp",
+              "host": "127.0.0.1",
+              "port": 8767,
               "validateChecksum": true
             }
           }

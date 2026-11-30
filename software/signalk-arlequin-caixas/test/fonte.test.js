@@ -1,77 +1,13 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { EventEmitter } = require('node:events')
 const fs = require('node:fs')
 const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
-const { abrirFonte, pedirSerialport, RELIGAR, PROVA, CALADA } = require('../lib/fonte')
+const { abrirFonte, novaVez, pedirSerialport, RELIGAR, PROVA, CALADA, LARGAR } = require('../lib/fonte')
 const { escrever } = require('../lib/linhas')
-
-// Uma SerialPort a fingir. Lembra-se de todas as que se criaram, abre sem erro (a não ser que o nome
-// esteja em naoAbrem) e, depois de abrir, chama o aoAbrir desse nome, para o teste "mandar" bytes.
-// Como a verdadeira, responde ao open() e ao close() mais tarde, nunca na mesma volta, e dá o
-// evento 'close' também quando é o programa a fechá-la.
-function portasAFingir ({ lista = [], naoAbrem = {}, aoAbrir = {}, falhaDaLista = null } = {}) {
-  const criadas = []
-  const estado = { falhaDaLista }
-  let listagens = 0
-  class Porta extends EventEmitter {
-    constructor (opcoes) {
-      super()
-      this.opcoes = opcoes
-      this.path = opcoes.path
-      this.isOpen = false
-      criadas.push(this)
-    }
-
-    open (cb) {
-      setImmediate(() => {
-        if (naoAbrem[this.path]) return cb(new Error(naoAbrem[this.path]))
-        this.isOpen = true
-        cb(null)
-        if (aoAbrir[this.path]) aoAbrir[this.path](this)
-      })
-    }
-
-    close (cb) {
-      if (!this.isOpen) return setImmediate(() => cb && cb(new Error('Port is not open')))
-      this.isOpen = false
-      setImmediate(() => {
-        if (cb) cb(null)
-        this.emit('close', null)
-      })
-    }
-
-    write () {}
-
-    static list () {
-      listagens++
-      return estado.falhaDaLista ? Promise.reject(new Error(estado.falhaDaLista)) : Promise.resolve(lista.map(p => ({ ...p })))
-    }
-  }
-  return { SerialPort: Porta, criadas, lista, naoAbrem, aoAbrir, estado, listagens: () => listagens }
-}
-
-// Os relógios do teste (só o setTimeout): ligam-se uma vez por teste, mesmo que ele abra duas fontes.
-const comRelogios = new WeakSet()
-function relogios (t) {
-  if (comRelogios.has(t)) return
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  comRelogios.add(t)
-}
-
-// Deixa correr o que ficou marcado para "logo a seguir": os open, os close e as promessas.
-async function assentar () {
-  for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve))
-}
-
-// O cabo que sai: a porta fecha sem ninguém pedir.
-function cair (porta) {
-  porta.isOpen = false
-  porta.emit('close', Object.assign(new Error('desligada'), { disconnected: true }))
-}
+const { portasAFingir, relogios, assentar, passar, cair } = require('./apoio')
 
 const batimento = (caixa) => escrever('B', [caixa, 1000, '0.1.0', 0, caixa === 1 ? 0 : -60, 0])
 
@@ -94,6 +30,7 @@ test('os tempos da fonte', () => {
   assert.equal(RELIGAR, 3000)
   assert.equal(PROVA, 3000)
   assert.equal(CALADA, 10000)
+  assert.equal(LARGAR, 2000)
 })
 
 test('linhas partidas em bocados e com \\r\\n chegam inteiras', async (t) => {
@@ -232,15 +169,6 @@ function automatica (t, opcoes) {
   const estados = []
   const fonte = abrirFonte({ porta: 'auto', aoLinha: l => linhas.push(l), aoEstado: e => estados.push(e), deps: { SerialPort: f.SerialPort } })
   return { f, linhas, estados, fonte }
-}
-
-// Avança os relógios do teste aos bocados, deixando assentar entre cada um.
-async function passar (t, ms, vezes) {
-  await assentar()
-  for (let i = 0; i < vezes; i++) {
-    t.mock.timers.tick(ms)
-    await assentar()
-  }
 }
 
 test('Review Focus 2: auto escolhe a porta da caixa 1', async (t) => {
@@ -437,6 +365,165 @@ test('tcp: sem ninguém do outro lado, diz e volta a tentar; um endereço mal es
   await new Promise(resolve => setTimeout(resolve, 100))
   outra.fechar()
   assert.deepEqual(mal, [{ aberta: false, nome: 'tcp://sem-porta', motivo: 'endereço mal escrito: tem de ser tcp://máquina:porta' }])
+})
+
+// --- Outro aparelho que não a caixa 1 (o B330, lib/b330.js) e duas procuras na mesma máquina --------
+//
+// Para o Windows, o B330 e as duas caixas são o mesmo aparelho (o mesmo chip de USB), e o número da
+// porta de cada um muda com a ordem por que se ligam (visto a 30/11/2026). Cada um procura-se pelo que
+// diz, e as duas procuras têm de se entender sobre as mesmas portas.
+
+const FRASE = '$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A'
+
+function outra (f, { vez } = {}) {
+  const linhas = []
+  const estados = []
+  const fonte = abrirFonte({
+    porta: 'auto',
+    baud: 38400,
+    confirma: l => l === FRASE,
+    oQue: 'o B330',
+    fabricantes: null,
+    aoLinha: l => linhas.push(l),
+    aoEstado: e => estados.push(e),
+    deps: { SerialPort: f.SerialPort, ...(vez ? { vez } : {}) }
+  })
+  return { linhas, estados, fonte }
+}
+
+test('outro aparelho: procura-se à velocidade dele, pelo sinal dele, em qualquer porta USB', async (t) => {
+  relogios(t)
+  const f = portasAFingir({
+    lista: [{ path: 'COM8', vendorId: '067B' }, { path: 'COM3', vendorId: '10C4' }, { path: 'COM1' }, { path: 'COM5', vendorId: '10C4' }],
+    aoAbrir: {
+      COM3: p => p.emit('data', Buffer.from(batimento(1) + '\n')), // a caixa 1 não é o que se procura
+      COM5: p => p.emit('data', Buffer.from('lixo\r\n' + FRASE + '\r\n!AIVDM,1,1,,A,x*00\r\n'))
+    }
+  })
+  const { linhas, estados, fonte } = outra(f)
+  await passar(t, 3000, 1)
+  // a COM1 não é USB: nunca; a COM8 é de outro fabricante e seria provada, mas o aparelho apareceu antes
+  assert.deepEqual(f.criadas.map(p => [p.path, p.opcoes.baudRate]), [['COM3', 38400], ['COM5', 38400]])
+  assert.deepEqual(estados, [{ aberta: true, nome: 'COM5' }])
+  assert.deepEqual(linhas, [FRASE, '!AIVDM,1,1,,A,x*00']) // a partir da frase que o confirmou
+  fonte.fechar()
+})
+
+test('outro aparelho: quando não aparece, a mensagem diz o nome dele', async (t) => {
+  relogios(t)
+  const f = portasAFingir({
+    lista: [{ path: 'COM3', vendorId: '10C4' }, { path: 'COM8', vendorId: '067B' }],
+    aoAbrir: { COM3: p => p.emit('data', Buffer.from(batimento(1) + '\n')) }
+  })
+  const { estados, fonte } = outra(f)
+  await passar(t, 3000, 2)
+  assert.deepEqual(estados, [{ aberta: false, nome: 'auto', motivo: 'nenhuma porta com o B330 (vistas: COM3, COM8)' }])
+  fonte.fechar()
+})
+
+test('uma porta de nome certo também se abre à velocidade pedida', async (t) => {
+  relogios(t)
+  const f = portasAFingir()
+  const fonte = abrirFonte({ porta: 'COM5', baud: 38400, aoLinha: () => {}, aoEstado: () => {}, deps: { SerialPort: f.SerialPort } })
+  await assentar()
+  assert.equal(f.criadas[0].opcoes.baudRate, 38400)
+  fonte.fechar()
+})
+
+// Sem vez, as duas procuras abriam portas ao mesmo tempo: cada uma via "ocupada" a porta que a outra
+// estava a provar, e com os mesmos tempos podiam andar assim às voltas sem nunca se acertarem.
+test('duas procuras com a mesma vez: uma prova de cada vez, e cada uma fica com a sua porta', async (t) => {
+  relogios(t)
+  const f = portasAFingir({
+    lista: [{ path: 'COM3', vendorId: '10C4' }, { path: 'COM7', vendorId: '10C4' }],
+    aoAbrir: {
+      COM3: p => { if (p.opcoes.baudRate === 38400) p.emit('data', Buffer.from(FRASE + '\r\n')) }, // o B330
+      COM7: p => { if (p.opcoes.baudRate === 460800) p.emit('data', Buffer.from(batimento(1) + '\n')) } // a caixa 1
+    }
+  })
+  const vez = novaVez()
+  const estados1 = []
+  const caixa1 = abrirFonte({ porta: 'auto', aoLinha: () => {}, aoEstado: e => estados1.push(e), deps: { SerialPort: f.SerialPort, vez } })
+  const b330 = outra(f, { vez })
+  const abertas = () => f.criadas.filter(p => p.isOpen).map(p => [p.path, p.opcoes.baudRate])
+
+  await passar(t, 1500, 1)
+  assert.deepEqual(abertas(), [['COM3', 460800]], 'a caixa 1 prova a COM3; o B330 espera a vez dele, sem abrir porta nenhuma')
+  await passar(t, 1500, 1)
+  assert.deepEqual(estados1, [{ aberta: true, nome: 'COM7' }])
+  assert.deepEqual(b330.estados, [{ aberta: true, nome: 'COM3' }])
+  assert.deepEqual(abertas(), [['COM3', 38400], ['COM7', 460800]])
+  // cada porta abriu-se uma vez a cada velocidade, no máximo: ninguém ficou a bater numa porta ocupada
+  assert.deepEqual(f.criadas.map(p => [p.path, p.opcoes.baudRate]), [['COM3', 460800], ['COM3', 38400], ['COM7', 460800]])
+  caixa1.fechar()
+  b330.fonte.fechar()
+})
+
+test('duas procuras com a mesma vez: a porta que uma já tem não faz a outra parar', async (t) => {
+  relogios(t)
+  const f = portasAFingir({
+    lista: [{ path: 'COM3', vendorId: '10C4' }, { path: 'COM7', vendorId: '10C4' }],
+    aoAbrir: { COM3: p => { if (p.opcoes.baudRate === 460800) p.emit('data', Buffer.from(batimento(1) + '\n')) } }
+  })
+  const vez = novaVez()
+  const estados1 = []
+  const caixa1 = abrirFonte({ porta: 'auto', aoLinha: () => {}, aoEstado: e => estados1.push(e), deps: { SerialPort: f.SerialPort, vez } })
+  const b330 = outra(f, { vez })
+  await passar(t, 3000, 1) // uma ronda inteira do B330 (a seguinte só começa 3 s depois)
+  assert.deepEqual(estados1, [{ aberta: true, nome: 'COM3' }])
+  // a COM3 é da caixa 1 (ocupada, larga-se logo); a COM7 provou-se o prazo inteiro e não era o B330
+  assert.deepEqual(b330.estados, [{ aberta: false, nome: 'auto', motivo: 'nenhuma porta com o B330 (vistas: COM3, COM7)' }])
+  assert.deepEqual(f.criadas.filter(p => p.isOpen).map(p => p.path), ['COM3'], 'a caixa 1 fica com a porta dela, sem ninguém lha tirar')
+  caixa1.fechar()
+  b330.fonte.fechar()
+})
+
+// Num caminho USB a falhar, o sistema pode nunca responder ao pedido de fechar uma porta. A vez não pode
+// ficar presa com ela: passados 2 s segue-se em frente (a porta fica ocupada, e quem a provar larga-a logo).
+test('uma porta que o sistema não chega a largar não prende a vez para sempre', async (t) => {
+  relogios(t)
+  const f = portasAFingir({
+    lista: [{ path: 'COM3', vendorId: '10C4' }, { path: 'COM7', vendorId: '10C4' }],
+    naoFecham: { COM3: true },
+    aoAbrir: { COM7: p => { if (p.opcoes.baudRate === 38400) p.emit('data', Buffer.from(FRASE + '\r\n')) } }
+  })
+  const vez = novaVez()
+  const caixa1 = abrirFonte({ porta: 'auto', aoLinha: () => {}, aoEstado: () => {}, deps: { SerialPort: f.SerialPort, vez } })
+  const b330 = outra(f, { vez })
+  const provadas = () => f.criadas.map(p => [p.path, p.opcoes.baudRate])
+  await passar(t, 3000, 1) // a caixa 1 provou a COM3 e mandou-a fechar; o sistema não respondeu
+  assert.deepEqual(provadas(), [['COM3', 460800]], 'o B330 ainda espera a vez')
+  await passar(t, 1900, 1)
+  assert.deepEqual(provadas(), [['COM3', 460800]], 'e espera até aos 2 s')
+  await passar(t, 100, 1) // passados os 2 s, a vez segue
+  assert.deepEqual(provadas(), [['COM3', 460800], ['COM3', 38400], ['COM7', 460800]])
+  await passar(t, 3000, 1) // a caixa 1 não está na COM7; a seguir o B330 acha-se lá
+  assert.deepEqual(b330.estados, [{ aberta: true, nome: 'COM7' }])
+  caixa1.fechar()
+  b330.fonte.fechar()
+})
+
+test('a vez: um passo que rebenta não prende os seguintes, e quem fechou não prova quando a vez lhe chega', async (t) => {
+  const vez = novaVez()
+  const ordem = []
+  const mau = vez(async () => { ordem.push('mau'); throw new Error('rebentou') })
+  const bom = vez(async () => { ordem.push('bom'); return 7 })
+  await assert.rejects(mau, /rebentou/)
+  assert.equal(await bom, 7)
+  assert.deepEqual(ordem, ['mau', 'bom'])
+
+  relogios(t)
+  const f = portasAFingir({ lista: [{ path: 'COM3', vendorId: '10C4' }] })
+  let soltar
+  const presa = vez(() => new Promise(resolve => { soltar = resolve }))
+  const fonte = abrirFonte({ porta: 'auto', aoLinha: () => {}, aoEstado: () => {}, deps: { SerialPort: f.SerialPort, vez } })
+  await assentar()
+  assert.deepEqual(f.criadas, [], 'à espera da vez: ainda não abriu nada')
+  fonte.fechar()
+  soltar()
+  await presa
+  await passar(t, 3000, 2)
+  assert.deepEqual(f.criadas, [], 'fechada enquanto esperava: não abre porta nenhuma')
 })
 
 // --- a biblioteca da porta série -----------------------------------------------------------------
