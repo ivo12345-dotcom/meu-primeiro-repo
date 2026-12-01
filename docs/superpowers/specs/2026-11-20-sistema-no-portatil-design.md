@@ -795,6 +795,21 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**01/12, 20:15: foi o Ivo que tirou o cabo da caixa 2 às 23:38. Nada avariou.**
+
+- O Ivo confirmou-o ("Sim fui eu"). Bate com o registo do Windows, que às 23:38:21 era igual ao das
+  outras vezes em que ele tirou uma ficha.
+- **Não fica nada contra a caixa 2, o cabo curto nem a tomada 6.** Nos 93 minutos em que a caixa 2
+  esteve ligada à tomada 6 não faltou um batimento nem se perdeu um pacote no rádio.
+- O `COM FALHAS` do ensaio de 3 horas (registo de baixo) vem só de a caixa 2 ter sido desligada a
+  meio. Não é falha do sistema, mas também não é ensaio passado: **repete-se, sem ninguém mexer nos
+  cabos durante as 3 horas.**
+- Às 20:15 a caixa 2 continua desligada do portátil; a caixa 1 está na COM6 (tomada 2) desde 30/11,
+  19:49.
+- **Fica por fazer, por esta ordem:** o Ivo volta a ligar o cabo curto da caixa 2 à tomada 6; ouvir
+  qual é a porta de cada caixa; o ensaio final de 3 horas com as duas caixas; a escuta comprida da
+  tomada 6 (para saber se serve para o AIS); a bússola à mão com a caixa 1.
+
 **30/11, 22:05 – 01/12, 04:05: o ensaio da noite. O cabo de 5 m na tomada 2 veio limpo em 7 horas; a
 caixa 2 saiu da tomada nova às 23:38 e o ensaio de 3 horas não acabou limpo.**
 
@@ -823,7 +838,8 @@ caixa 2 saiu da tomada nova às 23:38 e o ensaio de 3 horas não acabou limpo.**
   caixa 1 continuava sem ouvir a caixa 2 pelo rádio: a caixa 2 está sem corrente.
 - **O que isto não diz:** se foi a mão do Ivo (por perguntar), uma ficha a sair do sítio (as placas da
   caixa 2 ainda não estão na base dela), a tomada a deixar de dar corrente, o cabo curto ou a placa.
-  Não se dá nada por avariado sem ver primeiro a ficha e a corrente.
+  Não se dá nada por avariado sem ver primeiro a ficha e a corrente. (Respondido a 01/12: foi a mão
+  do Ivo; registo de cima.)
 - **A tomada 6 ficou por ensaiar.** A escuta das duas tomadas (01:05–04:05) só ouviu a caixa 1: a
   porta da caixa 2 já não existia. Não se sabe ainda se a tomada 6 serve para o AIS.
 - **Fica por fazer:** saber o que aconteceu à caixa 2 às 23:38; a escuta comprida da tomada 6, com a
