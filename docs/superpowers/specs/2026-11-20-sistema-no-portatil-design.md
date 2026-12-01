@@ -795,6 +795,41 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**30/11, 22:05 – 01/12, 04:05: o ensaio da noite. O cabo de 5 m na tomada 2 veio limpo em 7 horas; a
+caixa 2 saiu da tomada nova às 23:38 e o ensaio de 3 horas não acabou limpo.**
+
+- **O cabo de 5 m na tomada 2, com a caixa 1** (era o que se queria provar):
+
+  | Quando | O que correu | Linhas | Estragadas |
+  |---|---|---|---|
+  | 20:50–22:02 | o ensaio completo, até o Ivo mexer no outro cabo (registo de baixo) | 120 976 | 0 |
+  | 22:05–01:05 | o ensaio completo de 3 horas | 224 303 | 0 |
+  | 01:05–04:05 | um programa só a ouvir | 140 406 | 0 |
+
+  Ao todo 485 685 linhas em 7 h 12 min, nenhuma estragada. Nas 3 horas do ensaio completo: nenhuma
+  leitura de movimento em falta (108 018), nenhum segundo sem batimento da caixa 1, nenhum recomeço,
+  nada mudou no sensor, o maior silêncio foi de 113 ms. No mesmo dia, de manhã, o mesmo cabo na
+  tomada 7 tinha dado 30 estragadas em 42 minutos. **O cabo de 5 m e a tomada 2 dão-se por bons para a
+  caixa 1.** A mania n.º 2 já apareceu noutros dias sem se saber em que tomada estava a caixa: se
+  voltar, a primeira coisa a fazer continua a ser mudar o cabo de tomada.
+- **O ensaio de 3 horas não acabou limpo, por causa da caixa 2:** `COM FALHAS`, com duas falhas que
+  são uma só: 5 209 s sem batimento da caixa 2 e 5 210 s sem tramas do motor no fim. A caixa 2 esteve
+  bem os primeiros 93 minutos (nenhum segundo sem batimento, nenhum recomeço, nenhum pacote perdido no
+  rádio) e calou-se às 23:38:21, de uma vez, sem voltar.
+- **O que o Windows registou:** às 23:38:21 a ponte USB da caixa 2 saiu da tomada 6 (`surprise removed
+  … missing on the bus`). É o mesmo registo que deixou às 19:49 e às 22:02, quando foi o Ivo a tirar as
+  fichas. Não voltou a chegar. No registo do sistema não há aviso de corrente a mais nem de energia. O
+  portátil esteve acordado e na corrente a noite toda (a caixa 1 não perdeu uma linha). Às 04:10 a
+  caixa 1 continuava sem ouvir a caixa 2 pelo rádio: a caixa 2 está sem corrente.
+- **O que isto não diz:** se foi a mão do Ivo (por perguntar), uma ficha a sair do sítio (as placas da
+  caixa 2 ainda não estão na base dela), a tomada a deixar de dar corrente, o cabo curto ou a placa.
+  Não se dá nada por avariado sem ver primeiro a ficha e a corrente.
+- **A tomada 6 ficou por ensaiar.** A escuta das duas tomadas (01:05–04:05) só ouviu a caixa 1: a
+  porta da caixa 2 já não existia. Não se sabe ainda se a tomada 6 serve para o AIS.
+- **Fica por fazer:** saber o que aconteceu à caixa 2 às 23:38; a escuta comprida da tomada 6, com a
+  caixa 2; o ensaio final de 3 horas com as duas caixas, que continua por acabar limpo; a bússola à
+  mão. Registo do ensaio em `bancada/caixas/2026-11-30_2205_…-3h.log`.
+
 **30/11, 20:50–22:10: 72 minutos limpos com o cabo de 5 m na tomada 2; o Ivo mudou o cabo curto para
 a terceira tomada e o ensaio da noite recomeçou.**
 
@@ -816,7 +851,7 @@ a terceira tomada e o ensaio da noite recomeçou.**
   a terceira tomada, para o barco, é esta 6. O portátil continua na corrente e não adormece.
 - **Segunda partida às 22:05, com os cabos assim:** 3 horas do ensaio completo (até à 01:05) e a seguir
   3 horas a escutar as duas tomadas ao mesmo tempo, a 2 com o cabo de 5 m e a 6 com o cabo curto (até
-  às 04:05). O resultado aponta-se aqui.
+  às 04:05). O resultado está no registo de cima.
 
 **30/11, 19:49–20:15: os dois cabos USB trocados de tomada no portátil: o estrago ficou na tomada, não
 foi atrás do cabo de 5 m.**
