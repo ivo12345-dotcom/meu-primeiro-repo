@@ -52,7 +52,7 @@ figcaption{{font-size:12.5px;color:var(--mute);padding:6px 8px}}
 a{{color:var(--acento)}}
 </style>
 <h1>Arlequin · sistema elétrico 12 V / 230 V</h1>
-<p class="sub">Jeanneau Melody 34 · caderno do eletricista · versão 1, 08/10/2026 · esquema unifilar, o que existe, o que sai, o que entra, cabos, fusíveis, regulações e ensaios.</p>
+<p class="sub">Jeanneau Melody 34 · caderno do eletricista · versão 1.1, 01/12/2026 · esquema unifilar, o que existe, o que sai, o que entra, cabos, fusíveis, regulações e ensaios.</p>
 <div class="esquema">{svg}</div>
 <p class="nota">O esquema lê-se da esquerda para a direita: fontes de carga → bancos e barramentos → consumidores. Vermelho = positivo, preto = negativo, verde = corrente contínua dos painéis, castanho = 230 V, azul = dados. Para ver em grande, deslizar o esquema para o lado ou abrir o PDF A3 que o Ivo enviou.</p>
 <div class="caderno">{corpo}</div>

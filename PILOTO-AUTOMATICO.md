@@ -123,7 +123,17 @@ emergência (`LEME-EMERGENCIA.md`, Camada A).
   que aceite rumo do Pi.
 
 **Energia:** um piloto de roda gasta em média 2–4 A; o balanço do `NAVEGACAO.md` (§5b e §5c, as
-linhas "com EV-100") já conta com isso.
+linhas "com EV-100") já conta com isso. Conferido a 01/12 nas fichas da Raymarine: ligado e sem
+governar são ~0,46 A (ACU-100 0,30 A em espera, p70s 0,13 A, EV-1 0,03 A) e o teto do ACU-100 são
+7 A contínuos. A Raymarine não publica o consumo do EV-100 a governar; o manual do ST4000+, que usa
+a mesma unidade de roda Mk II, dá 10 W com o motor a trabalhar 25 % do tempo. Com esse motor
+(~3,1 A enquanto roda) dá ~1,2 A com o barco equilibrado, ~2 A com o motor metade do tempo e ~3,5 A
+com ele quase sempre a trabalhar: os 2–4 A do balanço ficam do lado pessimista.
+
+**O ACU-100 não alimenta a espinha SeaTalkng** (nem o ACU-150 nem o SPX-5; Raymarine, documento
+81394, "SeaTalk NG power supply"): a rede leva uma só alimentação de 12 V, própria, pelo cabo de
+alimentação do kit R70160, num circuito do quadro com disjuntor de 3 A, do banco de serviço. O
+caderno do eletricista dizia o contrário até 01/12 (corrigido na versão 1.1).
 
 ## 3b. Histórico: as opções que estavam lado a lado (até 02/10)
 

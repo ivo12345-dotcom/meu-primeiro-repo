@@ -52,11 +52,21 @@ def rect(x, y, w, h, cls, rx=6):
 def text(x, y, s, cls='ts', anchor='start'):
     s = s.replace('&', '&amp;').replace('<', '&lt;')
     add(f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}">{s}</text>')
+AVISOS = []
+try:  # mede as letras com a Arial do Windows, para avisar quando um texto sai da sua caixa (sem o Pillow não avisa)
+    from PIL import ImageFont
+    _F = {'tx': ImageFont.truetype('arial.ttf', 95), 'th': ImageFont.truetype('arialbd.ttf', 125)}
+    def largura(s, cls): return _F[cls].getlength(s) / 10
+except Exception:
+    def largura(s, cls): return 0
 def caixa(x, y, w, h, titulo, linhas=(), cls='caixa'):
     rect(x, y, w, h, cls)
     text(x + w / 2, y + 17, titulo, 'th', 'middle')
+    if largura(titulo, 'th') > w - 8: AVISOS.append(f'título largo de mais ({largura(titulo, "th"):.0f} > {w - 8}): {titulo}')
     for i, l in enumerate(linhas):
         text(x + 8, y + 33 + i * 13, l, 'tx')
+        if largura(l, 'tx') > w - 14: AVISOS.append(f'linha larga de mais ({largura(l, "tx"):.0f} > {w - 14}) em "{titulo}": {l}')
+    if linhas and 33 + (len(linhas) - 1) * 13 + 5 > h: AVISOS.append(f'linhas a mais para a altura da caixa "{titulo}"')
 def linha(pts, cls='pos', halo=False):
     d = ' '.join(f'{p[0]},{p[1]}' for p in pts)
     if halo: add(f'<polyline points="{d}" class="halo"/>')
@@ -86,7 +96,7 @@ add(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="
 add(CSS)
 add(f'<rect width="{W}" height="{H}" fill="#fff"/>')
 text(30, 36, 'ARLEQUIN (Jeanneau Melody 34) · Esquema elétrico unifilar 12 V CC + 230 V CA · para o eletricista', 'tit')
-text(30, 56, 'Versão 1 · 08/10/2026 · decisão do Ivo: serviço = 2 × Tudor TK960 AGM 96 Ah agora, + 4 AGM iguais (576 Ah); arranque = 1 × Tudor TG1101 110 Ah; separador a díodos PF 270 substituído por VSR;', 'sub')
+text(30, 56, 'Versão 1.1 · 01/12/2026 · decisão do Ivo: serviço = 2 × Tudor TK960 AGM 96 Ah agora, + 4 AGM iguais (576 Ah); arranque = 1 × Tudor TG1101 110 Ah; separador a díodos PF 270 substituído por VSR;', 'sub')
 text(30, 71, 'alternador 115 A; 2 × 625 W solar com 2 × MPPT 100/50; SmartShunt no serviço. Comprimentos de cabo a medir a bordo (tabela no caderno). Normas: ISO 10133 (CC), ISO 13297 (CA), ABYC E-11. Lê-se da esquerda para a direita.', 'sub')
 
 # ================= Coluna 1 (x 40–280): painéis, carregador, cais, motor =================
@@ -177,11 +187,13 @@ caixa(1090, 100, 460, 300, 'Quadro de distribuição 12 V (o existente, revisto)
  '• Luzes de navegação LED (5 A) · luzes interiores (10 A) · tomadas USB/12 V (10 A)',
  '• Bomba de água doce (10 A) · frigorífico a compressor (15 A, cabo 4 mm²)',
  '• Piloto EV-100 (ACU-100): disjuntor dedicado 10 A (confirmar no manual) · cabo 2,5 mm²',
+ '• Rede SeaTalkNG (EV-1, p70s, ligação ao Pi e ao AIS): disjuntor 3 A · uma só alimentação',
  '• Besouros de alarme (1 A) · sensores (ADS1115 gasóleo, barómetro, IMU) pelo Pi',
  '• reserva: 4 circuitos livres',
- 'negativo de cada circuito ao barramento − (nunca "massa" pelo casco): o Pi e os instrumentos com o MESMO negativo',
+ 'negativo de cada circuito ao barramento − (nunca "massa" pelo casco):',
+ '   o Pi e os instrumentos com o MESMO negativo',
  'medir cada circuito com a pinça depois de pronto e registar no caderno'], 'carga')
-caixa(1090, 430, 220, 92, 'Piloto Raymarine EV-100 Wheel', ['ACU-100 no circuito dedicado do quadro (10 A)', 'o ACU-100 alimenta a rede SeaTalkNG (EV-1, p70s)', 'SeaTalkNG ↔ NMEA 2000 do Pi (cabo de ligação)', 'unidade de roda ligada ao ACU-100'], 'carga')
+caixa(1090, 430, 220, 92, 'Piloto Raymarine EV-100 Wheel', ['ACU-100 no circuito dedicado do quadro (10 A)', 'o ACU-100 NÃO alimenta a rede SeaTalkNG:', 'a rede (EV-1, p70s) leva 12 V próprios (3 A)', 'SeaTalkNG ↔ NMEA 2000 do Pi (por cabo)', 'unidade de roda ligada ao ACU-100'], 'carga')
 caixa(1330, 430, 220, 92, 'Inversor LTC INV-12600 · 600 W', ['onda modificada · só ferramentas e carregadores simples', 'do barramento + de distribuição: cabo 16 mm², ≤ 2 m', 'fusível ANL 80 A a ≤ 180 mm do barramento', 'tomada 230 V própria, NUNCA ligada à rede do cais'], 'carga')
 caixa(1090, 640, 220, 70, 'Bomba de porão + boia', ['direta do barramento + do BANCO (fusível 10 A):', 'funciona com o corta-corrente desligado', 'interruptor manual/auto no quadro'], 'carga')
 caixa(1330, 640, 220, 70, 'Dados (azul tracejado)', ['MPPT e SmartShunt → Pi por Bluetooth', 'EV-100 ↔ Pi por NMEA 2000 (SeaTalkNG)', 'motor → Pi por CAN J1939 (cabo em Y do MDI)'], 'caixa')
@@ -192,8 +204,10 @@ caixa(1090, 740, 460, 100, 'SAI DO BARCO (retirar, etiquetar, entregar ao Ivo)',
  '• toda a fita isoladora nos terminais; os ramais sem fusível ligados diretamente aos bornes'], 'sai')
 # distribuição → quadro (subida a x = 1035)
 linha([(1010, YD + 6), (1030, YD + 6), (1030, 130), (1090, 130)], 'pos'); fusivel(1030, 560, 'MEGA 100 A · 16 mm²', False, 'esq')
-# quadro → EV-100 (circuito do quadro)
-linha([(1200, 400), (1200, 430)], 'pos'); fusivel(1200, 415, '10 A', False)
+# quadro → EV-100: dois circuitos do quadro, o do ACU-100 e o da rede SeaTalkNG (o ACU-100 não alimenta a rede:
+# Raymarine 81394, "SeaTalk NG power supply" — uma só alimentação de 12 V, disjuntor térmico de 3 A no quadro)
+linha([(1200, 400), (1200, 430)], 'pos'); fusivel(1200, 415, '10 A · ACU-100', False, 'esq')
+linha([(1230, 400), (1230, 430)], 'pos'); fusivel(1230, 415, '3 A · rede SeaTalkNG', False)
 # distribuição → inversor (y = YD + 12, passa por cima da subida do quadro com halo)
 linha([(1010, YD + 12), (1440, YD + 12), (1440, 522)], 'pos', halo=True); fusivel(1280, YD + 12, 'ANL 80 A · 16 mm²')
 # banco → bomba de porão (direta, x = 1060, com halo sobre a subida do quadro)
@@ -254,6 +268,7 @@ CIRC = [
  ('Inversor 600 W', 55, 16, 3),
  ('Carregador de cais → bancos (30 A)', 30, 10, 3),
  ('EV-100 ACU-100', 5, 2.5, 3),
+ ('Rede SeaTalkNG (alimentação)', 1, 2.5, 3),
  ('Pi 5 + HAT', 3, 2.5, 3),
  ('Frigorífico', 8, 4, 3),
  ('VHF', 6, 2.5, 3),
@@ -267,3 +282,4 @@ md.append('')
 md.append('Fórmula: comprimento máximo (m) = secção (mm²) × queda admitida (V) ÷ (2 × corrente (A) × 0,0183 Ω·mm²/m). O "2 ×" conta o positivo e o negativo (ida e volta); "comprimento" é só a ida. Se o percurso medido for maior do que o máximo, sobe-se uma secção. Capacidade de corrente: ABYC E-11, cabo de 105 °C fora do compartimento do motor; dentro dele multiplica-se por 0,85.')
 io.open(os.path.join(RAIZ, 'docs', 'esquema-eletrico-tabela-cabos.md'), 'w', encoding='utf-8').write('\n'.join(md) + '\n')
 print('esquema-eletrico-arlequin.svg e docs/esquema-eletrico-tabela-cabos.md gravados')
+for a in AVISOS: print('AVISO:', a)

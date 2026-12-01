@@ -10,6 +10,7 @@
 | Inversor 600 W | 55 A | 16 mm² | 120 A | 3 % (0.38 V) | 3.0 m |
 | Carregador de cais → bancos (30 A) | 30 A | 10 mm² | 75 A | 3 % (0.38 V) | 3.5 m |
 | EV-100 ACU-100 | 5 A | 2.5 mm² | 30 A | 3 % (0.38 V) | 5.2 m |
+| Rede SeaTalkNG (alimentação) | 1 A | 2.5 mm² | 30 A | 3 % (0.38 V) | 26.0 m |
 | Pi 5 + HAT | 3 A | 2.5 mm² | 30 A | 3 % (0.38 V) | 8.7 m |
 | Frigorífico | 8 A | 4 mm² | 40 A | 3 % (0.38 V) | 5.2 m |
 | VHF | 6 A | 2.5 mm² | 30 A | 3 % (0.38 V) | 4.3 m |

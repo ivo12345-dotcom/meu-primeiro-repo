@@ -1,6 +1,6 @@
 # ARLEQUIN · Caderno do eletricista: sistema elétrico 12 V / 230 V
 
-**Barco:** Jeanneau Melody 34 "Arlequin", Peniche. **Dono:** Ivo. **Versão 1, 08/10/2026**, feita a partir das fotos de 08/10 e das decisões do dono. **Esquema unifilar:** `esquema-eletrico-arlequin.pdf` (A3) e `esquema-eletrico-arlequin.svg`. **Fotos do inventário:** pasta `img-eletrico/`.
+**Barco:** Jeanneau Melody 34 "Arlequin", Peniche. **Dono:** Ivo. **Versão 1.1, 01/12/2026**, feita a partir das fotos de 08/10 e das decisões do dono (a versão 1 é de 08/10/2026; a 1.1 corrige a alimentação da rede SeaTalkNG do piloto, secção 6). **Esquema unifilar:** `esquema-eletrico-arlequin.pdf` (A3) e `esquema-eletrico-arlequin.svg`. **Fotos do inventário:** pasta `img-eletrico/`.
 
 Este caderno diz o que existe, o que sai, o que entra, como se liga, com que cabo e que fusível, que regulações se fazem e como se ensaia no fim. O que falta medir a bordo está marcado como **[medir]** e é a primeira tarefa.
 
@@ -10,7 +10,7 @@ Este caderno diz o que existe, o que sai, o que entra, como se liga, com que cab
 2. Substituir o **separador de carga a díodos Power-first PF 270** por um **VSR Victron Cyrix-ct 12/24-120**: o alternador carrega a bateria de arranque e o Cyrix liga o banco de serviço quando há carga, sem a queda de 0,7 a 1 V dos díodos.
 3. Instalar **barramentos**, **fusíveis** em todos os ramais, **corta-corrente de serviço** ON/OFF e o **SmartShunt** no negativo do serviço.
 4. Instalar os **2 painéis solares de 625 W** com **2 reguladores MPPT Victron SmartSolar 100/50** (um por painel), fusíveis de 63 A e cabo de 16 mm².
-5. Ligar o **guincho da âncora** à bateria de arranque com o seu fusível, o **inversor** ao serviço com o seu fusível, e dar ao **Raspberry Pi** e ao **piloto EV-100** circuitos dedicados no quadro.
+5. Ligar o **guincho da âncora** à bateria de arranque com o seu fusível, o **inversor** ao serviço com o seu fusível, e dar ao **Raspberry Pi**, ao **piloto EV-100** e à **rede SeaTalkNG** circuitos dedicados no quadro.
 6. Rever o **carregador de cais** (saídas e fusíveis) e a instalação de **230 V** (diferencial, terra, tomadas).
 7. Deixar tudo **etiquetado, fotografado e ensaiado** (secção 12).
 
@@ -88,7 +88,7 @@ Este caderno diz o que existe, o que sai, o que entra, como se liga, com que cab
 - **Bomba de porão com boia:** alimentação direta do barramento + do banco com fusível de 10 A (**antes** do corta-corrente de serviço, para funcionar com tudo desligado); interruptor manual/automático no quadro.
 - **Guincho da âncora:** bateria de arranque → **fusível ANL 100 a 125 A** (conforme a potência do motor do guincho **[ler a placa do guincho]**) → caixa de relés Lofrans → motor. Cabo **35 mm²**, ou **50 mm²** se ida + volta passar de 12 m **[medir]**. Recetor do comando sem fios com fusível de 5 A. Interruptor de corte do guincho ao alcance do leme.
 - **Inversor 600 W:** barramento + de distribuição → **fusível ANL 80 A** (a menos de 180 mm do barramento) → inversor, cabo **16 mm²**, no máximo 2 m. Fixar o inversor com parafusos (hoje está com abraçadeiras de nylon) em sítio ventilado. A tomada do inversor é **própria**, nunca ligada à rede de 230 V do cais.
-- **Piloto EV-100 Wheel:** o ACU-100 leva um **circuito dedicado no quadro, disjuntor de 10 A** (confirmar no manual do ACU-100), cabo 2,5 mm²; a unidade de roda liga ao ACU-100. O ACU-100 alimenta a rede SeaTalkNG (EV-1, p70s); a ligação à rede NMEA 2000 do Pi faz-se com o cabo de adaptação SeaTalkNG–DeviceNet.
+- **Piloto EV-100 Wheel:** o ACU-100 leva um **circuito dedicado no quadro, disjuntor de 10 A** (confirmar no manual do ACU-100), cabo 2,5 mm²; a unidade de roda liga ao ACU-100. **O ACU-100 não alimenta a rede SeaTalkNG** (a Raymarine di-lo do ACU-100, do ACU-150 e do SPX-5): a rede, onde ligam o sensor EV-1, o comando p70s, o Pi e o AIS, leva **uma só alimentação de 12 V, própria**, pelo cabo de alimentação que vem no kit de cabos do piloto (R70160), ligado a um **circuito do quadro com disjuntor de 3 A** (banco de serviço, nunca a bateria de arranque), cabo 2,5 mm². A ligação à rede NMEA 2000 do Pi faz-se com o cabo de adaptação SeaTalkNG–DeviceNet.
 - **Raspberry Pi 5 + MacArthur HAT:** circuito dedicado no quadro com **fusível 5 A** (porta-fusível ATO IP55), cabo 2,5 mm², pelo módulo de alimentação 12 → 5 V da HAT. O ecrã da roda é alimentado pelo Pi.
 
 ## 7. Monitorização (SmartShunt)
@@ -127,7 +127,7 @@ Este caderno diz o que existe, o que sai, o que entra, como se liga, com que cab
 | 14 | Porta-fusível ANL + fusível 80 A | 1 | inversor |
 | 15 | Porta-fusível MEGA + fusível 100 A (ou 150 A) | 1 | alimentação do quadro |
 | 16 | Porta-fusíveis em linha + fusíveis 40 A | 2 | saídas do carregador de cais |
-| 17 | Disjuntor 10 A no quadro | 1 | EV-100 ACU-100 |
+| 17 | Disjuntor 10 A no quadro + disjuntor 3 A no quadro | 1 + 1 | 10 A: EV-100 ACU-100; 3 A: alimentação da rede SeaTalkNG |
 | 18 | Porta-fusível ATO IP55 + fusível 5 A | 2 | Pi; recetor do guincho |
 | 19 | Seccionador CC 2P 32 A | 2 | entre painel e MPPT (recomendado) |
 | 20 | Isolador galvânico 16 A | 1 | terra do cais (recomendado) |
@@ -162,7 +162,7 @@ Preços de referência (06/10 e 08/10): Cyrix-ct ~€65; SmartSolar 100/50 €16
 7. Guincho: subir e descer com o motor a trabalhar; medir a queda de tensão no motor do guincho (não deve passar de 10 %).
 8. Inversor: ligar uma carga de 300 a 500 W durante 5 minutos; medir a tensão nos bornes do inversor (queda ≤ 3 %).
 9. Bomba de porão: funciona com o corta-corrente de serviço desligado.
-10. Pi e EV-100: arrancam nos seus circuitos; sem loops de terra (o Pi lê os instrumentos sem erros).
+10. Pi e EV-100: arrancam nos seus circuitos; sem loops de terra (o Pi lê os instrumentos sem erros). Rede SeaTalkNG: com o disjuntor de 3 A ligado o comando p70s acende; com ele desligado apaga, mesmo com o do ACU-100 ligado (é a prova de que a rede tem uma só alimentação).
 11. Etiquetas nas duas pontas de todos os cabos; fotografias finais de cada caixa e painel para o registo; este caderno atualizado com os comprimentos e os valores medidos.
 
 ## 13. Secções de cabo e queda de tensão
@@ -180,4 +180,4 @@ Preços de referência (06/10 e 08/10): Cyrix-ct ~€65; SmartSolar 100/50 €16
 
 ## 15. Fontes
 
-NAVEGACAO.md §5b, §5c e §8b (ponto 15) do repositório do barco; fotos do inventário de 08/10/2026; fichas: Victron Cyrix-ct, SmartSolar 100/50, SmartShunt; Lofrans CB120012; Yingli PANDA 3.0 Pro 625 W; Exide/Tudor TK960; Volvo Penta D1-20 (alternador 115 A); ABYC E-11 (tabelas de corrente admissível e queda de tensão); ISO 10133 / ISO 13297.
+NAVEGACAO.md §5b, §5c e §8b (ponto 15) do repositório do barco; fotos do inventário de 08/10/2026; fichas: Victron Cyrix-ct, SmartSolar 100/50, SmartShunt; Lofrans CB120012; Yingli PANDA 3.0 Pro 625 W; Exide/Tudor TK960; Volvo Penta D1-20 (alternador 115 A); Raymarine, documento 81394, "SeaTalk NG power supply" (alimentação da rede; o ACU-100 não a alimenta); ABYC E-11 (tabelas de corrente admissível e queda de tensão); ISO 10133 / ISO 13297.

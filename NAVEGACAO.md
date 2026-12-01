@@ -254,7 +254,9 @@ se este aceitar 4 800 baud (confirmar no manual).
   de alimentação de 0,4 m e 1 derivação de 0,4 m. **Essa espinha SeaTalkng é a
   rede do barco**: o B330 e a MacArthur entram nela com um cabo A06045 cada
   (SeaTalkng → DeviceNet fêmea, €51,63 na SVB). O kit N2K micro-C deixa de ser
-  preciso. Lista da fase 1 com links validados: `docs/lista-fase1-links.pdf`.
+  preciso. A espinha alimenta-se pelo cabo de alimentação do kit, num circuito
+  próprio do quadro com disjuntor de 3 A: o ACU-100 não a alimenta (Raymarine
+  81394; conferido a 01/12). Lista da fase 1 com links validados: `docs/lista-fase1-links.pdf`.
 
 **Dados do motor: DECIDIDO pô-los na rede (28/09).** O YDEG-04 põe no NMEA 2000,
 a partir do EVC: rotações, temperatura da água, pressão do óleo, horas,
