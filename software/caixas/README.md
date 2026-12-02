@@ -21,6 +21,7 @@ comandos, os pacotes do rádio) está em `comum/`.
 | Caixa 1: rádio | feito; a placa passa os ensaios dela com o rádio ligado |
 | Caixa 2: escuta do motor, rádio, motor a fingir | feito e ensaiado com as duas placas ligadas (a escuta do motor verdadeiro só no barco). Desde a 0.3.0, se o rádio não ligar ou perder o destino, volta a tentar sozinho (ver "O rádio da caixa 2 volta a tentar") |
 | Caixa 2: escuta pelo fio, na bancada, com os módulos do barramento | **passou a 26/11**: 6145 tramas saídas, 6145 ouvidas, nenhum erro (rajadas de 1000 a 200 e a 1000 por segundo, e 10 s à cadência do motor). Desfeita a montagem, os ensaios das duas placas passaram todos (40 em 40, `npm test`) |
+| Caixa 2: os relés de ligar e parar o motor | **0.3.5, escrita a 02/12 e ainda por gravar nas placas** (as duas continuam com a 0.3.4). Ordens só pelo USB da caixa 2: a sério (`rele`) e a seco (`rele-seco`). Compila; os ensaios que não precisam de placa passam; os 7 ensaios com a placa estão por correr. Pelo rádio ainda não chega ordem nenhuma (ver "Os relés do motor") |
 | Escuta do motor no barco (`ensaio/ouvir-motor.js`) | escrita e experimentada em casa a 26/11 com o motor a fingir; **a primeira escuta do motor verdadeiro está por fazer** |
 | Escuta do vento no barco (`ensaio/ouvir-vento.js`) | escrita a 28/11, com o comando `cru` da caixa 1 (desde a versão **0.3.2**): mostra tal e qual o que entra pelo fio do vento e diz o que é. Experimentada em casa com o mostrador a fingir (fio parado, frases boas, lixo); **a primeira escuta do mostrador verdadeiro está por fazer** |
 | Revisão independente do programa (23/11) | feita; os cinco pontos importantes estão corrigidos na versão **0.2.1**, e os seis pontos que tinham ficado adiados na versão **0.3.0** (28/11). A 0.3.0 traz também o sensor de movimento, a regra da ponte USB e os comandos de bancada novos (`roda`, `surto`, `avaria`) |
@@ -47,6 +48,8 @@ comandos, os pacotes do rádio) está em `comum/`.
 | Motor: leitura (CRX do módulo) | D4 | o único fio de dados entre o módulo e a placa |
 | Motor: escrita | D25, **sem fio** | o chip exige um pino; não se liga a nada. O CTX do módulo fica preso aos 3,3 V |
 | Luz | D2 | acesa enquanto a caixa 1 estiver a ouvir |
+| Relé de LIGAR o motor (IN da placa do relé) | D23 | em paralelo com o botão de arranque; ver "Os relés do motor" |
+| Relé de PARAR o motor (IN da placa do relé) | D19 | em paralelo com o botão de parar |
 
 ## Compilar e gravar
 
@@ -277,6 +280,10 @@ continua a dar o batimento e as medições sem falhar uma linha.
 | `surto,<bytes>,<pausa em µs>,<bytes>,<calado em ms>` | 1 | Linhas com um número certo de bytes, para pôr à prova a ponte USB (ver "A ponte USB e as linhas de 64 bytes"): sossega o fio, escreve uma linha `$AQR,x,...` com os primeiros bytes e, se os segundos não forem 0, outra depois da pausa; fica calada e só então responde. Não põe a caixa a fingir |
 | `avalanche,<1\|2>,<kHz>` | 1 | Uma onda rápida no pino do log (1) ou do vento (2), para ensaiar que um fio no ar ou um comparador a oscilar não param a caixa (0 para; 2000 no máximo) |
 | `motor,<rpm>` | 2 | Tramas do motor a fingir (0 para) |
+| `rele,<1\|2>,<ms>` | 2 | **A sério: dá corrente a um relé.** Fecha o relé de LIGAR (1) ou o de PARAR (2) durante esses milissegundos (1 a 10 000) e a caixa abre-o sozinha no fim. Responde `fora-dos-limites` sem mexer em nada. Só à mão, com `ensaio/estalar.js` (ver "Os relés do motor") |
+| `rele-seco,<1\|2>,<ms>` | 2 | A mesma ordem, com as mesmas contas e os mesmos limites, **sem dar corrente ao pino**. É a que os ensaios automáticos usam |
+| `largar` | 2 | Abre os dois relés, já |
+| `reles` | 2 | O estado dos relés: `fechado` (0 nenhum, 1 LIGAR, 2 PARAR), `corrente` (o que tem mesmo corrente no pino; 0 nas ordens a seco), `falta` (ms até abrir), `ordens` aceites desde o arranque e `maximo` (o limite de tempo, em ms). Só lê |
 | `avaria,<qual>[,<valor>]` | as duas | Uma avaria feita de propósito, para ensaiar que a caixa dá por ela e a resolve sozinha. Não põe a caixa a fingir. **Rádio:** `avaria,1` deita o rádio abaixo, como se não tivesse ligado ao arrancar (nas duas caixas); `avaria,2` tira à caixa 2 o destino, como se o registo da caixa 1 tivesse falhado. **Sensor (caixa 1):** `avaria,3,<segundos>` deixa-o mudo esse tempo (1 a 120 s), com o RST preso em baixo, como se lhe faltasse um fio; `avaria,4,<1\|2\|3>` manda-o deixar de enviar uma das três leituras (a aceleração, a rotação ou a atitude) |
 | `radio` | 1 | O estado do rádio da caixa 1: `ligado`, `religado` (vezes que teve de ser ligado outra vez), a fila cheia e os pacotes perdidos |
 | `parar` | as duas | Desliga todos os geradores |
@@ -290,6 +297,43 @@ continua a dar o batimento e as medições sem falhar uma linha.
 | `prender` | as duas | Prende a caixa de propósito, para ensaiar o reinício automático |
 | `perdidos,<até 4 valores>` | 1 | Põe à prova a conta dos pacotes perdidos no rádio, com números de ordem dados à mão: 0 a 65535 é um pacote que chega, -1 começa uma conta nova, -2 é a caixa 2 a recomeçar. Responde com o total de perdidos (ou `fora-dos-limites`, sem contar nada). Não é um gerador: a caixa não passa a fingir, e a conta do rádio verdadeiro é outra e não mexe |
 | `recente,<agora>,<quando>,<prazo>` | as duas | Põe à prova a conta "há quanto tempo chegou o sinal da outra caixa" (a que diz à caixa 2 se a caixa 1 a está a ouvir), com horas dadas à mão, em milissegundos; as negativas são as do fim da volta do relógio da placa. Responde `1` (foi há `prazo` ou menos) ou `0`; `fora-dos-limites` se o prazo não estiver entre 0 e 60000. Também não é um gerador |
+
+## Os relés do motor (caixa 2)
+
+Dois relés fazem de dedo nos botões do painel do motor: o **1 é o de LIGAR** (START, pino D23) e o
+**2 o de PARAR** (STOP, pino D19). Cada um fica em paralelo com o seu botão; com o painel do motor
+desligado não fazem nada. A ordem de ligar ou parar nunca passa pela linha de dados do motor, que a
+caixa 2 só escuta. Como se ligam os fios: `docs/caixas/caixa2-reles-bornes.jpg` e
+`docs/caixas/caixa2-reles-fios.jpg`.
+
+As placas são de 1 relé de 3 V, com optoacoplador e **disparo em alto**: o relé só fecha enquanto o
+pino da placa lhe der os 3,3 V. Com a placa desligada, a recomeçar, a ser gravada ou sem programa,
+fica aberto. Os dois jumpers de cada placa de relé ficam postos (são a corrente da bobina).
+
+As regras do programa (`caixa2/reles.h`):
+
+- um relé só fecha por uma ordem com tempo marcado, e a caixa abre-o sozinha no fim desse tempo;
+- **nenhum fica fechado mais de 10 s**, mande quem mandar;
+- um de cada vez: antes de fechar um, abrem-se os dois;
+- quem abre o relé no fim do tempo é um relógio próprio, que não depende do ciclo principal: se o
+  programa ficar preso, o relé abre na mesma, e 5 s depois o cão de guarda reinicia a placa;
+- por agora as ordens só chegam pelo USB da caixa 2. **Pelo rádio ainda não chega ordem nenhuma**
+  (a caixa 1 passá-las e o botão no ecrã estão por fazer).
+
+> **Os ensaios automáticos nunca dão corrente a um relé.** No barco os relés estão ligados aos botões
+> do motor: um `npm test` não pode dar ao arranque nem parar o motor. Os ensaios usam só a ordem a
+> seco (`rele-seco`), e há um que lê o código e falha se outro ficheiro, além do `ensaio/estalar.js`,
+> mandar a ordem a sério.
+
+Dar corrente a um relé a sério, à mão (na bancada, com a ponta dos fios do motor vazia, só estala):
+
+```
+node ensaio/estalar.js COM7 ligar          # meio segundo
+node ensaio/estalar.js COM7 parar 2000     # dois segundos
+```
+
+Com os relés ligados aos botões e o painel do motor ligado, `ligar` dá ao motor de arranque e `parar`
+para o motor.
 
 ## O sensor de movimento
 

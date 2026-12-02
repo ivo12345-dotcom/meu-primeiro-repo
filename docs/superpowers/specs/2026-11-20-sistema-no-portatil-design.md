@@ -795,6 +795,36 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 17:45: o programa dos relés, primeira parte (0.3.5): a caixa 2 obedece pelo cabo USB.**
+
+- **O que a caixa 2 passa a saber** (`software/caixas/caixa2/reles.h`): fechar o relé de LIGAR (1, no
+  D23) ou o de PARAR (2, no D19) por uma ordem com tempo marcado, e abri-lo sozinha no fim. Regras
+  dentro da caixa, mande quem mandar: nenhum relé fechado mais de 10 s (o "cerca de 10 s" de 20/11);
+  um de cada vez; quem abre no fim do tempo é um relógio próprio, que não depende do ciclo principal
+  (se o programa ficar preso, o relé abre na mesma, e 5 s depois o cão de guarda reinicia a placa).
+- **Por agora as ordens só chegam pelo cabo USB da caixa 2** (comandos `rele`, `rele-seco`, `largar`
+  e `reles`; `ensaio/estalar.js` para dar corrente a um relé à mão). Pelo rádio não chega ordem
+  nenhuma: a caixa 1 passá-las e o botão no ecrã são a segunda parte.
+- **Os ensaios automáticos nunca dão corrente a um relé** (escolha do Claude): no barco os relés
+  ficam ligados aos botões do motor, e um `npm test` não pode dar ao arranque nem parar o motor. Há
+  uma ordem "a seco", que faz as contas todas sem pôr corrente no pino, e um ensaio que lê o código
+  e falha se outro ficheiro, além do `ensaio/estalar.js`, mandar a ordem a sério.
+- **Onde ficam as contas do "o motor já pegou"** (escolha do Claude): no portátil, que já lê as
+  rotações. A caixa 2 continua simples (lê e reenvia; fecha e abre por tempo). O portátil manda
+  fechar por um tempo e manda largar quando vê o motor a trabalhar; se essa ordem se perder, o relé
+  abre no fim do tempo, e a caixa do motor larga o motor de arranque sozinha quando ele pega (dito
+  pelo Ivo a 26/11).
+- ⚠️ **Por decidir na segunda parte: a ordem pelo rádio tem de levar um segredo.** O rádio das placas
+  vai em claro e este projeto é público: sem mais nada, qualquer placa igual, ao alcance do rádio,
+  podia mandar "ligar" ou "parar" com o painel do motor ligado. A segunda parte leva uma chave que
+  só existe nas duas caixas e no portátil (nunca no GitHub) e um contador contra ordens repetidas.
+- **Estado:** escrito e compilado (899 736 bytes, 68 % da placa). Os ensaios que não precisam de
+  placa passam (91; os 60 que precisam ficaram por correr, 7 deles os dos relés). **Por gravar:** as
+  duas placas continuam com a 0.3.4. Grava-se a caixa 2 quando o Ivo a ligar ao portátil com os
+  relés postos: primeiro correm-se os ensaios novos com a 0.3.4 (têm de falhar), depois grava-se e
+  têm de passar; a seguir estala-se cada relé à mão e grava-se a caixa 1, para as duas dizerem a
+  mesma versão.
+
 **02/12, 15:47: os relés chegaram. Como se ligam à caixa 2 (em casa, antes do barco).**
 
 - O Ivo ainda não foi ao barco. Chegaram as 5 placas de relé; usam-se 2 (uma liga o motor, outra
