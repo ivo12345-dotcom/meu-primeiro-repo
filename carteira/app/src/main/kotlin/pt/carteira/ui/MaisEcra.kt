@@ -44,7 +44,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
+import pt.carteira.data.ModoEcra
+import pt.carteira.data.Paleta
 import pt.carteira.lembretes.Lembretes
+import pt.carteira.ui.theme.corDaPaleta
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,6 +70,8 @@ fun MaisEcra(vm: MainViewModel) {
     val clientes by vm.clientes.collectAsState()
     val imoveis by vm.imoveis.collectAsState()
     var restaurarUri by remember { mutableStateOf<Uri?>(null) }
+    val aparencia by vm.aparencia.collectAsState()
+    var nome by remember { mutableStateOf(aparencia.nome) }
     val data = LocalDate.now().toString()
 
     val guardarCopia = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -77,6 +95,62 @@ fun MaisEcra(vm: MainViewModel) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Secao("Personalizar") {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = {
+                        nome = it
+                        vm.mudarAparencia(aparencia.copy(nome = it))
+                    },
+                    label = { Text("O teu nome") },
+                    placeholder = { Text("Para o painel te cumprimentar") },
+                    leadingIcon = { Icon(Icons.Filled.Person, null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.size(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Cor da app: ${aparencia.paleta.rotulo}", style = MaterialTheme.typography.bodyLarge)
+                }
+                Spacer(Modifier.size(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Paleta.entries.forEach { p ->
+                        val escolhida = aparencia.paleta == p
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(corDaPaleta(p))
+                                .border(
+                                    width = if (escolhida) 3.dp else 0.dp,
+                                    color = if (escolhida) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable { vm.mudarAparencia(aparencia.copy(paleta = p)) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (escolhida) Icon(Icons.Filled.Check, contentDescription = p.rotulo, tint = Color.White)
+                        }
+                    }
+                }
+                Spacer(Modifier.size(12.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModoEcra.entries.forEach { m ->
+                        FilterChip(
+                            selected = aparencia.modo == m,
+                            onClick = { vm.mudarAparencia(aparencia.copy(modo = m)) },
+                            label = { Text(m.rotulo) }
+                        )
+                    }
+                }
+            }
+
             Secao("Cópia de segurança") {
                 Text(
                     "Os dados ficam só neste telemóvel. Guarda uma cópia regularmente (por exemplo no Google Drive) " +

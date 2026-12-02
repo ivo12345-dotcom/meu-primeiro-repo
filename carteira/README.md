@@ -22,6 +22,7 @@ tudo no telemóvel.
 | **Ficha do cliente** | Ligar, SMS, WhatsApp, e-mail e mapa num toque; estado do negócio; próximo contacto (amanhã / 1 semana / 1 mês / data); contactos com validação de NIF; o que procura (tipo, tipologia, zonas, orçamento, crédito); descrição; **imóveis compatíveis** com pontuação; histórico de chamadas, visitas, reuniões e propostas; partilhar ficha |
 | **Novo cliente** | Importar do telemóvel (sem pedir permissões), aviso de telefone duplicado, validação de e-mail e NIF, orçamento em linguagem natural ("250k", "1,5M", "250.000") |
 | **Imóveis** | Angariações com referência, tipo, negócio, estado, tipologia, preço, áreas, certificado energético, proprietário; **clientes interessados** com pontuação e botão de WhatsApp com mensagem pronta; partilhar ficha do imóvel |
+| **Personalizar** | O nome dela no cumprimento do painel ("Bom dia, Ana"); 5 cores (Rosé por defeito, Lavanda, Verde sálvia, Azul petróleo, Terracota); modo claro, escuro ou automático |
 | **Mais** | Cópia de segurança (JSON) e restauro; exportar clientes e imóveis para Excel (CSV); lembrete diário às 9h com os clientes a contactar |
 
 ### Como funciona o "compatível"

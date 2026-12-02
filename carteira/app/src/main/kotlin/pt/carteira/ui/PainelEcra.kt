@@ -67,6 +67,7 @@ fun PainelEcra(vm: MainViewModel, nav: NavHostController) {
     val clientes by vm.clientes.collectAsState()
     val imoveis by vm.imoveis.collectAsState()
     val recentes by vm.interacoesRecentes.collectAsState()
+    val aparencia by vm.aparencia.collectAsState()
     val contexto = LocalContext.current
     val comportamento = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val hoje = Formatos.hoje()
@@ -86,7 +87,8 @@ fun PainelEcra(vm: MainViewModel, nav: NavHostController) {
             LargeTopAppBar(
                 title = {
                     Column {
-                        Text(saudacao, maxLines = 1)
+                        val nome = aparencia.nome.trim().substringBefore(' ')
+                        Text(if (nome.isBlank()) saudacao else "$saudacao, $nome", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             Formatos.hojePorExtenso(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -114,8 +116,8 @@ fun PainelEcra(vm: MainViewModel, nav: NavHostController) {
         if (lista.isEmpty()) {
             EstadoVazio(
                 icone = Icons.Filled.People,
-                titulo = "A tua carteira está vazia",
-                texto = "Adiciona o primeiro cliente: contactos, o que procura, orçamento e notas — tudo num sítio.",
+                titulo = "Bem-vinda à tua carteira ✨",
+                texto = "Adiciona o teu primeiro cliente: contactos, o que procura, orçamento e notas — tudo arrumadinho num só sítio.",
                 modifier = Modifier.padding(padding)
             ) {
                 Button(onClick = { nav.navigate(Rotas.editarCliente()) }) {

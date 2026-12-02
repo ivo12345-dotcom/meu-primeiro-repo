@@ -19,9 +19,9 @@
         android:pathData="M48,80 L48,66 Q48,62 52,62 L56,62 Q60,62 60,66 L60,80 Z" />
     <!-- pessoa (cliente) na janela -->
     <path
-        android:fillColor="#1B4F5C"
+        android:fillColor="#9C4058"
         android:pathData="M54,47 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
     <path
-        android:fillColor="#1B4F5C"
+        android:fillColor="#9C4058"
         android:pathData="M46,59 Q46,53 54,53 Q62,53 62,59 Z" />
 </vector>

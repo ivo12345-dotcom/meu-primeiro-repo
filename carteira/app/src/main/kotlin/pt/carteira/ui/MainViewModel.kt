@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import pt.carteira.CarteiraApp
 import pt.carteira.core.Correspondencia
 import pt.carteira.core.Texto
+import pt.carteira.data.Aparencia
 import pt.carteira.data.Cliente
 import pt.carteira.data.EstadoCliente
 import pt.carteira.data.EstadoImovel
@@ -49,6 +50,11 @@ data class FiltrosImoveis(
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val repo = (app as CarteiraApp).repositorio
+    private val preferencias = app.preferencias
+
+    /** Nome, cor e modo claro/escuro escolhidos por ela. */
+    val aparencia: StateFlow<Aparencia> = preferencias.aparencia
+    fun mudarAparencia(a: Aparencia) = preferencias.guardar(a)
 
     private val _mensagem = MutableStateFlow<String?>(null)
     val mensagem: StateFlow<String?> = _mensagem.asStateFlow()

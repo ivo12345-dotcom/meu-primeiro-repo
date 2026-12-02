@@ -95,8 +95,8 @@ fun corEstado(estado: EstadoImovel): Color = when (estado) {
 }
 
 private val paletaAvatar = listOf(
-    Color(0xFF1B4F5C), Color(0xFF8C6D1F), Color(0xFF6A4C93), Color(0xFF2E7D32),
-    Color(0xFFC0392B), Color(0xFF1565C0), Color(0xFF00897B), Color(0xFFAD1457)
+    Color(0xFF9C4058), Color(0xFF8A6A3A), Color(0xFF6B4FA0), Color(0xFF4A6B53),
+    Color(0xFFA0522D), Color(0xFF1B4F5C), Color(0xFF00897B), Color(0xFFAD1457)
 )
 
 fun corAvatar(nome: String): Color = paletaAvatar[(Texto.normalizar(nome).hashCode() and 0x7fffffff) % paletaAvatar.size]
