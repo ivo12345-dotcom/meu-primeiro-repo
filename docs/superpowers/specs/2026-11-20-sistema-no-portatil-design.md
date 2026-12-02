@@ -795,6 +795,65 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 15:47: os relés chegaram. Como se ligam à caixa 2 (em casa, antes do barco).**
+
+- O Ivo ainda não foi ao barco. Chegaram as 5 placas de relé; usam-se 2 (uma liga o motor, outra
+  para-o) e sobram 3. Fotos dele das 15:51 (uma placa, das duas pontas).
+- **O que são, pelas fotos e pela ficha do vendedor**
+  ([amazon.es/dp/B0CLTZFWY4](https://www.amazon.es/dp/B0CLTZFWY4), lida a 02/12): relé SONGLE
+  SRD-03VDC-SL-C (bobina de 3 V), optoacoplador 817, placa de 71 × 18 mm (medida do vendedor, por
+  conferir com o paquímetro; faltam a altura e os furos). Numa ponta três bornes de parafuso, pela
+  ordem GND, IN, VCC; na outra NO, COM, NC. **Disparo em nível alto, fixo:** o relé só fecha
+  enquanto o IN tiver os 3,3 V.
+- **Os dois jumpers ficam postos, como vêm.** Pelo desenho do vendedor, um une "V+" ao VCC e o
+  outro "V−" ao GND: são a corrente da bobina. Postos, a bobina alimenta-se dos bornes VCC e GND;
+  tirados, era preciso dar-lhe corrente à parte.
+- **Pinos da placa da caixa 2: D23 = relé LIGAR (START), D19 = relé PARAR (STOP).** Porquê estes:
+  1. ficam sem corrente nem impulsos quando a placa arranca, recomeça ou é gravada (ao contrário
+     do D5, D14, D15, TX0 e RX0); com o disparo em alto, o relé fica aberto com a placa desligada,
+     a recomeçar ou sem programa;
+  2. os vizinhos também são sossegados (D22; D18 e D21). O D26 e o D33 ficaram de fora por estarem
+     ao lado do D25, que o controlador da linha do motor mantém em alto; o D21 e o D22, por
+     estarem ao lado do RX0 e do TX0, que estão em alto em repouso. Um fio posto um pino ao lado
+     não fecha o relé;
+  3. estão na fila que já tem os fios da plaquinha: a outra fila fica como está no desenho do
+     cabo 1 (só a massa do motor, no 2.º pino).
+
+  O programa de hoje (0.3.4) não toca nestes dois pinos (só usa o D2, o D4 e o D25), por isso os
+  relés ficam calados até haver programa novo.
+- **Corrente dos relés: os 3,3 V da placa**, e não os 5 V do VIN (a bobina é de 3 V; pela ficha
+  do relé, de memória e por conferir, gasta cerca de 120 mA, e só trabalha um de cada vez). A
+  placa só tem um pino 3V3, ocupado pelo fio da plaquinha do motor. Por isso a corrente vai em
+  fila pelos bornes dos relés: placa → LIGAR → PARAR → plaquinha, e a massa igual. Os dois fios
+  que davam corrente à plaquinha saem; o branco (CRX no D4) fica. O 2.º pino GND, na fila do VIN,
+  continua guardado para a massa do cabo 1.
+
+  | Fio | De | Para |
+  |---|---|---|
+  | 1 | pino 3V3 da placa | VCC do LIGAR |
+  | 2 | VCC do LIGAR | VCC do PARAR |
+  | 3 | VCC do PARAR | pino 3V3 da plaquinha do motor |
+  | 4 | pino GND da placa (o da fila dos fios) | GND do LIGAR |
+  | 5 | GND do LIGAR | GND do PARAR |
+  | 6 | GND do PARAR | pino GND da plaquinha do motor |
+  | 7 | pino D23 da placa | IN do LIGAR |
+  | 8 | pino D19 da placa | IN do PARAR |
+
+  São fios de encaixar (6 de pino-tomada, 2 de pino-pino), com a ponta de pino apertada no borne:
+  sem fio descarnado não há pelos soltos entre o VCC e o IN, que fechariam o relé. É a ligação
+  provisória, para ensaiar; na definitiva, com tudo na base completa, solda-se. Folhas:
+  `docs/caixas/caixa2-reles-bornes.jpg` (os bornes e os jumpers, nas fotos dele) e
+  `docs/caixas/caixa2-reles-fios.jpg` (os 8 fios e os dois pinos na foto da placa).
+- **Ensaio à mão, sem programa (dito ao Ivo):** com a caixa 2 ligada, os dois relés calados e de
+  luz apagada; um fio entre o parafuso do VCC e o do IN do mesmo relé fá-lo estalar e acender, e
+  ao tirar volta a abrir. Prova a placa de relé e a fila da corrente; não prova que o fio do IN
+  está no pino certo (isso prova-se com o programa).
+- **Lado do motor (no barco, por fazer):** COM ← preto (negativo, buraco 4); NO ← amarelo (buraco
+  5) no LIGAR e roxo (buraco 1) no PARAR; o NC fica vazio. Antes, a prova do multímetro nos fios
+  dos botões (acima, 25/11).
+- **Falta:** o programa (a caixa 2 receber ordens e fechar os relés; a caixa 1 passá-las; o botão
+  no ecrã); as medidas de uma placa na mão, para a base completa da caixa 2.
+
 **02/12, 10:42: as tomadas USB do portátil, pelo sítio onde estão (dito pelo Ivo).**
 
 - **Lado esquerdo: uma só tomada USB normal.** É onde liga o cabo de 5 m da caixa 1, ou seja, a
