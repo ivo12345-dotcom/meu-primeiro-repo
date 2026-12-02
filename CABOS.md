@@ -128,3 +128,32 @@ dos seguros considera vida útil de 10 a 15 anos."
   bombordo; os de estibordo recuperados pelo Ivo com casquilhos novos; vários moitões novos.
 - A folha `CABOS-medicoes-2026-10-14.md` fica como histórico (as medidas finais são as dos cabos comprados).
 - Registo completo por área: `OBRAS.md`.
+
+## Escota da maior: desmultiplicar mais (pedido do Ivo, 02/12/2026)
+
+- **O problema (Ivo, à vela a 01/12):** com a vela em carga, a escota da maior fica muito pesada de afinar.
+  Em baixo há um moitão triplo com mordedor; o que está na retranca, ele não sabe de cor ("aquilo tinha
+  outros multiplicadores acima"). Tem duas roldanas triplas a mais (fotos de 02/12): uma tripla simples e
+  uma tripla com o carretel onde se prende a ponta do cabo e uma chapa de dois parafusos, que parece o
+  suporte de um mordedor (por confirmar).
+- **Com o mordedor em baixo, o máximo com moitões triplos são 6 voltas:** a tripla simples na retranca,
+  a ponta do cabo presa na argola do moitão de baixo, e o cabo a sair pela roldana do meio, que é a que
+  alinha com o mordedor. Desenho de como se passa o cabo: `docs/cabos/escota-grande-6-voltas.jpg`.
+- **Contas por alto** (fórmula da Harken para a escota da maior, com P = 12,92 m e E = 3,63 m, a escota
+  presa na ponta da retranca e sem contar o atrito; a Harken dá-a só como guia):
+
+  | Vento | Força na escota | À mão com 4 voltas | Com 5 | Com 6 |
+  |---|---|---|---|---|
+  | 10 nós | 95 kg | 24 kg | 19 kg | 16 kg |
+  | 15 nós | 214 kg | 53 kg | 43 kg | 36 kg |
+  | 20 nós | 380 kg | 95 kg | 76 kg | 63 kg |
+
+  Com a escota presa a meio da retranca a carga é maior.
+- **Parecer do Claude (a decisão é do Ivo):** passar para 6 voltas, que não custa nada; mas com vento não
+  chega (36 kg à mão a 15 nós). O que resolve num barco deste tamanho é levar a ponta da escota a um
+  molinete quando está em carga, ou uma segunda talha pequena só para a afinação, a puxar pela ponta
+  presa (6 × 4 = 24 vezes; pede dois moitões pequenos e um mordedor).
+- **Falta:** a foto da escota como está hoje (contar os troços entre os moitões e ver onde prende na
+  retranca); com a retranca toda aberta, a distância entre os dois moitões × 6 + o que é preciso até à
+  roda, para saber se o cabo chega; ver se as roldanas velhas rodam livres.
+- Fontes (02/12): [catálogo da Harken, cargas na escota da maior](https://harken.brandbits.com/flipbooks/c1bbf20691/inc/html/page265.html).
