@@ -153,7 +153,55 @@ dos seguros considera vida útil de 10 a 15 anos."
   chega (36 kg à mão a 15 nós). O que resolve num barco deste tamanho é levar a ponta da escota a um
   molinete quando está em carga, ou uma segunda talha pequena só para a afinação, a puxar pela ponta
   presa (6 × 4 = 24 vezes; pede dois moitões pequenos e um mordedor).
-- **Falta:** a foto da escota como está hoje (contar os troços entre os moitões e ver onde prende na
+- **Falta** (a foto apareceu no mesmo dia: ver a entrada das 19:32, mais abaixo)**:** a foto da escota como está hoje (contar os troços entre os moitões e ver onde prende na
   retranca); com a retranca toda aberta, a distância entre os dois moitões × 6 + o que é preciso até à
   roda, para saber se o cabo chega; ver se as roldanas velhas rodam livres.
 - Fontes (02/12): [catálogo da Harken, cargas na escota da maior](https://harken.brandbits.com/flipbooks/c1bbf20691/inc/html/page265.html).
+
+### 02/12, 19:32: como está hoje (5 voltas) e o esquema com as duas triplas (6 voltas + afinador)
+
+- **Como está hoje, confirmado.** O Ivo descreveu de memória ("duas roldanas na retranca e a ponta do cabo a
+  prender a retranca entre essas duas roldanas, e a passar duas ou três vezes no mordedor no carrinho") e a
+  foto dele de 12/11 mostra o mesmo: duas roldanas simples pequenas, cada uma no seu olhal da retranca, o nó
+  da ponta presa no olhal do meio, e em baixo o moitão triplo com mordedor, no carrinho. **2 + 1 + 2 = 5
+  troços: a escota multiplica por 5**, e no moitão de baixo o cabo passa 3 vezes. Foto marcada:
+  `docs/cabos/escota-grande-hoje-5-voltas.jpg`.
+- **O que a foto mostra mais:** a calha da escota está no degrau da entrada (à frente do poço), a uns 2 m
+  da roda; os três olhais da retranca estão a um palmo uns dos outros e parecem cursores da calha de baixo
+  da retranca (por confirmar se correm); da retranca ao carrinho vai cerca de 1 a 1,2 m (medido na foto,
+  com a retranca pousada: por confirmar com a vela caçada).
+- **As duas triplas a mais (fotos de 02/12):** uma tripla simples; e uma tripla com carretel e uma chapa de
+  dois parafusos que, vista por trás, parece ter as duas garras do mordedor do outro lado (por confirmar).
+  Com a que lá está, parecem o jogo completo de uma escota de 6 voltas.
+- **Muda o parecer do Claude:** as 6 voltas sozinhas só tiram um sexto do peso (de 5 para 6). O que resolve
+  com o que há é uma segunda talha pequena, o **afinador**, a puxar pela ponta presa da escota:
+  - tripla simples na retranca; a escota com 6 voltas, como em `escota-grande-6-voltas.jpg`, mas com a
+    ponta presa na manilha que junta as duas roldanas simples (as que saem da retranca);
+  - tripla do carretel e do mordedor no olhal do carrinho, ao lado do moitão que lá está; com um cabo de
+    8 a 10 mm (uns 7 m): ponta no carretel, sobe a uma simples, desce a uma roldana do lado, sobe à outra
+    simples, desce à roldana do meio e sai pelo mordedor (4 troços);
+  - 6 × 4 = **24**. Desenho e passos: `docs/cabos/escota-grande-afinador.jpg`.
+
+  | Vento | Hoje (5 voltas) | Só as 6 voltas | No afinador (24) |
+  |---|---|---|---|
+  | 10 nós | 19 kg | 16 kg | 4 kg |
+  | 15 nós | 43 kg | 36 kg | 9 kg |
+  | 20 nós | 76 kg | 63 kg | 16 kg |
+
+  Sem atrito. Com 8 a 10 % de perda por roldana, o afinador fica em cerca de 4 vezes menos força do que
+  hoje (entre 3,6 e 4,3), e as 6 voltas em 12 a 17 % menos.
+- **Limites e avisos (ditos ao Ivo):**
+  - o afinador só mexe os últimos 6 a 9 cm da retranca (curso de 35 a 55 cm entre o par de roldanas
+    simples e a tripla; puxam-se 1,5 a 2 m de cabo); serve para afinar em carga, não para caçar a vela;
+  - **a tripla junta num ponto a força que hoje vai por três olhais** (0,4 + 0,2 + 0,4): prendê-la a dois
+    olhais encostados (manilha comprida ou estropo curto);
+  - **o cabo:** com 6 voltas e os 28 m das contas de outubro, com a retranca toda aberta (4 a 4,4 m do
+    carrinho) sobram 1,5 a 4 m de ponta, que pode não chegar à roda; hoje, com 5, sobram 6 a 8 m;
+  - nada disto foi ensaiado: é desenho e contas a partir das fotos.
+- **Outras maneiras que ficaram de fora, e porquê:** afinador pendurado na retranca, no olhal do nó (não
+  se mexia na escota e dava 5 × 6 = 30, mas a talha e a ponta dela andavam com a retranca para fora do
+  barco, e ficava apertada entre os outros troços); escota de 4 voltas com afinador de 6 (o cabo sobra,
+  mas caçar à mão ficava mais pesado do que hoje). Sem mexer em nada: a ponta da escota num molinete
+  livre, que não se faz da roda.
+- **Falta:** o Ivo confirmar se a tripla da 2.ª foto tem as garras do mordedor; ver se os olhais da
+  retranca correm; medir da retranca ao carrinho com a vela caçada e com a retranca toda aberta.
