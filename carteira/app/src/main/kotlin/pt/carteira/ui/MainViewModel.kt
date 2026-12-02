@@ -50,7 +50,7 @@ data class FiltrosImoveis(
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val repo = (app as CarteiraApp).repositorio
-    private val preferencias = app.preferencias
+    private val preferencias = (app as CarteiraApp).preferencias
 
     /** Nome, cor e modo claro/escuro escolhidos por ela. */
     val aparencia: StateFlow<Aparencia> = preferencias.aparencia
