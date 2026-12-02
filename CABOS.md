@@ -257,3 +257,37 @@ dos seguros considera vida útil de 10 a 15 anos."
   medir da retranca ao carrinho com a vela caçada e com a retranca toda aberta; ver se há lugar no olhal
   do carrinho para os dois moitões. Continua por ensaiar: é desenho e contas.
 
+### 02/12, 21:10 e 21:16: as duas ideias do Ivo (a tripla em cima; e a escota num cabo só, por tudo)
+
+- **21:10, o Ivo:** tem mais um olhal na retranca, ao lado dos três (marcou-o na folha), e perguntou porque
+  não põe lá a tripla, com a escota a ir "ao triplo de baixo, triplo de cima, triplo de baixo, triplo de
+  cima, triplo de baixo e fica presa lá em cima". **Esse caminho são 5 troços: o mesmo que hoje**, com a
+  tripla de cima a trabalhar só com 2 roldanas. Para a tripla render tem de ficar a ponta presa em baixo
+  (6 troços, mais um sexto), e pendurada num olhal esse olhal segura a força toda (hoje o pior leva 2/5).
+- **Se o olhal marcado aguentar a força toda**, a tripla em cima deixa as duas roldanas simples livres para
+  o afinador com a tripla do mordedor: 6 voltas na escota e 6 × 4 = 24 no afinador, sem comprar nada.
+  Folha, com um estropo de segurança da cabeça da tripla ao olhal do lado:
+  `docs/cabos/escota-grande-afinador-tripla-em-cima.jpg`. O olhal teria de segurar sozinho cerca de 215 kg
+  a 15 nós, 380 kg a 20 e 600 kg a 25, e mais num cambar; pela foto não se vê se aguenta.
+- **21:16, o Ivo (desenho por cima da folha):** a mesma escota a passar por tudo: o moitão triplo e a tripla
+  do mordedor em baixo, as duas roldanas simples e a tripla simples em cima (no olhal marcado), ponta presa
+  em cima. **Funciona e são 11 troços** (6 roldanas em baixo, 5 em cima; não precisa da roldana nova).
+
+  | | À mão a 15 nós (sem atrito) | O que pede | Olhal mais carregado |
+  |---|---|---|---|
+  | Hoje (5 voltas) | 43 kg | nada | 2/5 |
+  | Um cabo só, 11 voltas (ideia do Ivo) | 19 kg, sempre | escota nova de uns 50 m | 6/11 (a tripla) |
+  | Afinador com o que há (4 e 24) | 53 kg, e 9 kg no fim | 8 m de cabo | 1/2 |
+  | Afinador com mais uma roldana (6 e 36) | 36 kg, e 6 kg no fim | 1 roldana, 8 m de cabo | 1/3 |
+  | Tripla em cima e afinador (6 e 24) | 36 kg, e 9 kg no fim | 7 m de cabo | a força toda |
+
+- **O que as 11 voltas custam** (contas): 11 × 4 a 4,4 m com a retranca toda aberta = 44 a 48 m na talha,
+  mais a ponta: **uns 50 m de cabo** (com os 28 m a retranca só abria até uns 37 graus); **11 m de cabo por
+  cada metro da retranca** (hoje 5): num cambar, 32 a 36 m para caçar e outros tantos para largar; e com 11
+  roldanas no mesmo cabo o atrito leva mais: na prática fica em 1,7 a 1,9 vezes menos força do que hoje
+  (não 2,2), e com pouco vento a retranca custa a abrir.
+- **Em palavras simples (dito ao Ivo):** no mesmo cabo as voltas somam (5 + 6 = 11); em duas talhas, uma a
+  puxar a ponta da outra, multiplicam (4 × 6 = 24 ou 6 × 6 = 36), e gastam 8 m de cabo em vez de 50.
+- **Parecer do Claude (a decisão é do Ivo):** o afinador com mais uma roldana simples. Fica à espera de
+  ele escolher qual quer fechar.
+
