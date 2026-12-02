@@ -795,6 +795,8 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 23:12: os 8 fios dos relés marcados na foto do Ivo, com pares de letras.** O Ivo achou confusa a lista por números e pediu as ligações na foto dele da montagem (os dois relés, a placa grande e a plaquinha azul na base), com a mesma letra nas duas pontas de cada fio: "liga A com A, B com B". Folha: `docs/caixas/caixa2-reles-letras.jpg`. As letras são os fios da tabela das 15:47 pela mesma ordem (A = fio 1 … H = fio 8); na folha o relé da esquerda é o LIGAR e o da direita o PARAR. Na foto vê-se que os dois fios que saem são o roxo (3V3) e o cinzento (GND), e que o branco (D4) fica. As folhas das 15:47 (`caixa2-reles-bornes.jpg` e `caixa2-reles-fios.jpg`) continuam certas; esta é a que ele usa para ligar.
+
 **02/12, 17:45: o programa dos relés, primeira parte (0.3.5): a caixa 2 obedece pelo cabo USB.**
 
 - **O que a caixa 2 passa a saber** (`software/caixas/caixa2/reles.h`): fechar o relé de LIGAR (1, no
