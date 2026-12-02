@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-PT" data-paleta="ROSE" data-modo="SISTEMA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Carteira</title>
+  <meta name="description" content="Carteira de clientes e imóveis">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Carteira">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo.css">
+  <script>
+    // aplica logo a cor e o modo escolhidos, para não piscar ao abrir
+    try {
+      var p = JSON.parse(localStorage.getItem('carteira-pref') || '{}');
+      if (p.paleta) document.documentElement.dataset.paleta = p.paleta;
+      if (p.modo) document.documentElement.dataset.modo = p.modo;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>Esta app precisa de JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
