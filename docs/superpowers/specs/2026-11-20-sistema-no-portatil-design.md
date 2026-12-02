@@ -795,6 +795,15 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 08:20: a caixa 2 ainda não voltou a ser ligada. A caixa 1 não caiu uma única vez em 36 horas.**
+
+- Pedido feito ao Ivo a 01/12 às 20:2x (voltar a ligar o cabo curto da caixa 2 à tomada 6 e não mexer
+  nos cabos durante 6 horas). Fiquei 12 horas à espera, só a ver a lista de portas: não apareceu
+  nenhuma. Não se perdeu nada; a espera recomeçou (24 horas) e o ensaio arranca quando ela aparecer.
+- A caixa 1 segue no cabo de 5 m, na tomada 2, **sem cair nem reiniciar desde 30/11 às 19:49**: o
+  Windows guarda a mesma hora de chegada e o contador da própria caixa marcava 36 h 34 min às 08:2x
+  (versão 0.3.4). Junta-se às 7 h 12 min de linhas limpas da noite anterior.
+
 **01/12, 20:15: foi o Ivo que tirou o cabo da caixa 2 às 23:38. Nada avariou.**
 
 - O Ivo confirmou-o ("Sim fui eu"). Bate com o registo do Windows, que às 23:38:21 era igual ao das
