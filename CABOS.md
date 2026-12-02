@@ -160,6 +160,10 @@ dos seguros considera vida útil de 10 a 15 anos."
 
 ### 02/12, 19:32: como está hoje (5 voltas) e o esquema com as duas triplas (6 voltas + afinador)
 
+> **O esquema desta entrada (tripla simples na retranca, afinador com as duas roldanas simples) foi
+> substituído às 20:43, quando o Ivo disse que os olhais da retranca são fixos: ver a entrada seguinte.**
+> O que aqui se diz de como está hoje (5 voltas) continua certo.
+
 - **Como está hoje, confirmado.** O Ivo descreveu de memória ("duas roldanas na retranca e a ponta do cabo a
   prender a retranca entre essas duas roldanas, e a passar duas ou três vezes no mordedor no carrinho") e a
   foto dele de 12/11 mostra o mesmo: duas roldanas simples pequenas, cada uma no seu olhal da retranca, o nó
@@ -181,7 +185,8 @@ dos seguros considera vida útil de 10 a 15 anos."
   - tripla do carretel e do mordedor no olhal do carrinho, ao lado do moitão que lá está; com um cabo de
     8 a 10 mm (uns 7 m): ponta no carretel, sobe a uma simples, desce a uma roldana do lado, sobe à outra
     simples, desce à roldana do meio e sai pelo mordedor (4 troços);
-  - 6 × 4 = **24**. Desenho e passos: `docs/cabos/escota-grande-afinador.jpg`.
+  - 6 × 4 = **24**. O desenho desta versão já não está no projeto: o ficheiro
+    `docs/cabos/escota-grande-afinador.jpg` tem agora a versão das 20:43.
 
   | Vento | Hoje (5 voltas) | Só as 6 voltas | No afinador (24) |
   |---|---|---|---|
@@ -208,3 +213,47 @@ dos seguros considera vida útil de 10 a 15 anos."
   com um safanão; se o fino escorregar, usar de 10 mm); ver se os olhais da retranca correm; medir da
   retranca ao carrinho com a vela caçada e com a retranca toda aberta; montar e ver se as roldanas não se
   atrapalham.
+
+### 02/12, 20:43: os olhais da retranca são fixos → as duas triplas ficam as duas no carrinho
+
+- **O Ivo (20:43):** os olhais da retranca são **fixos**, e acha que são 4 ou 5, espaçados uns dos outros.
+  (Às 20:39 já tinha confirmado que uma das triplas a mais tem mordedor.)
+- **O que isto muda:** a tripla simples não pode ir para a retranca. Num olhal só levava a força toda da
+  escota (hoje o olhal que leva mais leva 2/5), e olhais fixos não se encostam para a repartir por dois; um
+  estropo entre dois olhais afastados punha em cada um mais força do que hoje, de lado, e roubava altura.
+- **Esquema novo: as duas triplas são o afinador, as duas no carrinho.** A tripla do carretel e do mordedor
+  presa ao olhal do carrinho, ao lado do moitão que lá está; a tripla simples por cima dela, passadas uma
+  na outra com um cabo de 8 a 10 mm (uns 8 m), como em `docs/cabos/escota-grande-6-voltas.jpg` (ponta no
+  carretel; um lado, o outro lado, o meio; sai pelo mordedor): 6 troços. A ponta da escota prende na
+  cabeça da tripla simples. Na retranca ficam só roldanas simples, uma por olhal:
+  - **com o que há (duas roldanas simples):** desfaz-se o nó e tira-se essa ponta da primeira roldana do
+    moitão de baixo; a escota fica com 4 troços. **4 × 6 = 24.** Folha: `docs/cabos/escota-grande-afinador.jpg`;
+  - **com mais uma roldana simples igual, no olhal do nó:** a ponta do nó passa por cima dela e desce ao
+    afinador; o resto da escota fica como está. 6 troços. **6 × 6 = 36.** Folha:
+    `docs/cabos/escota-grande-afinador-3-roldanas.jpg`.
+
+  | Vento | Hoje (5) | 2 roldanas: à mão (4) / afinador (24) | 3 roldanas: à mão (6) / afinador (36) |
+  |---|---|---|---|
+  | 10 nós | 19 kg | 24 / 4 kg | 16 / 3 kg |
+  | 15 nós | 43 kg | 53 / 9 kg | 36 / 6 kg |
+  | 20 nós | 76 kg | 95 / 16 kg | 63 / 11 kg |
+
+  Sem atrito. Com 8 a 10 % de perda por roldana: o afinador de 24 fica em cerca de 4 vezes menos força do
+  que hoje, e o de 36 em 5 a 6 vezes menos; caçar à mão com 4 voltas pede cerca de 20 % mais força do que
+  hoje, e com 6 voltas cerca de 13 % menos.
+- **Força em cada olhal da retranca** (fração da força da escota): hoje 2/5, 1/5 e 2/5; com duas roldanas
+  1/2 em cada (um quarto mais do que o pior de hoje); com três, 1/3 em cada (menos do que hoje).
+- **Curso do afinador:** 30 a 50 cm entre as duas triplas (com 1 a 1,2 m da retranca ao carrinho); puxam-se
+  2 a 3 m de cabo; a retranca desce 8 a 13 cm com 4 voltas na escota, 5 a 9 cm com 6.
+- **O cabo da escota (28 m):** com 4 voltas sobra muito; com 6 fica à justa (com a retranca toda aberta
+  pode não chegar à roda), como já estava dito.
+- **Parecer do Claude (a decisão é do Ivo):** a versão das três roldanas, porque fica tudo melhor do que
+  hoje (à mão, no afinador e em cada olhal) por uma roldana simples; a das duas serve para experimentar
+  o afinador sem comprar nada.
+- **Porque fica assim e não de outra maneira:** com o afinador no carrinho os dois mordedores trabalham
+  na posição normal e as duas pontas ficam sempre à mão, com a retranca em qualquer sítio; e na escota só
+  muda o sítio da ponta presa, o resto não se passa de novo.
+- **Falta:** saber se o Ivo tem mais uma roldana simples igual às duas; experimentar o mordedor da tripla;
+  medir da retranca ao carrinho com a vela caçada e com a retranca toda aberta; ver se há lugar no olhal
+  do carrinho para os dois moitões. Continua por ensaiar: é desenho e contas.
+
