@@ -171,7 +171,8 @@ dos seguros considera vida útil de 10 a 15 anos."
   da retranca (por confirmar se correm); da retranca ao carrinho vai cerca de 1 a 1,2 m (medido na foto,
   com a retranca pousada: por confirmar com a vela caçada).
 - **As duas triplas a mais (fotos de 02/12):** uma tripla simples; e uma tripla com carretel e uma chapa de
-  dois parafusos que, vista por trás, parece ter as duas garras do mordedor do outro lado (por confirmar).
+  dois parafusos que, vista por trás, parece ter as duas garras do mordedor do outro lado. **Confirmado pelo
+  Ivo a 02/12, 20:39: "uma dessas triplas tem mordedor".** O esquema fecha sem comprar nada.
   Com a que lá está, parecem o jogo completo de uma escota de 6 voltas.
 - **Muda o parecer do Claude:** as 6 voltas sozinhas só tiram um sexto do peso (de 5 para 6). O que resolve
   com o que há é uma segunda talha pequena, o **afinador**, a puxar pela ponta presa da escota:
@@ -203,5 +204,7 @@ dos seguros considera vida útil de 10 a 15 anos."
   barco, e ficava apertada entre os outros troços); escota de 4 voltas com afinador de 6 (o cabo sobra,
   mas caçar à mão ficava mais pesado do que hoje). Sem mexer em nada: a ponta da escota num molinete
   livre, que não se faz da roda.
-- **Falta:** o Ivo confirmar se a tripla da 2.ª foto tem as garras do mordedor; ver se os olhais da
-  retranca correm; medir da retranca ao carrinho com a vela caçada e com a retranca toda aberta.
+- **Falta:** experimentar o mordedor da tripla com um cabo de 8 a 10 mm (se morde ao largar e se solta
+  com um safanão; se o fino escorregar, usar de 10 mm); ver se os olhais da retranca correm; medir da
+  retranca ao carrinho com a vela caçada e com a retranca toda aberta; montar e ver se as roldanas não se
+  atrapalham.
