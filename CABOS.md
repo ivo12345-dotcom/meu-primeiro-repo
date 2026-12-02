@@ -313,3 +313,31 @@ dos seguros considera vida útil de 10 a 15 anos."
   entre as duas triplas com a vela caçada (é o curso do secundário); o mordedor da tripla com o cabo de
   8 a 10 mm; e o cabo de 28 m com 6 voltas e a retranca toda aberta. Por ensaiar: é desenho e contas.
 
+### 02/12, 21:39: como era a escota ANTES (o que o Ivo tirou) e a diferença para o que se vai montar
+
+- **O Ivo (21:39):** o sistema que lá estava, e que ele tirou, era "uma roldana tripla onde está o nó, e a
+  ponta da escota agarrava na outra roldana tripla que tinha um mordedor". Ou seja: as duas roldanas simples
+  como hoje, e no olhal do meio, em vez do nó, **um secundário pendurado na retranca** (a tripla simples no
+  olhal, a tripla do mordedor por baixo, e a ponta da escota presa a esta). Bate com o "secundário que
+  estava ao meio" das 21:28, e com a foto antiga do poço (antes do restauro), onde se vê um moitão a meio
+  da talha com um molho de cabo pendurado.
+- **Porque a escota ficou pesada:** ao trocar o secundário por um nó, ficaram só as 5 voltas. As duas
+  triplas "a mais" são o secundário que lá estava.
+- **Diferença para o que se vai montar** (a 15 nós, sem atrito):
+
+  | | O antigo | O que se vai montar |
+  |---|---|---|
+  | Puxada normal | 43 kg (5 voltas) | 36 kg (6 voltas) |
+  | No secundário | 7 kg (5 × 6 = 30) | 6 kg (6 × 6 = 36) |
+  | Onde fica o secundário | pendurado na retranca, a meio | no carrinho |
+  | Com a vela aberta | vai com a retranca | fica à mão |
+  | Cabo de 28 m | chega bem à roda | à justa |
+  | Força nos olhais | como hoje (2/5, 1/5, 2/5) | 1/3 em cada |
+  | Peças | as duas triplas | as duas triplas e a roldana |
+
+- **Parecer do Claude:** a diferença em força é pequena; o que muda é o sítio do secundário. Manter o plano
+  novo (no carrinho). **Saída segura:** se no carrinho não couber (os dois moitões no olhal, ou pouco espaço
+  entre as triplas com a vela caçada), volta-se a montar como estava: não mexe na escota, não pede a
+  roldana, e já funcionou neste barco. (É a hipótese "afinador pendurado na retranca" que tinha ficado de
+  fora às 19:32 por andar com a retranca; fica agora como reserva, com a prova de que cabe.)
+
