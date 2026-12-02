@@ -795,6 +795,20 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 10:42: as tomadas USB do portátil, pelo sítio onde estão (dito pelo Ivo).**
+
+- **Lado esquerdo: uma só tomada USB normal.** É onde liga o cabo de 5 m da caixa 1, ou seja, a
+  que o Windows numera como 2 (a que passou as 7 h 12 min sem uma linha estragada). O resto desse
+  lado são fichas USB pequenas (USB-C) e a do HDMI.
+- **Lado direito: duas tomadas USB normais.** São a 6 e a 7 do Windows. Falta saber qual das duas
+  é qual: a 7 é a que estragou linhas das caixas; a 6 nunca teve uma escuta comprida.
+- **No barco:** caixa 1 à esquerda; AIS à direita; a chave das cartas na outra da direita. Com o
+  AIS ligado lê-se em que tomada ficou (só leitura: `DEVPKEY_Device_LocationInfo`); se for a 7,
+  troca de lugar com a chave das cartas. A caixa 2 não leva cabo ao portátil (powerbank), por isso
+  as três tomadas chegam.
+- Deixa de ser preciso marcar a tomada do cabo de 5 m antes de o tirar (pedido das 10:4x): desse
+  lado não há outra igual.
+
 **02/12, 10:29: muda o plano (decisão do Ivo). Vai tudo para o barco e ensaia-se lá, com fios provisórios.**
 
 - O Ivo não ligou a caixa 2 em casa e já não liga: arruma tudo e leva para o barco. Os ensaios
