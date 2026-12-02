@@ -795,6 +795,37 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**02/12, 10:29: muda o plano (decisão do Ivo). Vai tudo para o barco e ensaia-se lá, com fios provisórios.**
+
+- O Ivo não ligou a caixa 2 em casa e já não liga: arruma tudo e leva para o barco. Os ensaios
+  fazem-se lá "em bancada": as caixas pousadas perto dos instrumentos, ligadas com fio normal.
+  **Só depois de tudo validado** se passam os cabos definitivos e se põem as caixas no sítio certo.
+- **O ensaio final de 3 horas com as duas caixas deixa de se fazer em casa**: faz-se no barco, já
+  com os sinais verdadeiros. A escuta comprida da tomada 6 do portátil (a do AIS) fica também para
+  lá. A espera automática pela caixa 2 foi parada.
+- O EV-100 chega esta semana ou na próxima (o Ivo recebeu o aviso a 02/12).
+- **O que ele leva** (lista dada às 10:4x). Dele: as duas caixas, o cabo USB de 5 m, o powerbank e
+  fio. Acrescentado: carregador do portátil e extensão de 220 V; telemóvel com dados (dá a Internet
+  ao portátil); chave USB das cartas; cabo USB do AIS, se estiver em casa; base impressa da caixa 2;
+  cabo USB curto; carregador de telemóvel de 220 V (plano B: há powerbanks que se desligam com
+  consumos pequenos); 3 fios de encaixar nos pinos (H, L e massa da caixa 2); ligadores de alavanca
+  (7 uniões no mínimo); multímetro; ferro de soldar, solda e fita autovulcanizante; alicate, x-ato,
+  chaves; fita isoladora, abraçadeiras, fita de papel e caneta; lanterna; sortido de resistências.
+  Ficam em casa: conversor de 12 V, porta-fusíveis, cabo de rede blindado, plaquinhas de reserva.
+- **Conselho dado:** as três derivações nos fios do motor soldam-se já, mesmo nos ensaios, para não
+  abrir o mesmo fio duas vezes; provisório é só o fio daí até à caixa 2. A decisão é dele.
+- **Antes de tirar os cabos:** marcar a tomada do portátil onde está o cabo de 5 m (a 2, a que
+  passou as 7 h 12 min); no barco o cabo volta para essa.
+- **Mudou em relação à folha `caixa1-esquema-barco`:** o barco está na água desde 30/11, por isso a
+  prova das 10 voltas à mão por baixo do casco (passo 8) já não se pode fazer. A roda prova-se
+  parada (tem de contar zero, também com o motor a trabalhar) e a andar (contra a velocidade do GPS).
+  A plaquinha já não fica "ao lado": está na base (versão 3).
+- **Ordem no barco** (a dar ao Ivo quando ele chegar, com as duas folhas `caixa1-esquema-barco` e
+  `caixa2-esquema-barco`): portátil nos 220 V e com Internet; ouvir qual porta é qual; AIS; as
+  quatro uniões da caixa 1 (`ouvir-vento.js`, `ouvir-roda.js`); caixa 2 (tudo desligado, medir 2–5
+  e 1–3, três derivações, corrente, painel ligado sem arranque, `ouvir-motor.js`); no fim
+  `npm start` no `software/bordo` e o ensaio de 3 horas.
+
 **02/12, 08:20: a caixa 2 ainda não voltou a ser ligada. A caixa 1 não caiu uma única vez em 36 horas.**
 
 - Pedido feito ao Ivo a 01/12 às 20:2x (voltar a ligar o cabo curto da caixa 2 à tomada 6 e não mexer
