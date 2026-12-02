@@ -291,3 +291,25 @@ dos seguros considera vida útil de 10 a 15 anos."
 - **Parecer do Claude (a decisão é do Ivo):** o afinador com mais uma roldana simples. Fica à espera de
   ele escolher qual quer fechar.
 
+### 02/12, 21:28: DECISÃO DO IVO: a terceira roldana no olhal do nó e as duas triplas como secundário
+
+- **O Ivo (21:28):** não precisa de afinação fina, precisa é de a escota ficar mais leve quando a puxa; fica
+  com "aquela terceira roldana no meio, onde tem o nó", porque tem mais um moitão (a bordo); pede o desenho
+  com 8 m de cabo, essa roldana e as duas triplas; a afinação faz com um secundário, "como tinha antes, mas
+  estava ao meio", e acha melhor da maneira nova (no carrinho). Passa a chamar-se **secundário** ao que
+  estas notas chamavam afinador.
+- **O que se monta:** a versão das três roldanas (entrada das 20:43): roldana simples no olhal do nó, a
+  ponta do nó por cima dela e a descer ao carrinho; as duas triplas no carrinho (a do carretel e do
+  mordedor presa ao olhal, a simples por cima, 6 troços com 8 m de cabo de 8 a 10 mm); a ponta da escota
+  na cabeça da tripla simples. Escota 6 voltas, secundário 6 voltas: **6 × 6 = 36**.
+  - Os sítios marcados na foto dele: `docs/cabos/escota-grande-afinador-3-roldanas-na-foto.jpg`.
+  - Como se passam os cabos: `docs/cabos/escota-grande-afinador-3-roldanas.jpg` (refeita com as palavras dele).
+- **O que lhe foi dito sem rodeios:** a puxada normal da escota só fica um sexto mais leve (43 → 36 kg a
+  15 nós); o que fica mesmo leve é o secundário (6 kg a 15 nós), e só no fim: 5 a 9 cm da retranca à
+  bolina, mais com a retranca mais aberta. Mais leve em todo o caminho só com mais voltas no mesmo cabo
+  (as 11 voltas, com a escota de 50 m).
+- **A ver ao montar:** a roldana do meio leva um terço da força da escota (uns 130 kg com 20 nós, 200 kg
+  com 25): tem de ser parecida com as outras duas; se cabem os dois moitões no olhal do carrinho; o espaço
+  entre as duas triplas com a vela caçada (é o curso do secundário); o mordedor da tripla com o cabo de
+  8 a 10 mm; e o cabo de 28 m com 6 voltas e a retranca toda aberta. Por ensaiar: é desenho e contas.
+
