@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Casa com porta dourada e uma "ficha" de cliente. Zona segura: 21..87 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- telhado -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 L84,52 L79,57 L54,37 L29,57 L24,52 Z" />
+    <!-- corpo -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33,55 L54,38 L75,55 L75,80 L33,80 Z" />
+    <!-- porta -->
+    <path
+        android:fillColor="#E9C25A"
+        android:pathData="M48,80 L48,66 Q48,62 52,62 L56,62 Q60,62 60,66 L60,80 Z" />
+    <!-- pessoa (cliente) na janela -->
+    <path
+        android:fillColor="#1B4F5C"
+        android:pathData="M54,47 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#1B4F5C"
+        android:pathData="M46,59 Q46,53 54,53 Q62,53 62,59 Z" />
+</vector>

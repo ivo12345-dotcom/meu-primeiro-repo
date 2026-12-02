@@ -1,0 +1,21 @@
+# Gradle e build
+.gradle/
+build/
+local.properties
+.kotlin/
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APKs e chaves
+*.apk
+*.aab
+*.keystore
+*.jks
+# Excepcao: a chave de depuracao e propositadamente versionada, para as
+# actualizacoes instalarem por cima. Nao protege nada.
+!debug.keystore

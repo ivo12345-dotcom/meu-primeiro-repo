@@ -1,0 +1,66 @@
+name: Carteira — build do APK
+
+on:
+  push:
+    paths:
+      - 'carteira/**'
+      - '.github/workflows/carteira.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carteira
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar o JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar o Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Testes do núcleo
+        run: ./gradlew --no-daemon :core:test
+
+      - name: Compilar o APK
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
+
+      - name: Mostrar erros de compilação
+        if: failure()
+        run: |
+          # Junta os erros do Kotlin/AAPT numa só anotação, visível no resumo da execução
+          erros=$(grep -E '^e: |error:|What went wrong' -A3 build.log | sed -E 's#file://[^ ]*/carteira/##' | head -80 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+          echo "::error title=Erros de compilação::${erros}"
+
+      - name: Preparar o APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Carteira.apk
+
+      - name: Publicar o APK (artefacto)
+        uses: actions/upload-artifact@v4
+        with:
+          name: carteira-apk
+          path: carteira/Carteira.apk
+          if-no-files-found: error
+
+      - name: Publicar o APK (release "carteira-latest", link fixo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view carteira-latest >/dev/null 2>&1; then
+            gh release create carteira-latest --prerelease --target "$GITHUB_SHA" \
+              --title "Carteira Imobiliária — última versão" \
+              --notes "APK gerado automaticamente. Descarrega Carteira.apk no telemóvel e instala."
+          fi
+          gh release upload carteira-latest Carteira.apk --clobber
