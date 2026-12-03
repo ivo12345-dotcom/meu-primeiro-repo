@@ -183,7 +183,43 @@ folga para a driza e a retranca. Três rizos é o que convém a solo: o 3.º faz
 3. **Suportes de cruzetas em inox pesados**: um dono encontrou um fissurado.
 4. Um mastro completo (com cordame e radar) pesou **450 kg** numa balança; é um perfil pesado ("poste da EDF"), e alguns barcos de regata saíram com perfil ainda maior e rebitado a meio.
 
-**O que as fontes não dão** (só medindo no barco ou na chapa do fabricante no pé do mastro/ponteiras da retranca): secção do mastro e da retranca, comprimento das cruzetas, marca dos espares.
+**O que as fontes não dão** (só medindo no barco ou na chapa do fabricante no pé do mastro/ponteiras da retranca): secção do mastro e da retranca, comprimento das cruzetas. A marca de origem já se sabe: ver a secção seguinte.
+
+## Marca do mastro: Francespar de origem (pesquisa de 03/12/2026)
+
+Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificações de fábrica e pelas fotos.
+
+- **De fábrica: Francespar.** Dois anúncios de corretores, de dois barcos diferentes, dão a mastreação como
+  "Francespar aluminium spars": um Melody de **1978** (Boatshed Barcelona, ref. 146252, espares datados de 1978) e
+  um de **1979** (Boatshed Scotland, ref. 335444). O Arlequin é de 1978. A ficha da Jeanneau e as bases de dados
+  (sailboatdata, boat-specs, Wikipedia) dão as medidas mas não dizem a marca.
+- **Modelo (o tubo):** a Francespar designava os tubos por "F" e um número. Nenhuma fonte dá o do Melody.
+  Identifica-se pelo contorno do tubo e pelas medidas máximas por fora (é assim que a Rig-Rite o faz).
+- **Duas versões de fábrica** (Hisse-et-Oh, fio "melody caracteristiques?"): a normal (14,20 m na notícia da
+  Jeanneau) e uma reforçada, montada pelo estaleiro em alguns barcos que iam a regatas: tubo de maior secção,
+  **rebitado a meio**, mais de 14,50 m, 450 kg na balança com cabos e radar. Esses barcos tinham também roda de
+  leme de estaleiro, mais de 2 m de calado e dois molinetes a mais.
+- **A Francespar fechou em 1990** (Rig-Rite). A Sparcraft (França) incorporou parte dos tubos e peças da Francespar
+  e da Isomat. A Rig-Rite (EUA) tem em armazém as peças mais comuns: roldanas (as de topo: 80, 85, 90, 110, 120 e
+  140 mm), saídas de driza em plástico preto com um só rebite (FSP 262 e 263), ponteiras de cruzeta em plástico
+  preto (FSP 75, 175 e 215, para as cruzetas FSP 74, 174 e 214) e blocos de convés.
+- **O mastro do Arlequin nas fotos** (as 50 de novembro, vistas uma a uma): topo em chapa com tinta branca a saltar
+  à volta dos parafusos (o mastro está pintado), um par de cruzetas direitas de cor acastanhada, retranca cinzenta e
+  funda com calha por baixo e o nome ARLEQUIN, vang rígido. Em nenhuma se lê o fabricante. **Não está provado que o
+  mastro de hoje é o Francespar de origem, nem qual é o tubo.** A retranca parece mais moderna que 1978 (leitura
+  minha, não é prova).
+- **Por fazer no barco** (folha `docs/mastro/mastro-onde-procurar.jpg`): procurar o nome no mastro (do convés à
+  retranca, pode estar debaixo da tinta) e na retranca; medir o tubo à altura do peito (frente–trás, lado a lado e
+  perímetro); ver se a calha da grande é um rasgo no tubo ou uma calha rebitada; ver se há emenda rebitada a meio;
+  ver as pontas das cruzetas.
+- O arquivo da Jeanneau tem um PDF de inventário (`app.jeanneau.com/inventory/8053`) que **não foi lido**:
+  descarregar ficheiros só com o OK do Ivo.
+
+Fontes: [Boatshed Barcelona, Melody 1978](https://barcelona.boatshed.com/jeanneau_melody_35-boat-146252.html) ·
+[Boatshed Scotland, Melody 1979](https://scotland.boatshed.com/jeanneau_melody-boat-335444.html) ·
+[Rig-Rite, FranceSpar](https://rigrite.com/Spars/Francespar/Francespar.php) ·
+[Rig-Rite, Sparcraft](https://rigrite.com/Spars/Sparcraft_Spars/Sparcraft_Main.php) ·
+[Hisse-et-Oh, "melody caracteristiques?"](https://www.hisse-et-oh.com/sailing/melody-caracteristiques)
 
 ## Estai interior em Dyneema (decisão do Ivo, 22/10/2026)
 
