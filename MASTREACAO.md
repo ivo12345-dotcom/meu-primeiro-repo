@@ -222,16 +222,23 @@ Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificaç
   **acastanhada, "tipo um bronze velho"**, e às 22:20, a olhar melhor, "parece cinza queimado"; tem "99% de
   certeza" de que **não há emenda**; a peça que liga a retranca ao mastro e as duas pontas da retranca são de
   **plástico preto**.
-  - Correção: eu tinha escrito "o mastro está pintado". Errado para o tubo: uma cor escura entre o bronze velho e
-    o cinza queimado é a de um anodizado antigo, baço do sol e do sal (leitura minha, não o vi de perto); tinta
-    branca só se viu no topo. Para tirar a dúvida no barco: a tinta salta em lascas e deixa ver metal ou primário
-    por baixo; o anodizado não salta, só fica baço.
+  - Pintado ou anodizado: **não está decidido.** Primeiro escrevi "o mastro está pintado"; depois, pela cor que o
+    Ivo deu, "anodizado" e até "anodizado escuro". As fotos (ver o ponto seguinte) mostram um tubo cinza-claro
+    quente, com sinais de tinta na parte de cima. Para tirar a dúvida no barco: a tinta salta em lascas e deixa
+    ver metal ou primário por baixo; o anodizado não salta, só fica baço. Não muda a marca nem o tubo.
   - O que isto dá: 14,17 m e sem emenda = a versão **normal** de fábrica (a reforçada passava dos 14,50 m e era
-    rebitada a meio). Calha embutida, tubo oval, anodizado escuro e peças de plástico preto batem com um Francespar
-    dos anos 70. **Nada contradiz o mastro de origem; a prova final (nome, número ou medidas do tubo) ainda falta.**
-  - Descrição para dar a terceiros: mastro Francespar de origem (1978), alumínio anodizado escuro (entre o bronze
-    velho e o cinza queimado), de topo, pousado no convés, um andar de cruzetas direitas, tubo oval inteiro com
-    calha embutida, 14,17 m.
+    rebitada a meio). Calha embutida, tubo oval e peças de plástico preto batem com um Francespar dos anos 70.
+    **Nada contradiz o mastro de origem; a prova final (nome, número ou medidas do tubo) ainda falta.**
+  - Descrição para dar a terceiros: mastro Francespar de origem (1978), em alumínio, de cor cinza-acastanhada, de
+    topo, pousado no convés, um andar de cruzetas direitas, tubo oval inteiro com calha embutida, 14,17 m.
+- **As 101 fotos revistas a 03/12 à noite** (todas em `Desktop\Arlekin`, com data de 12/11; muitas repetidas, são
+  cinquenta e poucas diferentes): em nenhuma se lê nome nem número, e nenhuma apanha de perto a ligação da retranca.
+  O tubo do mastro vê-se bem em três: de cima e de perto em "21.41.57 (2)" e "21.41.57 (1)" (creme ao sol, com
+  riscos pretos dos cabos e bolhinhas de 4 a 5 mm na superfície) e o pé, visto do convés, em "21.35.42 (4)" (cinza
+  à sombra, uma fila de furos redondos junto ao pé por onde saem cabos, peças pretas na base). Ou seja: nas fotos o
+  tubo é **cinza-claro quente**, não escuro; as bolhinhas, mais a tinta a saltar no topo, são sinal de que pelo
+  menos a parte de cima **foi pintada**. Se o resto é pintado ou anodizado, pelas fotos não se sabe. Na folha
+  `docs/mastro/mastro-onde-procurar.jpg` as cruzetas é que se veem acastanhadas.
 - **Onde pode estar um número gravado** (página "Identification du mât" da Sparcraft, que ficou com a Francespar;
   é a regra deles de hoje, não está provado que um Francespar de 1978 o tenha): o número do mastro "près du vit de
   mulet ou en pied de mât", ou seja, ao pé da peça que liga a retranca ao mastro ou no pé do mastro; o da retranca
