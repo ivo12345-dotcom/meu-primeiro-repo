@@ -217,23 +217,37 @@ Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificaç
   de cor acastanhada, retranca cinzenta e funda com calha por baixo e o nome ARLEQUIN, vang rígido. Numa das fotos
   há uma lata de primário para alumínio no convés. Em nenhuma se lê o fabricante. A retranca parece mais moderna que
   1978 (leitura minha, não é prova).
-- **O que o Ivo disse do mastro dele (03/12/2026, 16:59 e 17:07):** mede **14,17 m**; a calha da grande é
+- **O que o Ivo disse do mastro dele (03/12/2026, 16:59, 17:07 e 22:20):** mede **14,17 m**; a calha da grande é
   **embutida no tubo** (os patins correm lá dentro, não há calha rebitada); o tubo é **oval**; a cor é
-  **acastanhada, "tipo um bronze velho"**; tem "99% de certeza" de que **não há emenda**; a peça que liga a
-  retranca ao mastro e as duas pontas da retranca são de **plástico preto**.
-  - Correção: eu tinha escrito "o mastro está pintado". Errado para o tubo: a cor de bronze é a do anodizado da
-    época (leitura minha); tinta branca só se viu no topo.
+  **acastanhada, "tipo um bronze velho"**, e às 22:20, a olhar melhor, "parece cinza queimado"; tem "99% de
+  certeza" de que **não há emenda**; a peça que liga a retranca ao mastro e as duas pontas da retranca são de
+  **plástico preto**.
+  - Correção: eu tinha escrito "o mastro está pintado". Errado para o tubo: uma cor escura entre o bronze velho e
+    o cinza queimado é a de um anodizado antigo, baço do sol e do sal (leitura minha, não o vi de perto); tinta
+    branca só se viu no topo. Para tirar a dúvida no barco: a tinta salta em lascas e deixa ver metal ou primário
+    por baixo; o anodizado não salta, só fica baço.
   - O que isto dá: 14,17 m e sem emenda = a versão **normal** de fábrica (a reforçada passava dos 14,50 m e era
-    rebitada a meio). Calha embutida, tubo oval, anodizado bronze e peças de plástico preto batem com um Francespar
-    dos anos 70. **Nada contradiz o mastro de origem; a prova final (nome ou medidas do tubo) ainda falta.**
-  - Descrição para dar a terceiros: mastro Francespar de origem (1978), alumínio anodizado cor de bronze, de topo,
-    pousado no convés, um andar de cruzetas direitas, tubo oval inteiro com calha embutida, 14,17 m.
+    rebitada a meio). Calha embutida, tubo oval, anodizado escuro e peças de plástico preto batem com um Francespar
+    dos anos 70. **Nada contradiz o mastro de origem; a prova final (nome, número ou medidas do tubo) ainda falta.**
+  - Descrição para dar a terceiros: mastro Francespar de origem (1978), alumínio anodizado escuro (entre o bronze
+    velho e o cinza queimado), de topo, pousado no convés, um andar de cruzetas direitas, tubo oval inteiro com
+    calha embutida, 14,17 m.
+- **Onde pode estar um número gravado** (página "Identification du mât" da Sparcraft, que ficou com a Francespar;
+  é a regra deles de hoje, não está provado que um Francespar de 1978 o tenha): o número do mastro "près du vit de
+  mulet ou en pied de mât", ou seja, ao pé da peça que liga a retranca ao mastro ou no pé do mastro; o da retranca
+  na peça da frente da retranca; o do cordame no terminal de baixo do cabo mais à popa. Com um número destes, a
+  Sparcraft diz o tubo sem medidas. O pedido faz-se pelo formulário deles ("Demande technique"), que pede o nome
+  do barco, o tipo de barco e o porto.
 - **Por fazer no barco** (folha `docs/mastro/mastro-onde-procurar.jpg`): medir o tubo à altura do peito ou logo
   acima do pé (frente–trás com a calha, lado a lado, e o perímetro), em milímetros: é o que falta para o número do
-  tubo; procurar o nome no mastro (do convés à retranca) e na retranca; foto da peça do pé e da peça da frente da
-  retranca (se traz os mordedores dos rizos, é sinal de retranca de origem); ver as pontas das cruzetas.
-- O arquivo da Jeanneau tem um PDF de inventário (`app.jeanneau.com/inventory/8053`) que **não foi lido**:
-  descarregar ficheiros só com o OK do Ivo.
+  tubo; procurar o nome ou um número gravado no mastro (do convés à retranca, e no pé) e na peça da frente da
+  retranca; foto da peça do pé e da peça da frente da retranca (se traz os mordedores dos rizos, é sinal de
+  retranca de origem); ver as pontas das cruzetas.
+- **O arquivo da Jeanneau não diz o mastro.** O PDF `app.jeanneau.com/inventory/8053`, que tinha aparecido numa
+  pesquisa do Melody, foi aberto a 03/12 com o OK do Ivo: **não é do Melody**, é o manual do proprietário do Sun
+  Odyssey 39i (122 páginas, edição de 2010). A página oficial do Melody no site da Jeanneau não tem documento
+  nenhum (nem inventário, nem brochura, nem manual); só diz: 600 unidades entre 1976 e 1982, plano André Mauric,
+  10,25 m, 6 000 kg, calado 1,90 m, lastro 2 900 kg, genoa de mais de 51 m² e grande de 27 m².
 
 Fontes: [Boatshed Barcelona, Melody 1978](https://barcelona.boatshed.com/jeanneau_melody_35-boat-146252.html) ·
 [Boatshed Scotland, Melody 1979](https://scotland.boatshed.com/jeanneau_melody-boat-335444.html) ·
@@ -242,7 +256,10 @@ Fontes: [Boatshed Barcelona, Melody 1978](https://barcelona.boatshed.com/jeannea
 [Rig-Rite, tubos Sparcraft FM](https://rigrite.com/Spars/Sparcraft_Spars/FM_Masts.php) ·
 [Hisse-et-Oh, "melody caracteristiques?"](https://www.hisse-et-oh.com/sailing/melody-caracteristiques) ·
 [Hisse-et-Oh, "Embout de bome et vit de mulet Melody"](https://www.hisse-et-oh.com/sailing/embout-de-bome-et-vit-de-mulet-melody) ·
-[Hisse-et-Oh, "Emplanture Francespar"](https://www.hisse-et-oh.com/sailing/emplanture-francespar-a-quoi-ressemble-t-elle)
+[Hisse-et-Oh, "Emplanture Francespar"](https://www.hisse-et-oh.com/sailing/emplanture-francespar-a-quoi-ressemble-t-elle) ·
+[Jeanneau, página do Melody](https://www.jeanneau.com/fr/bateaux/voilier/36-autres-modeles-voile/573-melody) ·
+[Sparcraft, "Identification du mât"](https://www.sparcraft.com/fr/accessoires-pieces-detachees/identifier-le-produit-sparcraft/identification-du-mat-sparcraft/) ·
+[Sparcraft, contacto](https://www.sparcraft.com/fr/nous-contacter/)
 
 ## Estai interior em Dyneema (decisão do Ivo, 22/10/2026)
 
