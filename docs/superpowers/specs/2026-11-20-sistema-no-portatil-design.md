@@ -795,6 +795,13 @@ pôr o motor a trabalhar e a desligar, e ver se ligamos alguns instrumentos").
 - O Ivo tem um sortido de resistências (50 valores, 1/4 W, com as de 1 kΩ): as resistências em
   série das entradas do log e do vento saem daí.
 
+**03/12, 00:21 a 06:21: ensaios da noite com as duas caixas na 0.3.5 e os relés ligados, em casa: os dois LIMPOS.** Pedidos pelo Ivo ao ir dormir ("amanhã quero ligar isto tudo"). Caixa 1 na COM6 (tomada da esquerda, cabo de 5 m), caixa 2 na COM3 (tomada da direita), portátil na corrente e de tampa aberta.
+
+- **Resistência, 6 horas** (`node ensaio/resistencia.js COM6 360 --sem-geradores --duas`): 21 603 s, 302 454 linhas, **0 estragadas**; movimento 216 038 leituras, **0 em falta**; caixa 1 com 0 s sem batimento e 0 recomeços; sensor de movimento sem mudança nenhuma (0 toques no RST, 0 recomeços sozinho); maior silêncio 116 ms. **Caixa 2 pelo rádio: 21 604 batimentos, 0 s sem batimento, 0 recomeços, 0 perdidos.** Vento e motor a zero, como deviam (não há nada ligado nessas entradas).
+- **Vigia dos relés, 6 horas** (programa de ocasião, fora do repositório: de minuto a minuto manda `reles` pelo USB da caixa 2, que só lê, e apanha o batimento dela; nunca dá corrente a um relé): 360 leituras, **0 falhas**. Sempre `fechado=0;corrente=0;falta=0`; as ordens ficaram nas 4 da prova da véspera; a caixa não recomeçou (ligada há 13 min à primeira leitura e há 372 min à última).
+- **O que fica provado:** a 0.3.5 aguenta uma noite nas duas caixas, com o rádio a passar tudo; os dois relés pendurados nos 3,3 V da placa não deitam a caixa 2 abaixo; e nenhum relé fecha sem ordem.
+- **O que NÃO fica provado:** a escuta do motor depois da mudança dos fios. A plaquinha azul recebe agora os 3,3 V e a massa pelos parafusos do relé PARAR (fios C e F), e em casa não há linha de dados para ela ouvir: a noite não diz se esses dois fios fazem bom contacto. Prova-se no barco com `ensaio/ouvir-motor.js`; se vier calada, o primeiro sítio a ver são esses dois fios (3,3 V entre os pinos 3V3 e GND da plaquinha). A ordem a sério (`rele`) só foi dada à mão na véspera, 4 vezes; nada disto foi com o motor nem com os fios do barco; o ensaio de 3 horas a bordo continua por fazer.
+
 **03/12, 00:15: o que o fabricante diz sobre pôr o motor a trabalhar no painel (pedido do Ivo, que ficou com "uma ligeira impressão" de que alguma coisa não está certa).** Lido nessa noite, sem descarregar ficheiros (o site oficial da Volvo não abriu no navegador da sessão sem autorização dele):
 
 - **Manual de utilização D1/D2, painel de botões sem chave** (Volvo Penta 47702088, 05-2011, p. 10, 18–19 e 23; a edição 47711262, 01-2019, p. 33, diz o mesmo), no [manualslib](https://www.manualslib.com/manual/957486/Volvo-Penta-D1.html?page=12):
