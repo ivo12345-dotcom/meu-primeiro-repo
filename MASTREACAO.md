@@ -191,10 +191,19 @@ Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificaç
 
 - **De fábrica: Francespar.** Dois anúncios de corretores, de dois barcos diferentes, dão a mastreação como
   "Francespar aluminium spars": um Melody de **1978** (Boatshed Barcelona, ref. 146252, espares datados de 1978) e
-  um de **1979** (Boatshed Scotland, ref. 335444). O Arlequin é de 1978. A ficha da Jeanneau e as bases de dados
-  (sailboatdata, boat-specs, Wikipedia) dão as medidas mas não dizem a marca.
+  um de **1979** (Boatshed Scotland, ref. 335444). Um terceiro barco, de **1976**, tem o dono a escrever "Mat
+  francespar de 1976" (Hisse-et-Oh, fio "Embout de bome et vit de mulet Melody"). O Arlequin é de 1978. A ficha da
+  Jeanneau e as bases de dados (sailboatdata, boat-specs, Wikipedia) dão as medidas mas não dizem a marca.
 - **Modelo (o tubo):** a Francespar designava os tubos por "F" e um número. Nenhuma fonte dá o do Melody.
   Identifica-se pelo contorno do tubo e pelas medidas máximas por fora (é assim que a Rig-Rite o faz).
+  Procurado a 03/12 e **não encontrado**: uma lista dos tubos Francespar dos anos 70. A Rig-Rite só lista os tubos
+  modernos da Sparcraft (série FM, "derivada de desenhos Francespar", barcos de 1985 para cá); nesses o número é a
+  inércia de lado a lado em cm⁴ (FM-230 = 230 cm⁴, 174 × 103 mm; FM-305 = 188 × 104 mm). Única medida de um
+  Francespar antigo que apareceu: "cerca de 150 × 200 mm" num barco de 11 m do princípio dos anos 80 (Hisse-et-Oh,
+  fio "Emplanture Francespar"). Serve de ordem de grandeza, não identifica o tubo do Melody.
+- **Peças da retranca de origem:** no Melody de 1976 a peça da frente da retranca traz os mordedores dos rizos.
+  Outro dono (10/2024) tem o mastro de origem e a retranca trocada; escreve que recebeu "da Francespar" os
+  desenhos da peça que liga a retranca ao mastro e mandou fazer uma nova.
 - **Duas versões de fábrica** (Hisse-et-Oh, fio "melody caracteristiques?"): a normal (14,20 m na notícia da
   Jeanneau) e uma reforçada, montada pelo estaleiro em alguns barcos que iam a regatas: tubo de maior secção,
   **rebitado a meio**, mais de 14,50 m, 450 kg na balança com cabos e radar. Esses barcos tinham também roda de
@@ -204,14 +213,25 @@ Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificaç
   140 mm), saídas de driza em plástico preto com um só rebite (FSP 262 e 263), ponteiras de cruzeta em plástico
   preto (FSP 75, 175 e 215, para as cruzetas FSP 74, 174 e 214) e blocos de convés.
 - **O mastro do Arlequin nas fotos** (as 50 de novembro, vistas uma a uma): topo em chapa com tinta branca a saltar
-  à volta dos parafusos (o mastro está pintado), um par de cruzetas direitas de cor acastanhada, retranca cinzenta e
-  funda com calha por baixo e o nome ARLEQUIN, vang rígido. Em nenhuma se lê o fabricante. **Não está provado que o
-  mastro de hoje é o Francespar de origem, nem qual é o tubo.** A retranca parece mais moderna que 1978 (leitura
-  minha, não é prova).
-- **Por fazer no barco** (folha `docs/mastro/mastro-onde-procurar.jpg`): procurar o nome no mastro (do convés à
-  retranca, pode estar debaixo da tinta) e na retranca; medir o tubo à altura do peito (frente–trás, lado a lado e
-  perímetro); ver se a calha da grande é um rasgo no tubo ou uma calha rebitada; ver se há emenda rebitada a meio;
-  ver as pontas das cruzetas.
+  à volta dos parafusos (a tinta branca só está provada no topo; ver a correção abaixo), um par de cruzetas direitas
+  de cor acastanhada, retranca cinzenta e funda com calha por baixo e o nome ARLEQUIN, vang rígido. Numa das fotos
+  há uma lata de primário para alumínio no convés. Em nenhuma se lê o fabricante. A retranca parece mais moderna que
+  1978 (leitura minha, não é prova).
+- **O que o Ivo disse do mastro dele (03/12/2026, 16:59 e 17:07):** mede **14,17 m**; a calha da grande é
+  **embutida no tubo** (os patins correm lá dentro, não há calha rebitada); o tubo é **oval**; a cor é
+  **acastanhada, "tipo um bronze velho"**; tem "99% de certeza" de que **não há emenda**; a peça que liga a
+  retranca ao mastro e as duas pontas da retranca são de **plástico preto**.
+  - Correção: eu tinha escrito "o mastro está pintado". Errado para o tubo: a cor de bronze é a do anodizado da
+    época (leitura minha); tinta branca só se viu no topo.
+  - O que isto dá: 14,17 m e sem emenda = a versão **normal** de fábrica (a reforçada passava dos 14,50 m e era
+    rebitada a meio). Calha embutida, tubo oval, anodizado bronze e peças de plástico preto batem com um Francespar
+    dos anos 70. **Nada contradiz o mastro de origem; a prova final (nome ou medidas do tubo) ainda falta.**
+  - Descrição para dar a terceiros: mastro Francespar de origem (1978), alumínio anodizado cor de bronze, de topo,
+    pousado no convés, um andar de cruzetas direitas, tubo oval inteiro com calha embutida, 14,17 m.
+- **Por fazer no barco** (folha `docs/mastro/mastro-onde-procurar.jpg`): medir o tubo à altura do peito ou logo
+  acima do pé (frente–trás com a calha, lado a lado, e o perímetro), em milímetros: é o que falta para o número do
+  tubo; procurar o nome no mastro (do convés à retranca) e na retranca; foto da peça do pé e da peça da frente da
+  retranca (se traz os mordedores dos rizos, é sinal de retranca de origem); ver as pontas das cruzetas.
 - O arquivo da Jeanneau tem um PDF de inventário (`app.jeanneau.com/inventory/8053`) que **não foi lido**:
   descarregar ficheiros só com o OK do Ivo.
 
@@ -219,7 +239,10 @@ Fontes: [Boatshed Barcelona, Melody 1978](https://barcelona.boatshed.com/jeannea
 [Boatshed Scotland, Melody 1979](https://scotland.boatshed.com/jeanneau_melody-boat-335444.html) ·
 [Rig-Rite, FranceSpar](https://rigrite.com/Spars/Francespar/Francespar.php) ·
 [Rig-Rite, Sparcraft](https://rigrite.com/Spars/Sparcraft_Spars/Sparcraft_Main.php) ·
-[Hisse-et-Oh, "melody caracteristiques?"](https://www.hisse-et-oh.com/sailing/melody-caracteristiques)
+[Rig-Rite, tubos Sparcraft FM](https://rigrite.com/Spars/Sparcraft_Spars/FM_Masts.php) ·
+[Hisse-et-Oh, "melody caracteristiques?"](https://www.hisse-et-oh.com/sailing/melody-caracteristiques) ·
+[Hisse-et-Oh, "Embout de bome et vit de mulet Melody"](https://www.hisse-et-oh.com/sailing/embout-de-bome-et-vit-de-mulet-melody) ·
+[Hisse-et-Oh, "Emplanture Francespar"](https://www.hisse-et-oh.com/sailing/emplanture-francespar-a-quoi-ressemble-t-elle)
 
 ## Estai interior em Dyneema (decisão do Ivo, 22/10/2026)
 
