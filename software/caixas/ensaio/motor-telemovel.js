@@ -54,11 +54,13 @@ async function motor () {
     const numero = (o) => (o && typeof o.value === 'number' ? o.value : null)
     const agua = numero(j.temperature)
     const tensao = numero(j.alternatorVoltage)
+    const segundos = numero(j.runTime)
     return {
       fresco: idade > -2000 && idade < FRESCO_MS,
       rpm: Math.round(rot.value * 60),
       agua: agua === null ? null : Math.round(agua - 273.15),
-      tensao: tensao === null ? null : Math.round(tensao * 10) / 10
+      tensao: tensao === null ? null : Math.round(tensao * 10) / 10,
+      horas: segundos === null ? null : Math.round(segundos / 360) / 10
     }
   } catch {
     return { fresco: false }
@@ -212,8 +214,8 @@ h1{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#8fa3b8;ma
 .rpm{font-size:96px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .rpm small{font-size:18px;color:#8fa3b8;font-weight:500;margin-left:10px}
 .linha{display:flex;gap:12px}
-.cx{flex:1;background:#13233a;border-radius:14px;padding:12px 14px}
-.cx b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.cx{flex:1;min-width:0;background:#13233a;border-radius:14px;padding:12px 10px}
+.cx b{display:block;font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cx span{color:#8fa3b8;font-size:13px}
 #estado{font-size:22px;font-weight:600;min-height:30px}
 #ultima{color:#8fa3b8;font-size:15px;min-height:20px;margin-top:-8px}
@@ -224,19 +226,22 @@ button:disabled{background:#223247;color:#62768b}
 button i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.3)}
 button span{position:relative}
 .nota{color:#8fa3b8;font-size:13px;text-align:center}
+a.nota{color:#9cc4ff;font-size:15px;padding:6px}
 #seco{background:#7a5b00;padding:6px 10px;border-radius:8px;font-size:13px;text-align:center}
 </style></head><body>
 <h1>Arlequin · Motor</h1>
 <div id="seco" hidden>ENSAIO A SECO: os relés não levam corrente</div>
 <div class="rpm"><span id="rpm">–</span><small>rpm</small></div>
-<div class="linha"><div class="cx"><b id="agua">–</b><span>água</span></div><div class="cx"><b id="tensao">–</b><span>bateria</span></div></div>
+<div class="linha"><div class="cx"><b id="agua">–</b><span>líquido de refrigeração</span></div><div class="cx"><b id="tensao">–</b><span>bateria</span></div><div class="cx"><b id="horas">–</b><span>horas</span></div></div>
 <div id="estado">a ligar…</div>
 <div id="ultima"></div>
 <button id="ligar" disabled><i></i><span>LIGAR</span></button>
 <button id="parar" disabled><i></i><span>PARAR</span></button>
 <div class="nota">Carregar e segurar</div>
+<a id="ecra" class="nota" href="#">Abrir o ecrã completo do barco</a>
 <script>
 const $ = (id) => document.getElementById(id)
+$('ecra').href = location.protocol + '//' + location.hostname + ':3000/arlequin-ecra/'
 const SEGURA = 1200
 let est = {}
 async function estado () {
@@ -253,6 +258,7 @@ function pinta () {
   $('rpm').textContent = est.fresco ? est.rpm : '–'
   $('agua').textContent = est.fresco && est.agua != null ? est.agua + ' °C' : '–'
   $('tensao').textContent = est.fresco && est.tensao != null ? String(est.tensao.toFixed(1)).replace('.', ',') + ' V' : '–'
+  $('horas').textContent = est.horas != null ? String(est.horas.toFixed(1)).replace('.', ',') : '–'
   let t
   if (est.falha) t = 'Sem ligação ao portátil'
   else if (!est.caixa) t = 'Caixa do motor por ligar ao portátil'

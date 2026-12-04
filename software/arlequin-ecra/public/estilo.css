@@ -48,7 +48,9 @@ html { font-size: max(14px, 2vh); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto);
   font-family: Arial, Helvetica, sans-serif; -webkit-user-select: none; user-select: none; overflow: hidden; }
-#app { display: flex; flex-direction: column; height: 100vh; }
+/* 100dvh: no telemóvel, a barra do navegador tapa o fundo dos 100vh e os botões das páginas ficavam fora do ecrã
+   (visto no barco a 04/12). Onde o navegador não conhece o dvh, vale a linha de cima. */
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
 /* Barra de cima */
 /* sempre com a altura do chip de 44 px: o desenho não salta quando chega um alarme.

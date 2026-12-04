@@ -603,7 +603,8 @@ test('revisão F3, Important 3: no Motor os alarmes vêm por gravidade (emergên
   assert.deepEqual(linhas.map(l => l[0]), ['alarme-linha perigo', 'alarme-linha perigo', 'alarme-linha perigo', 'alarme-linha atencao', 'alarme-linha atencao', 'alarme-linha atencao', 'alarme-linha'], 'a cor de cada gravidade (o alerta já não sai a vermelho)')
   assert.match(bloco, /Alarmes do motor, da energia e dos depósitos \(7\)/, 'o número no título')
   // no cimo da coluna (logo a seguir às rotações), que rola: nunca por baixo dos botões de baixo
-  assert.ok(inicio < html.indexOf('Temperatura') && inicio < html.indexOf('Gasóleo'), 'antes da temperatura e do gasóleo')
+  assert.ok(html.includes('Líquido de refrigeração'), 'a temperatura do motor chama-se "líquido de refrigeração" (pedido do Ivo, 04/12)')
+  assert.ok(inicio < html.indexOf('Líquido de refrigeração') && inicio < html.indexOf('Gasóleo'), 'antes da temperatura e do gasóleo')
   const coluna = ancestrais(html, 'Alarmes do motor, da energia e dos depósitos')
   assert.ok(coluna.some(a => a.rolar === 'motor-esq'), 'a coluna da esquerda rola (data-rolar)')
   assert.ok(dentroDeRolar(ancestrais(html, 'data-acao="calib-abrir"')), 'os botões do gasóleo chegam-se a rolar')
