@@ -487,6 +487,14 @@ async function calcularSemRede (entrada = {}, deps = {}) {
     correnteExtra = () => ({ v: 0, dir: 0 })
     avisosGerais.push('Sem dados do mar: a corrente de maré na barra do Tejo fica a 0')
   }
+  // a maré para mostrar (05/12/2026: o Ivo decide "rio ou mar" por ela): a que está a decorrer e as do dia seguinte
+  const resumoMare = nivel ? mare.resumoMare(nivel.t, nivel.nivel, { desde: agora - 13 * H, ate: agora + 36 * H }) : null
+  const mareResultado = resumoMare && {
+    local: resumoMare.local,
+    aproximada: resumoMare.aproximada,
+    eventos: resumoMare.eventos.map(e => ({ t: iso(e.t), tipo: e.tipo, altura: e.altura })),
+    viragens: resumoMare.viragens.map(v => ({ t: iso(v.t), para: v.para }))
+  }
 
   // noite pelo nascer e pôr do sol calculados (a meio caminho)
   const meio = { lat: (pos.lat + destino.largo[0]) / 2, lon: (pos.lon + destino.largo[1]) / 2 }
@@ -645,7 +653,9 @@ async function calcularSemRede (entrada = {}, deps = {}) {
     ia: { versoes, nota: notaIa(modelos, { previsaoAlemDoTreino: cenarios.previsaoAlemDoTreino }) },
     avisos: avisosGerais,
     estatisticas: { ...estat, candidatos: candidatos.length, recomendadas: candidatos.filter(x => decisao.recomendada(x, tripulacao)).length },
-    mapa: mapaResultado
+    mapa: mapaResultado,
+    // a maré da barra para mostrar (lib/mare.js resumoMare); null sem dados do mar
+    mare: mareResultado || null
   }
   await progresso(1, 'pronto')
   return resultado

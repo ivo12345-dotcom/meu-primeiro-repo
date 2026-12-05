@@ -225,6 +225,19 @@ export function estados () {
     junta(`mapa-${f}`, barra(), melhor.render(comPlano({ vista: 'mapa', resultado, idCalculo: 'calc-1', selecionada: 0, novo: true, msg: 'o plugin da rota recusou: este cálculo é antigo (mais de 30 min), calcula outra vez', msgErro: true })))
   }
   junta('resultado-fuga-noite', barra(), melhor.render(comPlano({ vista: 'resultado', resultado: fixture('fuga'), idCalculo: 'calc-1', selecionada: 0, novo: true }, true)), { noite: true })
+  // a maré no resultado (05/12/2026): as horas contam-se de agora, para a linha trazer as 3 marés e a viragem da corrente
+  const daquiA = (h) => new Date(Date.now() + h * 3600e3).toISOString()
+  const comMare = {
+    ...fixture('direta'),
+    mare: {
+      local: 'Cascais',
+      aproximada: true,
+      eventos: [{ t: daquiA(-2), tipo: 'preia-mar', altura: 1.3 }, { t: daquiA(4.2), tipo: 'baixa-mar', altura: -1.3 }, { t: daquiA(10.4), tipo: 'preia-mar', altura: 1.2 }, { t: daquiA(16.6), tipo: 'baixa-mar', altura: -1.1 }],
+      viragens: [{ t: daquiA(-1.25), para: 'vazante' }, { t: daquiA(4.96), para: 'enchente' }]
+    }
+  }
+  junta('resultado-direta-mare', barra(), melhor.render(comPlano({ vista: 'resultado', resultado: comMare, idCalculo: 'calc-1', selecionada: 0, novo: true })))
+  junta('resultado-direta-mare-noite', barra(), melhor.render(comPlano({ vista: 'resultado', resultado: comMare, idCalculo: 'calc-1', selecionada: 0, novo: true }, true)), { noite: true })
   junta('a-calcular', barra(), melhor.render(comPlano({ vista: 'a-calcular', calculo: { id: 'calc-9', progresso: 0.42, texto: 'a simular as partidas de amanhã' }, novo: true })))
   junta('erro', barra(), melhor.render(contexto(st, { vista: 'erro', erro: 'o plugin da rota não responde', ultimoPedido: { destino: 'peniche' }, novo: true })))
   junta('pedir', barra(), melhor.render(contexto(st, { destinos: DESTINOS, destinosEm: Date.now(), novo: true, escolhido: 'nazare' })))

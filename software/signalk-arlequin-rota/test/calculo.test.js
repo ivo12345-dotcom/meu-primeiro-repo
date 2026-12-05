@@ -129,6 +129,28 @@ test('sem dados do mar: calcula com a corrente da barra do Tejo a 0 e avisa', as
   assert.equal(r.previsao.aviso, 'aviso')
   assert.equal(r.previsao.idadeH, 7)
   assert.equal(r.alternativas[0].maximos.ondas, null)
+  // sem dados do mar não há maré para mostrar (05/12/2026)
+  assert.equal(r.mare, null)
+})
+
+test('a maré para mostrar vai no resultado (05/12/2026): preia-mares e baixa-mares de Cascais e as viragens da corrente na barra', async () => {
+  const r = await correr('agora', entrada({ sairAgora: true }), deps())
+  assert.equal(r.erro, undefined, r.erro)
+  assert.equal(r.mare.local, 'Cascais')
+  assert.equal(r.mare.aproximada, true)
+  // horas em ISO, por ordem, de 13 h antes de agora a 36 h depois
+  const ts = r.mare.eventos.map(e => Date.parse(e.t))
+  assert.ok(ts.length >= 5, `${ts.length} marés`)
+  assert.deepEqual([...ts].sort((a, b) => a - b), ts)
+  for (const e of r.mare.eventos) assert.match(e.t, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
+  assert.ok(ts[0] >= AGORA - 13 * H && ts.at(-1) <= AGORA + 36 * H)
+  // preia-mar e baixa-mar alternam; a preia-mar da tarde de 29/09 é a das contas (15:23 UTC)
+  r.mare.eventos.forEach((e, k) => { if (k) assert.notEqual(e.tipo, r.mare.eventos[k - 1].tipo) })
+  assert.ok(r.mare.eventos.some(e => e.tipo === 'preia-mar' && e.t.startsWith('2026-09-29T15:23')), JSON.stringify(r.mare.eventos))
+  for (const e of r.mare.eventos) assert.ok(Number.isFinite(e.altura))
+  // a corrente vira para a vazante 45 min depois dessa preia-mar
+  assert.ok(r.mare.viragens.some(v => v.para === 'vazante' && v.t.startsWith('2026-09-29T16:0')), JSON.stringify(r.mare.viragens))
+  for (const v of r.mare.viragens) assert.ok(['vazante', 'enchente'].includes(v.para))
 })
 
 test('M-11: as ondas vindas da previsão guardada (o pedido do mar falhou) dão o aviso com a idade dela', async () => {

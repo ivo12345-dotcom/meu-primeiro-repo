@@ -214,6 +214,31 @@ export function avisosVermelhos (resultado = {}, i = 0, agora = Date.now()) {
 export const avisosGerais = (resultado = {}) => (resultado.avisos || []).filter(a => typeof a === 'string' && a && !VERMELHO_GERAL.test(a))
 
 // "previsão das 15:00 (há 32 min), AI v0003 · 114 alternativas avaliadas"
+// A maré para a página (05/12/2026: o Ivo decide "para dentro do rio ou para o mar" por ela):
+// "Maré em Cascais: baixa-mar 18:24 · preia-mar amanhã 00:34 · baixa-mar amanhã 06:50. Na barra: a vazar até
+// às 19:10 (aproximado)." — as 3 marés que vêm a seguir e o que a corrente faz na barra agora (as viragens
+// do modelo do plugin da rota, resultado.mare). '' sem maré no resultado (versão antiga, sem dados do mar)
+// ou sem nada para dizer; o que vier estragado fica de fora.
+const TIPOS_MARE = ['preia-mar', 'baixa-mar']
+const ESTADO_MARE = { vazante: 'a vazar', enchente: 'a encher' }
+export function linhaMare (resultado = {}, agora = Date.now()) {
+  const m = resultado?.mare
+  if (!m || typeof m !== 'object') return ''
+  const lista = (x) => (Array.isArray(x) ? x : []).filter(e => e && typeof e === 'object').map(e => ({ ...e, t: ms(e.t) })).filter(e => ok(e.t)).sort((a, b) => a.t - b.t)
+  const eventos = lista(m.eventos).filter(e => TIPOS_MARE.includes(e.tipo) && e.t > agora).slice(0, 3)
+  const viragens = lista(m.viragens).filter(v => typeof v.para === 'string' && Object.hasOwn(ESTADO_MARE, v.para))
+  const antes = viragens.filter(v => v.t <= agora).at(-1)
+  const depois = viragens.find(v => v.t > agora)
+  // sem viragem para trás, agora faz o contrário da que vem
+  const estado = antes ? ESTADO_MARE[antes.para] : depois ? ESTADO_MARE[depois.para === 'vazante' ? 'enchente' : 'vazante'] : null
+  if (!eventos.length && !estado) return ''
+  const onde = typeof m.local === 'string' && m.local ? `Maré em ${m.local}` : 'Maré'
+  const d = depois ? dia(depois.t, agora) : ''
+  const barra = estado ? `${estado}${depois ? ` até ${d ? `${d} ` : ''}às ${partes(depois.t).hm}` : ''} (aproximado)` : ''
+  if (!eventos.length) return `${onde}: na barra, ${barra}.`
+  return `${onde}: ${eventos.map(e => `${e.tipo} ${horaLisboa(e.t, agora)}`).join(' · ')}.${barra ? ` Na barra: ${barra}.` : ''}`
+}
+
 export function linhaPrevisao (resultado = {}, agora = Date.now()) {
   const obtida = ms(resultado.previsao?.obtida)
   if (!ok(obtida)) return ''

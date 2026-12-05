@@ -99,6 +99,8 @@ body.noite .largar { color: var(--texto); outline: 2px solid var(--azul); outlin
 .col { flex: 1; display: flex; flex-direction: column; gap: .3rem; min-width: 0; min-height: 0; }
 .tile { background: var(--tile); border-radius: .4rem; padding: .35rem .55rem; min-width: 0; }
 .lab { color: var(--texto-2); font-size: .85rem; }
+/* a maré da barra no resultado da Melhor rota: lê-se como o texto, não como uma nota */
+.lab.mare { color: var(--texto); }
 .v { font-weight: bold; font-size: 1.25rem; }
 .vv { font-weight: bold; font-size: 2.2rem; }
 .vvv { font-weight: bold; font-size: 4.2rem; line-height: 1; }

@@ -144,3 +144,60 @@ test('"amanhã" nos dias da mudança de hora (dias de 23 h e de 25 h): o dia seg
   assert.equal(t.horaLisboa('2026-11-01T09:00:00Z', Date.parse('2026-10-31T12:00:00Z')), 'amanhã 09:00')
   assert.equal(t.horaLisboa('2027-01-01T09:00:00Z', Date.parse('2026-12-31T12:00:00Z')), 'amanhã 09:00')
 })
+
+// ---------- a maré (05/12/2026: o Ivo decide "rio ou mar" pelo estado da maré) ----------
+// domingo 06/12/2026: preia-mar 12:15, baixa-mar 18:24; a corrente na barra vira para a vazante às 13:00
+const MARE = {
+  local: 'Cascais',
+  aproximada: true,
+  eventos: [
+    { t: '2026-12-06T06:08:00.000Z', tipo: 'baixa-mar', altura: -1.2 },
+    { t: '2026-12-06T12:15:00.000Z', tipo: 'preia-mar', altura: 1.3 },
+    { t: '2026-12-06T18:24:00.000Z', tipo: 'baixa-mar', altura: -1.3 },
+    { t: '2026-12-07T00:34:00.000Z', tipo: 'preia-mar', altura: 1.2 },
+    { t: '2026-12-07T06:50:00.000Z', tipo: 'baixa-mar', altura: -1.1 }
+  ],
+  viragens: [
+    { t: '2026-12-06T06:50:00.000Z', para: 'enchente' },
+    { t: '2026-12-06T13:00:00.000Z', para: 'vazante' },
+    { t: '2026-12-06T19:10:00.000Z', para: 'enchente' },
+    { t: '2026-12-07T01:19:00.000Z', para: 'vazante' }
+  ]
+}
+const DOMINGO_14H = Date.parse('2026-12-06T14:00:00Z')
+
+test('linha da maré: as 3 marés que vêm a seguir e, na barra, se vaza ou enche e até que horas', () => {
+  assert.equal(t.linhaMare({ mare: MARE }, DOMINGO_14H),
+    'Maré em Cascais: baixa-mar 18:24 · preia-mar amanhã 00:34 · baixa-mar amanhã 06:50. Na barra: a vazar até às 19:10 (aproximado).')
+  // de manhã enche; a viragem seguinte é a das 13:00
+  assert.equal(t.linhaMare({ mare: MARE }, Date.parse('2026-12-06T09:00:00Z')),
+    'Maré em Cascais: preia-mar 12:15 · baixa-mar 18:24 · preia-mar amanhã 00:34. Na barra: a encher até às 13:00 (aproximado).')
+  // à noite, a viragem seguinte já é de amanhã
+  assert.match(t.linhaMare({ mare: MARE }, Date.parse('2026-12-06T22:00:00Z')), /Na barra: a encher até amanhã às 01:19 \(aproximado\)\.$/)
+})
+
+test('linha da maré: antes da primeira viragem conhecida diz o contrário da que vem; sem viragem seguinte não inventa a hora', () => {
+  // 05:00: ainda não há viragem para trás; a seguinte é para a enchente, logo agora vaza
+  assert.match(t.linhaMare({ mare: MARE }, Date.parse('2026-12-06T05:00:00Z')), /Na barra: a vazar até às 06:50 \(aproximado\)\.$/)
+  // depois da última viragem conhecida: diz o que faz, sem hora
+  assert.match(t.linhaMare({ mare: { ...MARE, eventos: MARE.eventos.slice(0, 4) } }, Date.parse('2026-12-07T02:00:00Z')), /^Maré em Cascais: na barra, a vazar \(aproximado\)\.$/)
+  // sem viragens: só as marés
+  assert.equal(t.linhaMare({ mare: { ...MARE, viragens: [] } }, DOMINGO_14H), 'Maré em Cascais: baixa-mar 18:24 · preia-mar amanhã 00:34 · baixa-mar amanhã 06:50.')
+})
+
+test('linha da maré: sem maré no resultado (versão antiga, sem dados do mar) ou com lixo não mostra nada, e nunca null nem NaN', () => {
+  assert.equal(t.linhaMare({}, DOMINGO_14H), '')
+  assert.equal(t.linhaMare({ mare: null }, DOMINGO_14H), '')
+  assert.equal(t.linhaMare(undefined, DOMINGO_14H), '')
+  assert.equal(t.linhaMare({ mare: { eventos: 'x', viragens: 7 } }, DOMINGO_14H), '')
+  assert.equal(t.linhaMare({ mare: { local: 'Cascais', eventos: [], viragens: [] } }, DOMINGO_14H), '')
+  // marés já passadas e nenhuma viragem: nada
+  assert.equal(t.linhaMare({ mare: { ...MARE, viragens: [] } }, Date.parse('2026-12-08T00:00:00Z')), '')
+  // entradas estragadas ficam de fora, as boas ficam
+  const sujo = { ...MARE, eventos: [{ t: 'ontem', tipo: 'preia-mar' }, null, { t: '2026-12-06T18:24:00.000Z', tipo: 'outra' }, ...MARE.eventos], viragens: [{ t: null, para: 'vazante' }, { t: '2026-12-06T15:00:00.000Z', para: 'de lado' }, ...MARE.viragens] }
+  const linha = t.linhaMare({ mare: sujo }, DOMINGO_14H)
+  assert.equal(linha, 'Maré em Cascais: baixa-mar 18:24 · preia-mar amanhã 00:34 · baixa-mar amanhã 06:50. Na barra: a vazar até às 19:10 (aproximado).')
+  assert.doesNotMatch(linha, /null|NaN|undefined/)
+  // o nome do sítio vem do plugin; sem ele, "na barra"
+  assert.match(t.linhaMare({ mare: { ...MARE, local: undefined } }, DOMINGO_14H), /^Maré: baixa-mar 18:24/)
+})

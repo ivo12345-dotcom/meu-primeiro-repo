@@ -59,4 +59,44 @@ function criarMareTejo (preias, opcoes = {}) {
   }
 }
 
-module.exports = { PADRAO, preiaMares, criarMareTejo }
+// ---------- a maré que se mostra (não entra nas contas) ----------
+// O Ivo decide "para dentro do rio ou para o mar" pelo estado da maré (05/12/2026): a Melhor rota
+// mostra-lha, com os mesmos dados e o mesmo modelo das contas.
+
+// As viragens da corrente na barra entre `desde` e `ate`, pelo modelo de criarMareTejo:
+// [{ t (ms), para: 'vazante' | 'enchente' }], por ordem. A vazante começa em cada estofo (45 min
+// depois da preia-mar) e a enchente a meio de dois estofos seguidos; antes do primeiro e depois
+// do último, o ciclo de periodoH (como a corrente das contas).
+function viragensCorrente (preias, desde, ate, opcoes = {}) {
+  const o = { ...PADRAO, ...opcoes }
+  const estofos = (preias || []).map(p => p.t + o.estofoMin * MIN).sort((a, b) => a - b)
+  if (!estofos.length || !(ate >= desde)) return []
+  const meio = o.periodoH * H / 2
+  const out = []
+  for (let t = estofos[0] - meio, k = 1; t >= desde; t -= meio, k++) out.push({ t, para: k % 2 ? 'enchente' : 'vazante' })
+  estofos.forEach((e, i) => {
+    out.push({ t: e, para: 'vazante' })
+    if (i < estofos.length - 1) out.push({ t: (e + estofos[i + 1]) / 2, para: 'enchente' })
+  })
+  for (let t = estofos.at(-1) + meio, k = 1; t <= ate; t += meio, k++) out.push({ t, para: k % 2 ? 'enchente' : 'vazante' })
+  return out.filter(v => v.t >= desde && v.t <= ate).sort((a, b) => a.t - b.t).map(v => ({ t: Math.round(v.t), para: v.para }))
+}
+
+// O resumo para mostrar: { local, aproximada, eventos: [{ t (ms), tipo: 'preia-mar' | 'baixa-mar',
+// altura (m, em relação ao nível médio) }], viragens } entre `desde` e `ate`; null sem série, sem
+// janela ou sem nenhuma preia-mar conhecida. As baixa-mares são as preia-mares da série ao contrário.
+// APROXIMADA: a série é a da Open-Meteo (a preia-mar de 29/09 ficou a 14 min da tabela) e a
+// corrente é o modelo de cima.
+function resumoMare (t, nivel, { desde, ate, opcoes } = {}) {
+  if (!Array.isArray(t) || !Array.isArray(nivel) || !Number.isFinite(desde) || !Number.isFinite(ate) || !(ate > desde)) return null
+  const preias = preiaMares(t, nivel)
+  if (!preias.length) return null
+  const baixas = preiaMares(t, nivel.map(x => (x == null ? null : -x))).map(p => ({ t: p.t, altura: -p.altura }))
+  const eventos = [...preias.map(p => ({ t: p.t, tipo: 'preia-mar', altura: p.altura })), ...baixas.map(p => ({ t: p.t, tipo: 'baixa-mar', altura: p.altura }))]
+    .filter(e => e.t >= desde && e.t <= ate)
+    .sort((a, b) => a.t - b.t)
+    .map(e => ({ t: e.t, tipo: e.tipo, altura: Math.round(e.altura * 100) / 100 }))
+  return { local: 'Cascais', aproximada: true, eventos, viragens: viragensCorrente(preias, desde, ate, opcoes) }
+}
+
+module.exports = { PADRAO, preiaMares, criarMareTejo, viragensCorrente, resumoMare }

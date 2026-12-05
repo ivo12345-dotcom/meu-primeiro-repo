@@ -705,3 +705,28 @@ test('revisão final M2: depois de um "Sair agora mesmo assim" (ou do Recalcular
   ctx = contexto({ estado: comResultado(FUGA) })
   assert.match(melhor.render(ctx), /data-acao="rota-sair-agora"/)
 })
+
+// ---------- a maré no resultado (05/12/2026: o Ivo decide "rio ou mar" pelo estado da maré) ----------
+test('Resultado: com a maré no resultado, a linha da maré aparece por baixo da previsão; sem ela (resultado antigo) não aparece nada', () => {
+  const mare = {
+    local: 'Cascais',
+    aproximada: true,
+    eventos: [
+      { t: '2026-09-29T15:23:00.000Z', tipo: 'preia-mar', altura: 1.4 },
+      { t: '2026-09-29T21:40:00.000Z', tipo: 'baixa-mar', altura: -1.3 },
+      { t: '2026-09-30T03:45:00.000Z', tipo: 'preia-mar', altura: 1.2 }
+    ],
+    viragens: [{ t: '2026-09-29T09:55:00.000Z', para: 'enchente' }, { t: '2026-09-29T16:08:00.000Z', para: 'vazante' }]
+  }
+  const com = melhor.render(contexto({ estado: comResultado({ ...DIRETA, mare }) }))
+  limpo(com, 'resultado com maré')
+  assert.ok(com.includes('<div class="lab mare">Maré em Cascais: preia-mar 16:23 · baixa-mar 22:40 · preia-mar amanhã 04:45. Na barra: a encher até às 17:08 (aproximado).</div>'), com.match(/<div class="lab mare">[^<]*/)?.[0])
+  // fica logo depois da linha da previsão
+  assert.ok(com.indexOf('class="lab mare"') > com.indexOf('previsão das'))
+  assert.ok(com.indexOf('class="lab mare"') < com.indexOf('class="g3"'))
+  const sem = melhor.render(contexto({ estado: comResultado(DIRETA) }))
+  assert.doesNotMatch(sem, /class="lab mare"|Maré/)
+  // lixo no lugar da maré não rebenta nem aparece
+  const lixo = melhor.render(contexto({ estado: comResultado({ ...DIRETA, mare: '<b>x</b>' }) }))
+  assert.doesNotMatch(lixo, /class="lab mare"|<b>x<\/b>/)
+})

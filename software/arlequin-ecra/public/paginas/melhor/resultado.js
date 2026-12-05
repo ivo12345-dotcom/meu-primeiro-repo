@@ -1,6 +1,6 @@
 // Melhor rota, estados A calcular, Resultado e Erro (desenho 3b-1).
 //   A calcular: o progresso, e "Cancelar" (deixa de seguir; o plugin continua a calcular).
-//   Resultado: a faixa do veredicto (cor do tipo) com as frases de porquê, a linha da previsão,
+//   Resultado: a faixa do veredicto (cor do tipo) com as frases de porquê, a linha da previsão, a da maré (05/12/2026),
 //   os 3 cartões (a recomendada destacada), os avisos vermelhos (sempre visíveis: no cimo da coluna da
 //   direita), a linha do tempo, as precauções com caixas (guardadas por cálculo), os pontos de desistência,
 //   e os botões Mapa / Enviar plano / Ativar esta rota / Sair agora mesmo assim / Novo cálculo, fixos por
@@ -11,7 +11,7 @@
 //   Ativar, segue o novo".
 //   Nunca mostra null, NaN nem undefined: o que falta é "—".
 
-import { esc, num, horaLisboa, margem, nomeAlternativa, corVeredicto, avisosVermelhos, avisosGerais, linhaPrevisao } from '../../lib/rota-texto.js'
+import { esc, num, horaLisboa, margem, nomeAlternativa, corVeredicto, avisosVermelhos, avisosGerais, linhaPrevisao, linhaMare } from '../../lib/rota-texto.js'
 import { barra } from '../../lib/desenho.js'
 import { URL_ROTA, calcular, motivoAcao, CANCELADO, botaoVoltarLeme } from './pedir.js'
 
@@ -204,6 +204,8 @@ export function render (ctx) {
   const vermelhos = avisosVermelhos(r, i, ag)
   const gerais = avisosGerais(r)
   const prev = linhaPrevisao(r, ag)
+  // a maré da barra (05/12/2026: o Ivo decide "rio ou mar" por ela); '' num resultado sem ela
+  const mare = linhaMare(r, ag)
   // A coluna da esquerda: em cima a parte que rola (faixa, cartões); em baixo, fixos, o estado do plano, a
   // resposta da última ação e os botões (revisão F3, Important 2: a 1024×600 o "Ativar esta rota" e o "Voltar ao
   // leme" ficavam por baixo da dobra, e voltar ao rumo tem de ser um toque). Os avisos vermelhos passaram para o
@@ -212,6 +214,7 @@ export function render (ctx) {
 <div class="col rolar" data-rolar="resultado-esq">
 <div class="faixa ${corVeredicto(v.tipo)}"><div class="vv">${esc(v.texto || '—')}</div>${(v.porque || []).map(p => `<div>${esc(p)}</div>`).join('')}</div>
 ${prev || gerais.length ? `<div class="lab">${esc(prev)}${gerais.map(g => ` · <span class="atencao">${esc(g)}</span>`).join('')}</div>` : ''}
+${mare ? `<div class="lab mare">${esc(mare)}</div>` : ''}
 ${alts.length ? `<div class="g3">${alts.map((a, k) => cartao(ctx, a, k, k === i)).join('')}</div>` : '<div class="tile caixa-erro">Nenhuma alternativa passa: ver o porquê acima.</div>'}
 ${terraTemOutro(ctx, i)}
 </div>

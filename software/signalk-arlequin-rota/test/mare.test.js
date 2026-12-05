@@ -106,3 +106,70 @@ test('a corrente da barra só vale na barra e no estuário do Tejo (C1): no rest
   const larga = m.criarMareTejo([{ t: pm }], { latMax: 40 })
   assert.ok(Math.abs(larga(39.35, -9.38, forte).v - 1.8) < 1e-9)
 })
+
+// ---------- a maré que se mostra (05/12/2026: o Ivo decide "rio ou mar" pelo estado da maré) ----------
+// uma maré a fingir: preia-mar no domingo 06/12 às 12:15, série horária de 3 dias
+const HW0 = Date.UTC(2026, 11, 6, 12, 15)
+const serie = () => {
+  const t = []; const y = []
+  for (let i = 0; i < 72; i++) { t.push(Date.UTC(2026, 11, 5) + i * H); y.push(0.1 + 1.5 * Math.cos(2 * Math.PI * (t[i] - HW0) / T)) }
+  return { t, y }
+}
+const JANELA = { desde: Date.UTC(2026, 11, 6, 0), ate: Date.UTC(2026, 11, 7, 6) }
+
+test('resumo da maré: as preia-mares e as baixa-mares de Cascais por ordem, só as da janela pedida', () => {
+  const { t, y } = serie()
+  const r = m.resumoMare(t, y, JANELA)
+  assert.equal(r.local, 'Cascais')
+  assert.equal(r.aproximada, true)
+  assert.deepEqual(r.eventos.map(e => e.tipo), ['baixa-mar', 'preia-mar', 'baixa-mar', 'preia-mar'])
+  const horas = [HW0 - T / 2, HW0, HW0 + T / 2, HW0 + T]
+  r.eventos.forEach((e, k) => assert.ok(Math.abs(e.t - horas[k]) < MIN, `${e.tipo} ${k}: ${(e.t - horas[k]) / MIN} min`))
+  assert.ok(Math.abs(r.eventos[1].altura - 1.6) < 0.01, `preia-mar ${r.eventos[1].altura}`)
+  assert.ok(Math.abs(r.eventos[0].altura + 1.4) < 0.01, `baixa-mar ${r.eventos[0].altura}`)
+  for (const e of r.eventos) assert.ok(Number.isInteger(e.t) && e.t >= JANELA.desde && e.t <= JANELA.ate)
+})
+
+test('resumo da maré: as viragens da corrente na barra são as do modelo das contas (estofo 45 min depois da preia-mar)', () => {
+  const { t, y } = serie()
+  const r = m.resumoMare(t, y, JANELA)
+  const estofo = HW0 + 45 * MIN
+  assert.deepEqual(r.viragens.map(v => v.para), ['vazante', 'enchente', 'vazante', 'enchente', 'vazante'])
+  const horas = [estofo - T, estofo - T / 2, estofo, estofo + T / 2, estofo + T]
+  r.viragens.forEach((v, k) => assert.ok(Math.abs(v.t - horas[k]) < 2 * MIN, `viragem ${k}: ${(v.t - horas[k]) / MIN} min`))
+  // a prova: a corrente das contas, num ponto da barra, é ~0 na viragem e vai para o lado dito logo a seguir
+  const corrente = m.criarMareTejo(m.preiaMares(t, y))
+  for (const v of r.viragens) {
+    assert.ok(corrente(38.68, -9.30, v.t).v < 0.05, `na viragem: ${corrente(38.68, -9.30, v.t).v} nó`)
+    assert.equal(corrente(38.68, -9.30, v.t + 20 * MIN).dir, v.para === 'vazante' ? 250 : 70)
+    assert.equal(corrente(38.68, -9.30, v.t - 20 * MIN).dir, v.para === 'vazante' ? 70 : 250)
+  }
+})
+
+test('resumo da maré: antes da primeira preia-mar e depois da última as viragens seguem o ciclo de 12,42 h, como a corrente das contas', () => {
+  // uma só preia-mar conhecida
+  const pm = [{ t: HW0, altura: 1.6 }]
+  const v = m.viragensCorrente(pm, HW0 - 14 * H, HW0 + 14 * H)
+  const estofo = HW0 + 45 * MIN
+  assert.deepEqual(v.map(x => [Math.round((x.t - estofo) / MIN), x.para]), [
+    [-Math.round(T / MIN), 'vazante'], [-Math.round(T / 2 / MIN), 'enchente'], [0, 'vazante'], [Math.round(T / 2 / MIN), 'enchente'], [Math.round(T / MIN), 'vazante']
+  ])
+  const corrente = m.criarMareTejo(pm)
+  for (const x of v) assert.equal(corrente(38.68, -9.30, x.t + 20 * MIN).dir, x.para === 'vazante' ? 250 : 70)
+  assert.deepEqual(m.viragensCorrente([], HW0 - 14 * H, HW0 + 14 * H), [])
+})
+
+test('resumo da maré: sem série do nível do mar (ou só com buracos) não há resumo; buracos a meio não rebentam', () => {
+  assert.equal(m.resumoMare(null, null, JANELA), null)
+  assert.equal(m.resumoMare([], [], JANELA), null)
+  const { t, y } = serie()
+  assert.equal(m.resumoMare(t, y.map(() => null), JANELA), null)
+  const furada = y.slice(); furada[33] = null; furada[34] = null // domingo às 09:00 e 10:00: a meio da enchente
+  assert.equal(m.resumoMare(t, furada, JANELA).eventos.length, 4)
+  // um buraco em cima de uma maré esconde essa maré (não se inventa): a baixa-mar das 06:02 deixa de vir
+  const semBaixa = y.slice(); semBaixa[30] = null
+  assert.deepEqual(m.resumoMare(t, semBaixa, JANELA).eventos.map(e => e.tipo), ['preia-mar', 'baixa-mar', 'preia-mar'])
+  // sem janela válida: nada
+  assert.equal(m.resumoMare(t, y, {}), null)
+  assert.equal(m.resumoMare(t, y, { desde: JANELA.ate, ate: JANELA.desde }), null)
+})
