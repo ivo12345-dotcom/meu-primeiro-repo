@@ -56,6 +56,9 @@ const app = {
   rolarDesde: null,
   repostos: new WeakMap(), // lista → scrollTop que o render lhe repôs (esse scroll não é um dedo)
   falhaJanela: null, // a falha do último pedido das janelas/modo noite do OpenCPN (auditoria K-11), na barra
+  // o OpenCPN está ao lado do painel? true: o comando das janelas do Pi correu; false: não há comando (portátil,
+  // telemóvel) ou falhou; null: ainda não se sabe. Sem ele ao lado, a página Carta desenha a nossa carta.
+  opencpn: null,
   falhaCalar: null, // { texto, ate }: a falha do último silenciar/reconhecer (auditoria I-08) ou "Larguei", na barra uns segundos
   aLargar: false, // um "Larguei" a meio (contrato C10)
   erros: [] // registo dos últimos erros (diagnóstico: window.arlequin.app.erros); no ecrã só a frase em pt-PT
@@ -94,6 +97,9 @@ function contexto () {
     notificacoes: [...store.notificacoes.values()],
     estado: app.estados[app.pagina],
     demo: parametros.has('demo'),
+    opencpn: app.opencpn,
+    // o tamanho do ecrã (a carta pede ao plugin uma janela à medida dele)
+    ecra: { largura: window.innerWidth, altura: window.innerHeight },
     // o servidor está a falar agora (pela hora deste ecrã, não pela dele): um valor guardado de há minutos não
     // serve para carregar num botão que mexe no motor
     aoVivo: store.ligado && Date.now() - store.ultimaMensagem <= SEM_NOVAS_MS,
@@ -205,9 +211,17 @@ function registarErro (onde, err) {
 
 // As janelas e o modo noite do OpenCPN (plugin do ecrã): a falha fica na barra até um pedido correr bem.
 function janela (corpo) {
+  const dasJanelas = typeof corpo.layout === 'string'
+  if (dasJanelas) app.opencpn = null
   pedir('/plugins/arlequin-ecra/janela', { method: 'POST', body: corpo })
-    .then(() => { app.falhaJanela = null })
-    .catch((err) => { app.falhaJanela = falhaJanela(err, corpo); registarErro('janela', err) })
+    .then((r) => {
+      app.falhaJanela = null
+      if (dasJanelas) { app.opencpn = r?.corrido === true; render() }
+    })
+    .catch((err) => {
+      app.falhaJanela = falhaJanela(err, corpo); registarErro('janela', err)
+      if (dasJanelas) { app.opencpn = false; render() }
+    })
 }
 
 function irPara (pag) {

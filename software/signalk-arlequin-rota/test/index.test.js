@@ -111,7 +111,8 @@ test('com a segurança do SignalK (2.33: router.access), os GET registam-se "rea
     'POST /plano-ativo/continuar': 'readwrite',
     'POST /plano-ativo/estou-bem': 'readwrite',
     'POST /plano-ativo/chegada': 'readwrite',
-    'GET /plano-telegram/:pedido': 'readonly'
+    'GET /plano-telegram/:pedido': 'readonly',
+    'GET /carta': 'readonly'
   })
   assert.ok(registos.every(x => x.h === 'function'))
 })

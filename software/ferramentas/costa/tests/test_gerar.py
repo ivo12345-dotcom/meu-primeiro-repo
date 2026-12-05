@@ -157,3 +157,32 @@ def test_simplificada_sem_pontos_a_mais(resultado):
         seg = np.hypot(*np.diff(em_metros(r['linhas'][d]), axis=0).T) / MN
         assert np.median(seg) > 0.3, np.median(seg)  # nas retas, poucos pontos
         assert seg.min() > 0.001
+
+
+def test_a_terra_fina_da_carta_guarda_o_pormenor_que_a_das_rotas_deita_fora(shp, tmp_path):
+    """carta-terra.geojson.gz: a mesma terra, simplificada a poucos metros (a das rotas vai a 50 m). O cabo em L
+    da costa inventada tem 2,2 km de largura: aparece nas duas; um molhe de 30 m de espessura só fica na fina."""
+    molhe = Polygon([(-9.0, 38.30), (-9.02, 38.30), (-9.02, 38.3003), (-9.0, 38.3003)])  # 1,7 km × ~33 m
+    p = tmp_path / 'land_polygons'
+    with shapefile.Writer(str(p), shapeType=shapefile.POLYGON) as w:
+        w.field('FID', 'N')
+        for i, g in enumerate(terra_inventada() + [molhe]):
+            for pol in getattr(g, 'geoms', [g]):
+                w.shape(mapping(pol))
+                w.record(i)
+    saida = tmp_path / 'dados'
+    r = gerar.gerar_carta(p.with_suffix('.shp'), saida, bbox=BBOX)
+    assert sorted(f.name for f in saida.iterdir()) == ['carta-terra.geojson.gz']   # não toca nos ficheiros das rotas
+    gj = json.loads(gzip.decompress((saida / 'carta-terra.geojson.gz').read_bytes()))
+    assert gj['type'] == 'FeatureCollection' and gj['features']
+    fina = shapely.union_all([shape(f['geometry']) for f in gj['features']])
+    ponta_do_molhe = Point(-9.019, 38.30015)
+    assert fina.contains(ponta_do_molhe)
+    # a das rotas (50 m) perde o molhe; a fina não se afasta mais do que a tolerância dela da terra verdadeira
+    grossa = gerar.para_graus(gerar.terra_em_metros(gerar.ler_terra(p.with_suffix('.shp'), BBOX)))
+    assert not grossa.contains(ponta_do_molhe)
+    verdadeira = gerar.para_metros(gerar.ler_terra(p.with_suffix('.shp'), BBOX))
+    assert gerar.para_metros(fina).hausdorff_distance(verdadeira) <= gerar.SIMPLIFICAR_CARTA_M + 1.5
+    assert r['pontos'] == sum(len(a) for f in gj['features'] for a in f['geometry']['coordinates'])
+    # 5 casas decimais (≈ 1 m), como a terra das rotas
+    assert all(round(x, 5) == x for f in gj['features'] for a in f['geometry']['coordinates'] for xy in a for x in xy)

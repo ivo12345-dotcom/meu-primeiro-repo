@@ -288,3 +288,28 @@ test('revisão final M6: um <script> clássico logo a seguir ao <body> põe o mo
   assert.deepEqual(correr({ falha: true }), { noite: false, brilho: '2' })
   assert.deepEqual(correr({ guardado: { 'arlequin.noite': '{estragado', 'arlequin.brilho': '"x"' } }), { noite: false, brilho: '2' })
 })
+
+test('a nossa carta (05/12/2026): de dia as cores da carta de papel (mar claro, terra amarelada, letra escura); de noite nada claro e a letra lê-se', () => {
+  const chaves = ['carta-mar', 'carta-terra', 'carta-costa', 'carta-baixio', 'carta-texto', 'carta-halo', 'carta-magenta', 'carta-grelha', 'carta-rota', 'carta-barco', 'carta-ais', 'carta-perigo']
+  for (const k of chaves) assert.ok(dia[k] && noite[k], k)
+  // de dia: papel — o mar quase branco, azulado; a terra amarelada; o baixio mais azul do que o mar
+  assert.ok(luminancia(dia['carta-mar']) > 0.75 && luminancia(dia['carta-terra']) > 0.6, `${dia['carta-mar']} ${dia['carta-terra']}`)
+  assert.ok(hsl(dia['carta-mar']).h >= 190 && hsl(dia['carta-mar']).h <= 220, dia['carta-mar'])
+  assert.ok(hsl(dia['carta-terra']).h >= 35 && hsl(dia['carta-terra']).h <= 60, dia['carta-terra'])
+  assert.ok(luminancia(dia['carta-baixio']) < luminancia(dia['carta-mar']) && hsl(dia['carta-baixio']).s > 0.5, dia['carta-baixio'])
+  for (const fundo of ['carta-mar', 'carta-terra', 'carta-baixio']) assert.ok(contraste(dia['carta-texto'], dia[fundo]) >= 7, `a letra sobre ${fundo}`)
+  assert.ok(contraste(dia['carta-costa'], dia['carta-mar']) >= 3 && contraste(dia['carta-costa'], dia['carta-terra']) >= 3, 'a linha de costa vê-se dos dois lados')
+  for (const k of ['carta-magenta', 'carta-rota', 'carta-perigo', 'carta-ais']) assert.ok(contraste(dia[k], dia['carta-mar']) >= 4.5, `${k} sobre o mar`)
+  // de noite: nenhuma área clara; a terra distingue-se do mar; a letra, o perigo e a rota leem-se
+  for (const k of ['carta-mar', 'carta-terra', 'carta-baixio', 'carta-halo']) assert.ok(luminancia(noite[k]) < 0.03, `${k} escuro: ${noite[k]}`)
+  assert.notEqual(noite['carta-mar'], noite['carta-terra'])
+  assert.ok(contraste(noite['carta-terra'], noite['carta-mar']) >= 1.15, 'a terra e o mar')
+  assert.ok(contraste(noite['carta-texto'], noite['carta-mar']) >= 7 && contraste(noite['carta-texto'], noite['carta-terra']) >= 7)
+  for (const k of ['carta-magenta', 'carta-rota', 'carta-perigo', 'carta-ais', 'carta-barco']) assert.ok(contraste(noite[k], noite['carta-mar']) >= 3, `${k} de noite: ${noite[k]}`)
+  // o magenta, a rota e o perigo ficam com o tom do dia
+  for (const k of ['carta-magenta', 'carta-rota', 'carta-perigo']) assert.ok(difTom(hsl(dia[k]).h, hsl(noite[k]).h) <= 25, `${k}: ${dia[k]} → ${noite[k]}`)
+  // no ecrã ao alto a carta fica por cima do painel
+  assert.match(css, /@media \(max-aspect-ratio: 1\/1\) \{[^@]*\.carta-pag \{ flex-direction: column; \}/)
+  // os botões do zoom: 44 px para o dedo
+  assert.match(regra('.carta-zoom button'), /min-width:\s*44px;\s*min-height:\s*44px/)
+})

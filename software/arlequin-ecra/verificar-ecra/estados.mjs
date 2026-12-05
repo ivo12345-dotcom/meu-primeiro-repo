@@ -257,6 +257,32 @@ export function estados () {
   junta('carta', barra({ lista: [AIS_NORMAL] }), carta.render(contexto(st)))
   // a Carta de noite: na janela dela (430 px, --so=carta --largura=430) os botões do brilho têm de caber (F3b item 10)
   junta('carta-noite', barra({ lista: [AIS_NORMAL] }), carta.render(contexto(st)), { noite: true })
+  // a nossa carta (05/12/2026: sem o OpenCPN ao lado — o portátil e o telemóvel): os botões do zoom e os avisos
+  // por cima dela têm de caber, de dia e de noite, com a carta, sem ela (a falha, a frase mais comprida) e sem GPS
+  {
+    const pos = contexto(st).v('navigation.position')
+    const c0 = { lat: pos?.latitude ?? 38.676, lon: pos?.longitude ?? -9.317 }
+    const de = (dLat, dLon) => [c0.lat + dLat, c0.lon + dLon]
+    const dadosCarta = {
+      janela: { latMin: c0.lat - 0.4, latMax: c0.lat + 0.4, lonMin: c0.lon - 0.7, lonMax: c0.lon + 0.7 },
+      terra: [[de(0.4, 0.02), de(0.4, 0.7), de(-0.4, 0.7), de(-0.4, 0.1), de(-0.05, 0.04), de(0.1, 0.06), de(0.4, 0.02)]],
+      zonas: [{ nome: 'Cachopo do Norte (barra do Tejo)', tipo: 'baixio', pontos: [de(0.04, -0.06), de(0.04, -0.02), de(0.01, -0.02), de(0.01, -0.06)] }, { nome: 'Separador de tráfego do Cabo da Roca', tipo: 'separador', pontos: [de(0.2, -0.3), de(0.2, -0.2), de(-0.2, -0.2), de(-0.2, -0.3)] }],
+      portos: [{ id: 'a', nome: 'Oeiras', lat: c0.lat + 0.02, lon: c0.lon + 0.045 }, { id: 'b', nome: 'Algés (CNA)', lat: c0.lat - 0.03, lon: c0.lon + 0.08 }],
+      marcas: [{ t: 'farol', lat: c0.lat - 0.02, lon: c0.lon - 0.03, nome: 'Bugio', sigla: 'Fl G 5s 27m 15M', imp: 0 }, { t: 'boia', lat: c0.lat + 0.03, lon: c0.lon - 0.01, nome: 'N.º 2', sigla: 'Fl R 4s', imp: 1, cor: 'vermelha' }, { t: 'pedra', lat: c0.lat - 0.04, lon: c0.lon + 0.01, nome: '', sigla: '', imp: 1 }, { t: 'destroco', lat: c0.lat + 0.05, lon: c0.lon - 0.05, nome: '', sigla: 'Wk', imp: 1 }],
+      molhes: [[de(0.02, 0.045), de(0.015, 0.03)]],
+      rota: { pontos: [de(0, 0), de(-0.02, -0.05), de(-0.03, -0.12)], destino: 'Cascais' },
+      fonte: 'Costa: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.',
+      fina: true,
+      zoom: 50,
+      centro: c0,
+      em: Date.now()
+    }
+    const nossa = (estado = {}, extra = {}) => carta.render({ ...contexto(st, { dados: dadosCarta, centro: c0, ...estado }), opencpn: false, ecra: { largura: 1024, altura: 600 }, ...extra })
+    junta('carta-nossa', barra({ lista: [AIS_NORMAL] }), nossa())
+    junta('carta-nossa-noite', barra({ lista: [AIS_NORMAL] }), nossa(), { noite: true })
+    junta('carta-nossa-falha', barra(), nossa({ dados: null, falha: { texto: 'o plugin da rota não respondeu a tempo (o pormenor ficou no registo)', em: Date.now() } }))
+    junta('carta-nossa-sem-gps', barra(), nossa({ centro: null }, { v: (caminho) => (caminho === 'navigation.position' ? undefined : contexto(st).v(caminho)) }))
+  }
   junta('instr', barra(), instr.render(contexto(st)))
   junta('viagem', barra(), viagem.render(contexto(st, { confirmarNova: true })))
   for (const passo of [-1, 0, 1, 2]) junta(`velas-passo-${passo}`, barra(), velas.render(contexto(st, { passo, msg: 'Diário: Início de recolher velas', msgErro: false })))

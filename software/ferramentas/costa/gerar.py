@@ -6,6 +6,7 @@ Corre no portátil, uma vez (ou quando se quiser a costa do OSM mais recente):
     pip install -r requirements.txt
     python gerar.py                      # descarrega o OSM se faltar, escreve os 2 ficheiros
     python gerar.py --osm PASTA --saida PASTA
+    python gerar.py --carta              # só a terra fina da carta do ecrã (carta-terra.geojson.gz)
     python -m pytest -q                  # os testes, com uma costa inventada
 
 1. Descarrega do osmdata.openstreetmap.de os polígonos de terra (land-polygons-split-4326, ~900 MB)
@@ -20,6 +21,9 @@ Corre no portátil, uma vez (ou quando se quiser a costa do OSM mais recente):
    Não entra nos rios nem nas baías com menos de 2d de boca (esses ficam em buracos, que se deitam fora).
    Simplificada com uma tolerância de 0,05 MN: a linha fica a d ± 0,1 MN da terra e, nas retas, com
    pontos a ~0,5 MN ou mais uns dos outros.
+5. Com --carta, só `carta-terra.geojson.gz`: a mesma terra simplificada a ~8 m (em vez de 50 m), para a página
+   Carta do ecrã desenhar a costa com os molhes e as pontas na forma verdadeira. É só para desenhar: as rotas
+   continuam a verificar-se com a terra.geojson.gz, que este modo não toca.
 """
 
 import argparse
@@ -44,6 +48,7 @@ AFASTAMENTOS = (3, 5, 8)           # MN
 INICIO_LAT = 41.87                 # foz do Minho (Caminha): a linha começa neste paralelo
 FIM_LON = -7.40                    # foz do Guadiana (Vila Real de Santo António): e acaba neste meridiano
 SIMPLIFICAR_TERRA_M = 50.0
+SIMPLIFICAR_CARTA_M = 8.0          # a terra fina da carta do ecrã
 TOLERANCIA_LINHA_MN = 0.05
 URL_OSM = 'https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip'
 PASTA_OSM = Path.home() / 'Documents' / 'dados-osm'
@@ -176,6 +181,17 @@ def gerar(shp, saida=SAIDA, bbox=BBOX, inicio_lat=INICIO_LAT, fim_lon=FIM_LON, a
     return {'terra_ll': terra_ll, 'terra_m': terra_m, 'linhas': linhas}
 
 
+def gerar_carta(shp, saida=SAIDA, bbox=BBOX, simplificar_m=SIMPLIFICAR_CARTA_M):
+    """Escreve só carta-terra.geojson.gz em `saida`: a terra do OSM simplificada a `simplificar_m` metros, para a
+    página Carta do ecrã. Devolve {'terra_m', 'pontos'} (pontos: os vértices escritos, para o resumo)."""
+    saida = Path(saida)
+    saida.mkdir(parents=True, exist_ok=True)
+    terra_m = terra_em_metros(ler_terra(shp, bbox), simplificar_m)
+    gj = terra_geojson(terra_m)
+    escrever_json_gz(saida / 'carta-terra.geojson.gz', gj)
+    return {'terra_m': terra_m, 'pontos': sum(len(a) for f in gj['features'] for a in f['geometry']['coordinates'])}
+
+
 def comprimento_mn(latlon):
     x, y = para_utm(latlon[:, 0], latlon[:, 1])
     return float(np.sum(np.hypot(np.diff(x), np.diff(y)))) / MN
@@ -185,8 +201,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Gera terra.geojson.gz e linhas-costa.json.gz para o plugin da rota.')
     ap.add_argument('--osm', default=str(PASTA_OSM), help='pasta dos polígonos de terra do OSM (fora do repositório)')
     ap.add_argument('--saida', default=str(SAIDA))
+    ap.add_argument('--carta', action='store_true', help='só a terra fina da carta do ecrã (carta-terra.geojson.gz)')
     a = ap.parse_args(argv)
     shp = descarregar(a.osm)
+    if a.carta:
+        r = gerar_carta(shp, a.saida)
+        print(f"carta-terra.geojson.gz: {r['pontos']} pontos, "
+              f"{(Path(a.saida) / 'carta-terra.geojson.gz').stat().st_size / 1e6:.2f} MB")
+        return 0
     r = gerar(shp, a.saida)
     for d, l in r['linhas'].items():
         print(f'{d} MN: {len(l)} pontos, {comprimento_mn(l):.1f} MN, de {l[0, 0]:.4f} N {l[0, 1]:.4f} '

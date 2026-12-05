@@ -165,6 +165,7 @@ const energiaPlano = require('./lib/energia')
 const seguranca = require('./lib/seguranca')
 const { slug } = require('./lib/slug')
 const { lerPessoas } = require('./lib/tripulacao')
+const cartaEcra = require('./lib/carta')
 // os modelos da AI pelo caminho relativo (auditoria I-37), como o lib/base.js faz com a polar e, desde 03/10, o
 // lib/cenarios.js: instalado com "npm install <pasta>" (o npm 11 só liga a pasta e não instala as dependências
 // dela), o pacote signalk-arlequin-ia não está no node_modules da rota. (Só os testes da rota o pedem ainda pelo
@@ -352,6 +353,9 @@ module.exports = function (app, deps = {}) {
   let pastaBase = null
   let dirPlugin = null
   let costaBase = null
+  // a carta do ecrã (lib/carta.js): a costa fina e as marcas leem-se ao 1.º pedido e ficam em memória
+  let terraCarta = null
+  let marcasCarta = null
   let polar = null
   let erroArranque = null
   let aCorrer = null // id do cálculo em curso
@@ -1463,6 +1467,35 @@ module.exports = function (app, deps = {}) {
       // A hora de alarme é a mais cedo que algum contacto tem, como no GET /plano-ativo (auditoria I-01, decisão n.º 14)
       out.envioEmTerra = envioEmTerraGet(envioEmTerra(relogio()))
       res.json(out)
+    })
+
+    // A carta da página Carta do ecrã (pedido do Ivo de 05/12/2026): a costa, os baixios e separadores que
+    // conhecemos, os portos, as marcas e a rota do plano ativo, para a janela ?latMin&latMax&lonMin&lonMax
+    // (graus; &vista= as milhas que se veem no ecrã, para o pormenor). A costa é a fina (dados/carta-terra.geojson.gz); sem ela, ou com ela estragada, a das rotas
+    // (fina: false). Não é uma carta oficial: a resposta di-lo em `fonte` e o ecrã escreve-o.
+    ler.get('/carta', (req, res) => {
+      if (!ligado()) return parado(res)
+      const lido = cartaEcra.lerJanela(req.query)
+      if (lido.erro) return res.status(400).json({ ok: false, erro: lido.erro })
+      if (!terraCarta) {
+        try { terraCarta = (deps.terraCarta || cartaEcra.carregarTerraFina)() } catch (e) {
+          app.error(`carta: não li a costa fina (desenho com a das rotas): ${e?.message ?? e}`)
+          terraCarta = { aneis: null, fina: false }
+        }
+      }
+      if (!marcasCarta) {
+        try { marcasCarta = (deps.marcasCarta || cartaEcra.carregarMarcas)() } catch (e) {
+          app.error(`carta: não li as marcas (a carta vai sem elas): ${e?.message ?? e}`)
+          marcasCarta = { marcas: [], molhes: [] }
+        }
+      }
+      const p = planoAtivo
+      const rota = pa.aberto(p) ? { pontos: p.alternativa?.pontosRota || [], destino: p.destino?.nome ?? null } : null
+      const fina = !!terraCarta.aneis
+      res.json({
+        ...cartaEcra.montarCarta({ aneis: fina ? terraCarta.aneis : costaBase.aneis, zonas: costaBase.zonas, destinos: costaAtual().destinos, marcas: marcasCarta.marcas, molhes: marcasCarta.molhes, rota }, lido.janela, { vistaMn: cartaEcra.lerVista(req.query), log: (m) => app.debug?.(m) }),
+        fina
+      })
     })
 
     ler.get('/destinos', (req, res) => {

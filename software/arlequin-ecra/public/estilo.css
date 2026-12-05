@@ -11,6 +11,10 @@
   --perigo: #f09595; --perigo-fundo: #a32d2d; --aviso-fundo: #8a5a00; --ativo: #185fa5;
   --rt: #3c3489; --rt-on: #534ab7; --vel: #633806; --vel-on: #ba7517;
   --mar: #10202c; --terra: #4a4a44;
+  /* a nossa carta (página Carta, lib/carta.js): de dia as cores da carta de papel */
+  --carta-mar: #e4f1fa; --carta-terra: #f1dfa6; --carta-costa: #6b5a30; --carta-baixio: #b4d9f1;
+  --carta-texto: #1c1c1c; --carta-halo: #ffffff; --carta-magenta: #b3158f; --carta-grelha: #8aa3b5;
+  --carta-rota: #0b57d0; --carta-barco: #111111; --carta-ais: #0a6b55; --carta-perigo: #a32d2d;
   --segue: #0f6e56; --espera: #8a6d00; --naorec: #a8550f; --volta: #a32d2d; --faixa-texto: #fff;
 }
 /* Modo noite (decisão do Ivo de 01/10; substitui o vermelho de 29/09, onde não se distinguiam as linhas):
@@ -36,6 +40,9 @@ body.noite {
   --perigo: #b86c6c; --perigo-fundo: #561818; --aviso-fundo: #3a2600; --ativo: #0b2c4e;
   --rt: #221d4e; --rt-on: #352f74; --vel: #3a2104; --vel-on: #5f3a0a;
   --mar: #0a1620; --terra: #34342f;
+  --carta-mar: #0a1620; --carta-terra: #2b2a22; --carta-costa: #6f6648; --carta-baixio: #0f2a38;
+  --carta-texto: #b9b6ab; --carta-halo: #0a1620; --carta-magenta: #a04a8c; --carta-grelha: #263a47;
+  --carta-rota: #5f88b3; --carta-barco: #d6d8dc; --carta-ais: #3f9c84; --carta-perigo: #c97070;
   --segue: #073326; --espera: #3a2e00; --naorec: #4a2507; --volta: #561818; --faixa-texto: #c8cacd;
 }
 /* O brilho de noite (1 = o mais escuro, 2 por omissão; lib/brilho.js). */
@@ -124,6 +131,58 @@ body.noite .largar { color: var(--texto); outline: 2px solid var(--azul); outlin
 .xte { width: 100%; height: 1.6rem; }
 .carta-demo { flex: 0 0 58%; background: #fff; color: #555; border-radius: .4rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; text-align: center; }
 body.noite .carta-demo { background: var(--tile); color: var(--texto-2); }
+/* A nossa carta (sem o OpenCPN ao lado: portátil e telemóvel), no lugar da do OpenCPN; o painel ao lado. */
+.carta-pag { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; gap: .3rem; }
+.carta-pag > .col { flex: 1 1 0; min-width: 0; min-height: 0; }
+.carta-nossa { flex: 0 0 58%; min-width: 0; min-height: 0; position: relative; overflow: hidden; border-radius: .4rem; background: var(--carta-mar); }
+.carta-svg { display: block; width: 100%; height: 100%; font-family: Arial, Helvetica, sans-serif; }
+.carta-svg .c-mar { fill: var(--carta-mar); }
+.carta-svg .c-terra { fill: var(--carta-terra); stroke: var(--carta-costa); stroke-width: 1; stroke-linejoin: round; }
+.carta-svg .c-grelha { stroke: var(--carta-grelha); stroke-width: .5; opacity: .6; }
+.carta-svg .c-zona { fill: none; stroke: var(--carta-magenta); stroke-width: 1.5; stroke-dasharray: 7 5; }
+.carta-svg .c-zona.baixio { fill: var(--carta-baixio); stroke: var(--carta-texto); stroke-width: 1.2; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.carta-svg .c-zona.separador { fill: var(--carta-magenta); fill-opacity: .14; }
+.carta-svg .c-molhe { fill: none; stroke: var(--carta-costa); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.carta-svg .c-rot { font-size: 12px; fill: var(--carta-texto); stroke: var(--carta-halo); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+.carta-svg .c-rot.agua { font-style: italic; }
+.carta-svg .c-rot.magenta { font-style: italic; fill: var(--carta-magenta); }
+.carta-svg .c-rot.pa { font-size: 10px; }
+.carta-svg .c-rot.porto { font-size: 13px; font-weight: bold; }
+.carta-svg .c-rot.sigla, .carta-svg .c-rot.marca { font-size: 11px; }
+.carta-svg .c-rot.sigla { fill: var(--carta-magenta); }
+.carta-svg .c-rot.destino { font-weight: bold; fill: var(--carta-rota); }
+.carta-svg .c-rot.ais { font-size: 11px; fill: var(--carta-ais); }
+.carta-svg .c-rot.ais.perigo { fill: var(--carta-perigo); font-weight: bold; }
+.carta-svg .c-porto { fill: var(--carta-magenta); stroke: var(--carta-halo); stroke-width: 1.5; }
+.carta-svg .c-marca { fill: var(--carta-texto); stroke: var(--carta-texto); stroke-width: 1.4; stroke-linecap: round; }
+.carta-svg .c-marca .luz { fill: var(--carta-magenta); stroke: none; opacity: .75; }
+.carta-svg .c-marca .pontilhado { fill: none; stroke-dasharray: 1.5 3; }
+.carta-svg .c-marca .sem-cor { fill: var(--carta-halo); }
+.carta-svg .c-marca .vermelha { fill: #c62828; } .carta-svg .c-marca .verde { fill: #2e7d32; } .carta-svg .c-marca .amarela { fill: #f2c200; } .carta-svg .c-marca .preta { fill: #111; }
+.carta-svg .c-rota { fill: none; stroke: var(--carta-rota); stroke-width: 3; stroke-dasharray: 10 6; stroke-linejoin: round; stroke-linecap: round; }
+.carta-svg .c-destino { fill: var(--amarelo); stroke: var(--carta-texto); stroke-width: 1.5; }
+.carta-svg .c-ais path { fill: var(--carta-halo); stroke: var(--carta-ais); stroke-width: 2; stroke-linejoin: round; }
+.carta-svg .c-ais.perigo path { fill: var(--carta-perigo); stroke: var(--carta-texto); }
+.carta-svg .c-ais.atencao path { fill: var(--amarelo); stroke: var(--carta-texto); }
+.carta-svg .c-ais-vetor { stroke: var(--carta-ais); stroke-width: 1.5; }
+.carta-svg .c-ais-vetor.perigo { stroke: var(--carta-perigo); stroke-width: 2; }
+.carta-svg .c-vetor { stroke: var(--carta-barco); stroke-width: 2; stroke-dasharray: 5 4; }
+.carta-svg .c-barco path { fill: var(--carta-barco); stroke: var(--carta-halo); stroke-width: 1.5; }
+.carta-svg .c-barco .c-proa { stroke: var(--carta-barco); stroke-width: 1.5; }
+.carta-svg circle.c-barco { fill: var(--carta-barco); stroke: var(--carta-halo); stroke-width: 2; }
+.carta-svg .c-grau { font-size: 10px; fill: var(--carta-texto); stroke: var(--carta-halo); stroke-width: 2.5px; paint-order: stroke; opacity: .85; }
+.carta-svg .c-escala-fundo { fill: var(--carta-halo); }
+.carta-svg .c-escala-linha { fill: none; stroke: var(--carta-texto); stroke-width: 2; }
+.carta-svg .c-escala { font-size: 12px; fill: var(--carta-texto); }
+.carta-svg .c-norte path { fill: var(--carta-texto); stroke: var(--carta-halo); stroke-width: 1; }
+.carta-svg .c-norte text { font-size: 12px; font-weight: bold; fill: var(--carta-texto); stroke: var(--carta-halo); stroke-width: 2.5px; paint-order: stroke; }
+/* o aviso de que não é a carta oficial e as notas (sem GPS, sem carta), em cima à esquerda; não tapam os toques */
+.carta-avisos { position: absolute; left: .3rem; top: .3rem; max-width: calc(100% - 7.5rem); display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; pointer-events: none; }
+.carta-fonte, .carta-nota { font-size: .75rem; line-height: 1.2; padding: .15rem .35rem; border-radius: .25rem; background: var(--carta-halo); color: var(--carta-texto); opacity: .88; }
+.carta-nota { font-size: .9rem; font-weight: bold; }
+.carta-nota.falha { background: var(--perigo-fundo); color: var(--faixa-texto); opacity: 1; }
+.carta-zoom { position: absolute; right: .3rem; top: .3rem; display: flex; gap: .3rem; }
+.carta-zoom button { min-width: 44px; min-height: 44px; font-size: 1.5rem; font-weight: bold; padding: 0; opacity: .92; }
 
 .grelha { flex: 1 1 auto; display: grid; gap: .3rem; grid-auto-rows: 1fr; }
 .grelha > .tile { display: flex; flex-direction: column; justify-content: center; }
@@ -172,6 +231,9 @@ body.noite button, body.noite .btn { color: var(--texto); }
 /* Ecrãs ao alto (telemóvel): sem a zona da carta e a barra pode partir. */
 @media (max-aspect-ratio: 1/1) {
   .carta-demo { display: none; }
+  /* a nossa carta por cima do painel */
+  .carta-pag { flex-direction: column; }
+  .carta-nossa { flex: 0 0 44%; }
   #barra { flex-wrap: wrap; }
   html { font-size: calc(100vw / 42); }
   /* A janela da Carta (430 px, 42 % do ecrã; F3b, item 10): 9 botões de 44 px de dia e 11 de noite. O rótulo parte em duas
