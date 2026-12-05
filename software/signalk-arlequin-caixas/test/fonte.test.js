@@ -526,6 +526,77 @@ test('a vez: um passo que rebenta não prende os seguintes, e quem fechou não p
   assert.deepEqual(f.criadas, [], 'fechada enquanto esperava: não abre porta nenhuma')
 })
 
+// --- escrever para a caixa (as ordens do motor) --------------------------------------------------
+
+test('enviar: numa porta de nome certo, só com ela aberta; a linha sai inteira, com o fim de linha', async (t) => {
+  const { f, fonte } = fixa(t)
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), false, 'a porta ainda está a abrir')
+  await assentar()
+  const p = f.criadas[0]
+  assert.deepEqual(p.escritas, [])
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), true)
+  assert.deepEqual(p.escritas, ['$AQC,ordem,1,2,3,4*00\n'])
+  cair(p)
+  assert.equal(fonte.enviar('$AQC,parar*00'), false, 'o cabo saiu')
+  await passar(t, 3000, 1)
+  assert.equal(f.criadas.length, 2)
+  assert.equal(fonte.enviar('$AQC,parar*00'), true, 'voltou a abrir')
+  assert.deepEqual(f.criadas[1].escritas, ['$AQC,parar*00\n'])
+  fonte.fechar()
+  assert.equal(fonte.enviar('$AQC,parar*00'), false, 'fechada')
+  assert.deepEqual(p.escritas, ['$AQC,ordem,1,2,3,4*00\n'])
+})
+
+test('enviar: na procura, só para a porta que o batimento da caixa 1 confirmou, nunca para uma que se está a provar', async (t) => {
+  const { f, fonte } = automatica(t, {
+    lista: [{ path: 'COM5', vendorId: '10C4' }, { path: 'COM9', vendorId: '10C4' }],
+    aoAbrir: { COM9: p => p.emit('data', Buffer.from(batimento(1) + '\n')) }
+  })
+  await assentar()
+  assert.equal(f.criadas[0].path, 'COM5')
+  assert.equal(f.criadas[0].isOpen, true)
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), false, 'a COM5 está aberta, mas ainda não se sabe de quem é')
+  await passar(t, 3000, 2)
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), true)
+  assert.deepEqual(f.criadas.map(p => [p.path, p.escritas]), [['COM5', []], ['COM9', ['$AQC,ordem,1,2,3,4*00\n']]])
+  cair(f.criadas[1])
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), false)
+  fonte.fechar()
+})
+
+test('enviar: uma porta que rebenta ao escrever não rebenta com quem manda', async (t) => {
+  const { f, fonte } = fixa(t)
+  await assentar()
+  f.criadas[0].write = () => { throw new Error('a porta foi-se') }
+  assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), false)
+  fonte.fechar()
+})
+
+test('enviar por tcp: a linha chega ao outro lado', async () => {
+  const recebido = []
+  const ligacoes = []
+  const servidor = net.createServer((s) => {
+    ligacoes.push(s)
+    s.on('error', () => {})
+    s.on('data', (d) => recebido.push(d.toString('latin1')))
+  })
+  await new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve))
+  const estados = []
+  const fonte = abrirFonte({ porta: `tcp://127.0.0.1:${servidor.address().port}`, aoLinha: () => {}, aoEstado: e => estados.push(e), deps: { religar: 50 } })
+  try {
+    assert.equal(fonte.enviar('cedo'), false)
+    await esperar(() => estados.length === 1)
+    assert.equal(fonte.enviar('$AQC,ordem,1,2,3,4*00'), true)
+    await esperar(() => recebido.join('').includes('\n'))
+    assert.equal(recebido.join(''), '$AQC,ordem,1,2,3,4*00\n')
+  } finally {
+    fonte.fechar()
+    for (const s of ligacoes) s.destroy()
+    await new Promise(resolve => servidor.close(resolve))
+  }
+  assert.equal(fonte.enviar('tarde'), false)
+})
+
 // --- a biblioteca da porta série -----------------------------------------------------------------
 
 test('pedirSerialport: usa a do servidor quando o plugin não a tem, e diz que falta quando não há', () => {

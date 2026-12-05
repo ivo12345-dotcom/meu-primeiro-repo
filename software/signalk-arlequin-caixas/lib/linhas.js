@@ -6,6 +6,8 @@
 //   $AQB  batimento de uma caixa        $AQL  impulsos da roda do log
 //   $AQM  movimento (o sensor BNO085)   $..MWV  a frase do vento, tal como o mostrador a manda
 //   (s.µs) can1 ID#DADOS*HH  uma trama do motor, como a escreve o candump -L, mais a soma
+//   $AQO  o estado das ordens do motor (a caixa 2 manda-o pelo rádio e a caixa 1 passa-o)
+//   $AQR  a resposta de uma caixa a um comando ($AQC) do portátil
 // As linhas $AQ levam a soma do NMEA 0183 (ou-exclusivo do que está entre o $ e o *); a do motor leva
 // o ou-exclusivo de tudo o que está antes do *. Sem a soma certa uma linha não vale. Campos a mais
 // no fim ignoram-se, para a linguagem poder crescer; campos a menos ou fora dos limites invalidam a
@@ -20,6 +22,7 @@ const U32 = 0xFFFFFFFF
 const INTEIRO = /^-?\d+$/
 const DECIMAL = /^\d+(\.\d+)?$/
 const VERSAO = /^[A-Za-z0-9._-]{1,12}$/
+const COMANDO = /^[a-z0-9-]{1,15}$/
 const COM_SOMA = /^\$([^$*]*)\*([0-9A-Fa-f]{2})$/
 const MOTOR = /^\((\d+)\.(\d{1,6})\)\s+(\S+)\s+([0-9A-Fa-f]{8})#((?:[0-9A-Fa-f]{2}){0,8})$/
 const MOTOR_COM_SOMA = /^(\(.*)\*([0-9A-Fa-f]{2})\s*$/
@@ -103,6 +106,33 @@ function vento (c) {
   return { tipo: 'vento', angulo, velocidade: Number(c[3]) * UNIDADES[c[4]] }
 }
 
+// $AQO,<vez>,<vez da última ordem>,<resultado>,<relé fechado>,<a seco>,<como acabou>,<falta, ms>,
+// <durou, ms>,<tem chave>,<vê o motor>,<rpm>,<força do rádio em dBm>
+// Os números do resultado e de como acabou são os de software/caixas/comum/src/arlequin_radio.h; o que
+// querem dizer está em lib/ordens.js.
+function ordens (c) {
+  const vez = inteiro(c[1], 1, U32) // nunca 0
+  const vezUltima = inteiro(c[2], 0, U32)
+  const resultado = inteiro(c[3], 0, 255)
+  const rele = inteiro(c[4], 0, 2)
+  const seco = inteiro(c[5], 0, 1)
+  const fim = inteiro(c[6], 0, 255)
+  const faltaMs = inteiro(c[7], 0, 65535)
+  const duracaoMs = inteiro(c[8], 0, 65535)
+  const chave = inteiro(c[9], 0, 1)
+  const motor = inteiro(c[10], 0, 1)
+  const rpm = inteiro(c[11], 0, 8191)
+  const rssi = inteiro(c[12], -127, 0)
+  if ([vez, vezUltima, resultado, rele, seco, fim, faltaMs, duracaoMs, chave, motor, rpm, rssi].includes(null)) return null
+  return { tipo: 'ordens', vez, vezUltima, resultado, rele, seco: seco === 1, fim, faltaMs, duracaoMs, chave: chave === 1, motor: motor === 1, rpm, rssi }
+}
+
+// $AQR,<comando>,<resultado>: o resultado é o resto da linha (pode trazer vírgulas).
+function resposta (c) {
+  if (c.length < 3 || !COMANDO.test(c[1])) return null
+  return { tipo: 'resposta', comando: c[1], resultado: c.slice(2).join(',') }
+}
+
 function motor (linha) {
   const s = MOTOR_COM_SOMA.exec(linha)
   if (!s || soma(s[1]) !== s[2].toUpperCase()) return null
@@ -122,6 +152,8 @@ function ler (linha) {
   if (c[0] === 'AQB') return batimento(c)
   if (c[0] === 'AQL') return log(c)
   if (c[0] === 'AQM') return movimento(c)
+  if (c[0] === 'AQO') return ordens(c)
+  if (c[0] === 'AQR') return resposta(c)
   if (/^[A-Z]{2}MWV$/.test(c[0])) return vento(c)
   return null
 }

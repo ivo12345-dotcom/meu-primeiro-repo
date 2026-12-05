@@ -1,11 +1,15 @@
 'use strict'
 // O que a caixa 1 mandaria ao portátil, a fingir: as linhas da linguagem das caixas (batimentos, roda
-// do log, vento, movimento e as tramas do motor que a caixa 2 lhe passa) e, à parte, as frases de um GPS.
-// Não tem relógio nem acaso lá dentro: tudo sai do tempo (ms desde o arranque) que lhe derem, para os
-// ensaios darem sempre o mesmo.
+// do log, vento, movimento e o que a caixa 2 lhe passa pelo rádio: as tramas do motor e o estado das
+// ordens) e, à parte, as frases de um GPS. No outro sentido, trata o comando "ordem" como a caixa 1: leva
+// a ordem de LIGAR ou PARAR à caixa 2 a fingir (lib/caixa2.js), que tem as regras da verdadeira e um motor
+// a fingir que lhes obedece.
+// Não tem relógio lá dentro: tudo sai do tempo (ms desde o arranque) que lhe derem. O único acaso é a "vez"
+// das ordens, e esse pode dar-se de fora (sorte), para os ensaios darem sempre o mesmo.
 
 const { escrever, soma } = require('../../../signalk-arlequin-caixas/lib/linhas')
 const { tramasMotor } = require('../../../arlequin-simulador/lib/j1939sim')
+const { criarCaixa2 } = require('./caixa2')
 
 const CENARIO = {
   nos: 5.2, // velocidade na água
@@ -18,7 +22,7 @@ const CENARIO = {
   caimentoOscila: 2, // graus para cada lado, de periodo em periodo
   sobeDesce: 0.4, // m/s² para cada lado, de periodo em periodo
   periodo: 6, // s
-  cicloMotor: 120, // s: desligado na primeira metade, a trabalhar na segunda
+  cicloMotor: 120, // s: parado na primeira metade, a trabalhar na segunda (até chegar a primeira ordem)
   rpm: 2100,
   rssi: -58, // o rádio entre as duas caixas, em dBm
   lat: 38.695, // 38° 41,700' N
@@ -34,7 +38,9 @@ const PASSO = 100 // ms: a caixa manda o movimento 10 vezes por segundo
 const ATRASO_MAX = 5000 // depois de uma pausa só se recupera este tempo: não se despejam minutos de linhas
 const PERIODO_PROA = 20 // s
 const VERSAO = '0.1.0-f'
-const MOTOR = { tempK: 355.15, volt: 14.2, horasS: 1243.5 * 3600 }
+const MOTOR = { tempK: 355.15, volt: 14.2, voltParado: 12.6, horasS: 1243.5 * 3600 }
+// Um comando do portátil: $AQC,<nome>[,<valor>...]*HH, com até quatro valores inteiros (arlequin_linhas.h).
+const COMANDO = /^\$(AQC,([a-z0-9-]{1,15})((?:,-?\d{1,11}){0,4}))\*([0-9A-Fa-f]{2})$/
 
 // O produto de dois quaterniões [i, j, k, r]: roda primeiro pelo segundo, depois pelo primeiro.
 function vezes (a, b) {
@@ -72,15 +78,19 @@ function grausMinutos (graus, casasDosGraus) {
 }
 
 // opcoes: inicio (a hora que o GPS a fingir dá no instante 0), semCaixa2, semVento, lixo e, para mudar o
-// cenário, qualquer chave do CENARIO.
-function criarGerador ({ inicio = Date.UTC(2026, 10, 22, 10, 15, 0), semCaixa2 = false, semVento = false, lixo = false, ...mudancas } = {}) {
+// cenário, qualquer chave do CENARIO. Para as ordens do motor: chave (a chave do motor, um Buffer; sem
+// ela a caixa 2 diz que não tem chave), sorte (de onde sai a vez), painel (false: o painel do motor
+// desligado, sem tramas), pega (false: um motor que não pega) e aoOrdem(qual, resultado), chamada por cada
+// ordem que chega à caixa 2, com o que ela lhe respondeu.
+function criarGerador ({ inicio = Date.UTC(2026, 10, 22, 10, 15, 0), semCaixa2 = false, semVento = false, lixo = false, chave = null, sorte, painel = true, pega = true, aoOrdem = null, ...mudancas } = {}) {
   const c = { ...CENARIO, ...mudancas }
+  const c2 = semCaixa2 ? null : criarCaixa2({ chave, sorte, painel, pega, ciclo: c.cicloMotor, rpmCruzeiro: c.rpm, rssi: c.rssi })
   let ultimo = 0 // até onde já se mandaram as linhas da caixa
   let ultimoGps = 0
+  let motor = { painel: false, rpm: 0 } // como estava o motor a fingir no último instante
 
   const proaEm = (s) => c.proa + c.proaOscila * Math.sin(2 * Math.PI * s / PERIODO_PROA)
   const caimentoEm = (s) => c.caimentoOscila * Math.sin(2 * Math.PI * s / c.periodo)
-  const motorLigado = (t) => (t % (c.cicloMotor * 1000)) >= c.cicloMotor * 500
 
   function movimento (t) {
     const s = t / 1000
@@ -106,9 +116,18 @@ function criarGerador ({ inicio = Date.UTC(2026, 10, 22, 10, 15, 0), semCaixa2 =
     if (t % 500 === 0) saida.push(escrever('L', [t, Math.floor(t * c.impulsosPorSegundo / 1000), Math.round(1e6 / c.impulsosPorSegundo)]))
     if (t % 1000 === 0 && !semVento) saida.push(frase(`IIMWV,${c.ventoAngulo.toFixed(1)},R,${c.ventoNos.toFixed(1)},N,A`))
     saida.push(movimento(t))
-    if (t % 1000 === 0 && !semCaixa2 && motorLigado(t)) {
-      // cada trama leva a soma de tudo o que está antes do "*", como as da caixa verdadeira
-      saida.push(...tramasMotor({ t, rpm: c.rpm, tempK: MOTOR.tempK, volt: MOTOR.volt, horasS: MOTOR.horasS + t / 1000 }).map(l => `${l}*${soma(l)}`))
+    if (c2) {
+      const p = c2.passo(t) // uma volta da caixa 2: os relés, as rotações, as ordens
+      motor = { painel: p.painel, rpm: p.rpm }
+      if (p.painel) {
+        // Com o painel ligado o motor fala sempre, mesmo parado. As rotações (a primeira trama) saem 10
+        // vezes por segundo, como as manda o motor verdadeiro; as outras uma vez por segundo. Cada trama
+        // leva a soma de tudo o que está antes do "*", como as da caixa verdadeira.
+        const aTrabalhar = p.rpm > 300
+        const tramas = tramasMotor({ t, rpm: p.rpm, tempK: MOTOR.tempK, volt: aTrabalhar ? MOTOR.volt : MOTOR.voltParado, horasS: MOTOR.horasS + t / 1000 })
+        saida.push(...(t % 1000 === 0 ? tramas : tramas.slice(0, 1)).map(l => `${l}*${soma(l)}`))
+      }
+      saida.push(...p.linhas) // o estado das ordens, quando é altura de o mandar
     }
     if (lixo && t % 5000 === 0) {
       saida.push('rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)') // o que a placa diz ao arrancar
@@ -151,7 +170,28 @@ function criarGerador ({ inicio = Date.UTC(2026, 10, 22, 10, 15, 0), semCaixa2 =
     return saida
   }
 
-  return { linhas, gps, cenario: c, motorLigado }
+  // Um comando do portátil, como a caixa 1 o trataria (ms: tempo desde o arranque). Devolve as linhas da
+  // resposta. Só conhece o "ordem": responde se a ordem saiu pelo rádio e, havendo caixa 2, junta o que
+  // ela disser logo a seguir. Aos outros comandos responde "desconhecido", como a caixa verdadeira ao que
+  // não conhece; uma linha que não seja um comando inteiro, com a soma certa, fica sem resposta.
+  function comando (linha, ms) {
+    const texto = String(linha).trim()
+    const m = texto.length <= 80 ? COMANDO.exec(texto) : null
+    if (!m || soma(m[1]) !== m[4].toUpperCase()) return []
+    const nome = m[2]
+    const v = m[3] ? m[3].slice(1).split(',').map(Number) : []
+    if (nome !== 'ordem' || v.length !== 4) return [escrever('R', [nome, 'desconhecido'])]
+    if (v[0] < 0 || v[0] > 255) return [escrever('R', [nome, 'fora-dos-limites'])]
+    const saida = [escrever('R', [nome, 'enviada'])]
+    if (c2) {
+      const resultado = c2.ordem(v[0], v[1] >>> 0, v[2] >>> 0, v[3] >>> 0, ms)
+      if (aoOrdem) aoOrdem(v[0], resultado)
+      saida.push(...c2.novidades(ms)) // se a anterior saiu há menos de 50 ms, o estado fica para a volta seguinte
+    }
+    return saida
+  }
+
+  return { linhas, gps, comando, cenario: c, motor: () => motor }
 }
 
 module.exports = { CENARIO, quaterniao, criarGerador }

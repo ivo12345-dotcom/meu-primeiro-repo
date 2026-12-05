@@ -5,6 +5,8 @@ const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const criar = require('..')
 const { escrever, soma } = require('../lib/linhas')
+const { camposDaOrdem, LIGAR, PARAR, A_SECO } = require('../lib/assinatura')
+const { RESULTADO, FIM, ESPERA, TENTATIVAS } = require('../lib/ordens')
 
 // A linha do motor como a caixa a manda: com a soma de tudo o que está antes do "*".
 const motor = (corpo) => `${corpo}*${soma(corpo)}`
@@ -40,16 +42,17 @@ function appFalso () {
   return app
 }
 
-// Uma fonte a fingir: guarda o que o plugin lhe deu, para o teste lhe "mandar" linhas e estados.
+// Uma fonte a fingir: guarda o que o plugin lhe deu, para o teste lhe "mandar" linhas e estados, e o que
+// o plugin mandou escrever no cabo (as ordens do motor); aceita: o que o cabo responde a cada escrita.
 function fonteAFingir () {
-  const f = { abertas: 0, fechadas: 0, porta: null, aoLinha: null, aoEstado: null, deps: null }
+  const f = { abertas: 0, fechadas: 0, porta: null, aoLinha: null, aoEstado: null, deps: null, enviadas: [], aceita: true }
   f.abrirFonte = ({ porta, aoLinha, aoEstado, deps }) => {
     f.abertas++
     f.porta = porta
     f.deps = deps
     f.aoLinha = aoLinha
     f.aoEstado = aoEstado
-    return { fechar () { f.fechadas++ } }
+    return { fechar () { f.fechadas++ }, enviar (linha) { f.enviadas.push(linha); return f.aceita } }
   }
   return f
 }
@@ -67,20 +70,21 @@ function b330AFingir () {
   return b
 }
 
-// O plugin a correr com a porta COM7 aberta (os relógios do teste já têm de estar ligados).
-function montar (opcoes = {}) {
+// O plugin a correr com a porta COM7 aberta (os relógios do teste já têm de estar ligados). A chave do
+// motor nunca é a deste portátil: por omissão não há chave, e cada teste das ordens dá a sua.
+function montar (opcoes = {}, { lerChave = () => null } = {}) {
   const app = appFalso()
   const f = fonteAFingir()
   const b = b330AFingir()
-  const p = criar(app, { abrirFonte: f.abrirFonte, abrirB330: b.abrirB330 })
+  const p = criar(app, { abrirFonte: f.abrirFonte, abrirB330: b.abrirB330, lerChave })
   p.start(opcoes)
   f.aoEstado({ aberta: true, nome: 'COM7' })
   return { app, f, p, b }
 }
 
-function arrancar (t, opcoes = {}) {
+function arrancar (t, opcoes = {}, deps = {}) {
   t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: AGORA })
-  return montar(opcoes)
+  return montar(opcoes, deps)
 }
 
 const batimento = (caixa, { sim = 0, perdidos = 0 } = {}) => escrever('B', [caixa, 1000, '0.1.0', sim, caixa === 1 ? 0 : -58, perdidos])
@@ -102,7 +106,7 @@ const perto = (v, esperado, folga = 1e-5) => assert.ok(typeof v === 'number' && 
 
 function estado (p) {
   const rotas = {}
-  p.registerWithRouter({ get: (r, h) => { rotas[r] = h } })
+  p.registerWithRouter({ get: (r, h) => { rotas[r] = h }, post: () => {} })
   let e
   rotas['/estado']({}, { json: (j) => { e = j } })
   return e
@@ -487,7 +491,7 @@ test('arrancar outra vez começa do zero', (t) => {
 
 // Com a segurança do SignalK ligada (2.33), uma rota sem router.access só aceita admin; o ecrã entra
 // com uma conta "read/write". Os GET pedem "readonly" (auditoria K-11, contrato C2).
-test('K-11: o GET /estado regista-se readonly', () => {
+test('K-11: as leituras registam-se readonly e as ordens do motor readwrite', () => {
   const direto = []
   const registos = []
   const router = {
@@ -502,7 +506,12 @@ test('K-11: o GET /estado regista-se readonly', () => {
   assert.equal(p.id, 'signalk-arlequin-caixas')
   p.registerWithRouter(router)
   assert.deepEqual(direto, [], 'nenhuma rota sem nível (ficava só para admin)')
-  assert.deepEqual(registos, [{ m: 'GET', k: '/estado', nivel: 'readonly', h: 'function' }])
+  assert.deepEqual(registos, [
+    { m: 'GET', k: '/estado', nivel: 'readonly', h: 'function' },
+    { m: 'GET', k: '/motor', nivel: 'readonly', h: 'function' },
+    { m: 'POST', k: '/motor/ligar', nivel: 'readwrite', h: 'function' },
+    { m: 'POST', k: '/motor/parar', nivel: 'readwrite', h: 'function' }
+  ])
 })
 
 test('a configuração: os valores por omissão do desenho', () => {
@@ -512,6 +521,7 @@ test('a configuração: os valores por omissão do desenho', () => {
     porta: 'auto',
     portaB330: 'auto',
     ensaio: false,
+    motorASeco: false,
     nosPorHz: 0.2,
     desvioVento: 0,
     fatorVento: 1,
@@ -694,4 +704,260 @@ test('o /estado traz o B330 tal como ele se diz', (t) => {
   assert.deepEqual(estado(p).b330, B330_ACHADO)
   p.stop()
   assert.deepEqual(estado(p).b330, { desligado: true }, 'parado, não há B330')
+})
+
+// --- As ordens do motor (LIGAR e PARAR): ecrã → este plugin → cabo → caixa 1 → rádio → caixa 2 -------
+
+const BOTOES = 'arlequin.motor.botoes'
+const CHAVE = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex') // uma chave só destes testes
+const VEZ = 123456789
+const PARADO = { ligar: true, parar: true, estado: 'Motor parado', ultima: null, ma: false, seco: false }
+
+// O estado das ordens como a caixa 2 o diz ($AQO): por omissão com chave, o painel ligado e o motor parado.
+const ordensDe = ({ vez = VEZ, vezUltima = 0, resultado = 0, rele = 0, seco = 0, fim = 0, faltaMs = 0, duracaoMs = 0, chave = 1, motor = 1, rpm = 0, rssi = -58 } = {}) =>
+  escrever('O', [vez, vezUltima, resultado, rele, seco, fim, faltaMs, duracaoMs, chave, motor, rpm, rssi])
+
+// O plugin com as duas caixas a falar e a caixa 2 a dizer o estado das ordens.
+function arrancarOrdens (t, opcoes = {}, { lerChave = () => CHAVE, estado = {} } = {}) {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: AGORA })
+  const m = montar(opcoes, { lerChave })
+  m.f.aoLinha(batimento(1))
+  m.f.aoLinha(batimento(2))
+  m.f.aoLinha(ordensDe(estado))
+  return m
+}
+
+// As rotas do plugin, pelo método e pelo caminho.
+function rotasDe (p) {
+  const rotas = {}
+  const registo = { get: (k, h) => { rotas[`GET ${k}`] = h }, post: (k, h) => { rotas[`POST ${k}`] = h } }
+  p.registerWithRouter({ ...registo, access: () => registo })
+  return rotas
+}
+
+// Uma resposta HTTP a fingir: guarda o código e o corpo.
+function respostaAFingir () {
+  const r = { codigo: 200, corpo: undefined }
+  r.status = (c) => { r.codigo = c; return r }
+  r.json = (j) => { r.corpo = j; return r }
+  return r
+}
+
+// Um pedido do ecrã: vem da página que o próprio servidor serviu.
+const DO_ECRA = { headers: { host: '192.168.4.1:3000', origin: 'http://192.168.4.1:3000' }, body: {} }
+const lerMotor = (p) => { const r = respostaAFingir(); rotasDe(p)['GET /motor']({ headers: {} }, r); return r.corpo }
+
+test('ordens: o que a caixa 2 diz chega ao ecrã como botões', (t) => {
+  const { app, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  assert.deepEqual(app.valores[BOTOES], PARADO)
+  assert.deepEqual(lerMotor(p), PARADO, 'o GET /motor diz o mesmo')
+  p.stop()
+})
+
+test('ordens: os botões saem de segundo a segundo e, pelo meio, só quando mudam', (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  let vezes = 0
+  const handle = app.handleMessage
+  app.handleMessage = (id, d) => { for (const u of d.updates) for (const v of u.values) if (v.path === BOTOES) vezes++; handle(id, d) }
+  t.mock.timers.tick(1000)
+  assert.equal(vezes, 1)
+  f.aoLinha(batimento(2))
+  f.aoLinha(ordensDe()) // o mesmo estado outra vez: nada de novo
+  assert.equal(vezes, 1)
+  f.aoLinha(ordensDe({ rpm: 900 })) // o motor pegou pelo botão do painel
+  assert.equal(vezes, 2, 'uma mudança sai logo, sem esperar pelo segundo')
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, estado: 'Motor a trabalhar' })
+  t.mock.timers.tick(1000)
+  assert.equal(vezes, 3)
+  p.stop()
+})
+
+test('ordens: o POST /motor/ligar assina a ordem com a chave e manda-a pelo cabo', async (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const r = respostaAFingir()
+  const pedido = rotasDe(p)['POST /motor/ligar'](DO_ECRA, r)
+  assert.deepEqual(f.enviadas, [escrever('C', ['ordem', ...camposDaOrdem(CHAVE, LIGAR, VEZ)])])
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, parar: false, estado: 'A enviar a ordem…' }, 'o ecrã sabe logo que a ordem saiu')
+  // a caixa 1 diz que a mandou pelo rádio, e a caixa 2 que a aceitou e fechou o relé
+  f.aoLinha(escrever('R', ['ordem', 'enviada']))
+  f.aoLinha(ordensDe({ vez: VEZ + 1, vezUltima: VEZ, resultado: RESULTADO.ACEITE, rele: LIGAR, faltaMs: 8000 }))
+  await pedido
+  assert.deepEqual([r.codigo, r.corpo], [200, { ok: true, texto: 'A dar ao arranque…', seco: false }])
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, estado: 'A dar ao arranque…' })
+  // o motor pegou: a caixa 2 largou o relé sozinha e diz como acabou
+  f.aoLinha(ordensDe({ vez: VEZ + 1, vezUltima: VEZ, resultado: RESULTADO.ACEITE, fim: FIM.PEGOU, duracaoMs: 1400, rpm: 850 }))
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, estado: 'Motor a trabalhar', ultima: 'Pegou em 1,4 s' })
+  p.stop()
+})
+
+test('ordens: o que a caixa 2 ia recusar responde 409 com a frase e nem sai pelo cabo', async (t) => {
+  const { f, p } = arrancarOrdens(t, {}, { estado: { rpm: 900 } })
+  t.mock.timers.tick(1000)
+  const r = respostaAFingir()
+  await rotasDe(p)['POST /motor/ligar'](DO_ECRA, r)
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'O motor já está a trabalhar', seco: false }])
+  assert.deepEqual(f.enviadas, [])
+  p.stop()
+})
+
+test('ordens: a recusa da caixa 2 e a da caixa 1 chegam ao ecrã por palavras', async (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const rotas = rotasDe(p)
+  let r = respostaAFingir()
+  let pedido = rotas['POST /motor/parar'](DO_ECRA, r)
+  f.aoLinha(ordensDe({ vez: VEZ + 1, vezUltima: VEZ, resultado: RESULTADO.ASSINATURA }))
+  await pedido
+  const frase = 'A caixa do motor não reconheceu a chave: é preciso dar-lha outra vez'
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: frase, seco: false }])
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ultima: frase, ma: true })
+  // a caixa 1 com o rádio desligado: a ordem nem sai dela
+  r = respostaAFingir()
+  pedido = rotas['POST /motor/parar'](DO_ECRA, r)
+  f.aoLinha(escrever('R', ['ordem', 'sem-radio']))
+  await pedido
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'O rádio da caixa dos instrumentos está desligado', seco: false }])
+  p.stop()
+})
+
+test('ordens: sem resposta, a ordem repete-se e ao fim desiste', async (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const r = respostaAFingir()
+  const pedido = rotasDe(p)['POST /motor/parar'](DO_ECRA, r)
+  for (let i = 0; i < TENTATIVAS; i++) t.mock.timers.tick(ESPERA)
+  await pedido
+  assert.equal(f.enviadas.length, TENTATIVAS)
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'A caixa do motor não respondeu à ordem', seco: false }])
+  assert.deepEqual([app.valores[BOTOES].ultima, app.valores[BOTOES].ma], ['A caixa do motor não respondeu à ordem', true], 'e fica à vista no ecrã')
+  p.stop()
+})
+
+test('ordens: o cabo que não aceita a escrita, e a caixa 1 calada', async (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const rotas = rotasDe(p)
+  f.aceita = false
+  let r = respostaAFingir()
+  await rotas['POST /motor/parar'](DO_ECRA, r)
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'O cabo da caixa dos instrumentos não aceitou a ordem', seco: false }])
+  f.aceita = true
+  f.enviadas.length = 0
+  t.mock.timers.tick(6000) // as caixas calaram-se; a falha de há 6 s ainda está à vista
+  assert.deepEqual(app.valores[BOTOES], {
+    ligar: false,
+    parar: false,
+    estado: 'Sem a caixa dos instrumentos (o cabo USB da caixa 1)',
+    ultima: 'O cabo da caixa dos instrumentos não aceitou a ordem',
+    ma: true,
+    seco: false
+  })
+  r = respostaAFingir()
+  await rotas['POST /motor/ligar'](DO_ECRA, r)
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'A caixa do motor não responde', seco: false }])
+  assert.deepEqual(f.enviadas, [], 'com o estado velho, nenhuma ordem sai')
+  p.stop()
+})
+
+test('ordens: a seco pela configuração, pelo ensaio, por uma caixa a fingir ou a pedido', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: AGORA })
+  const SECA = escrever('C', ['ordem', ...camposDaOrdem(CHAVE, PARAR | A_SECO, VEZ)])
+  const casos = [
+    { nome: 'motorASeco', opcoes: { motorASeco: true }, noBotao: true },
+    { nome: 'ensaio', opcoes: { ensaio: true }, noBotao: true },
+    { nome: 'a caixa do motor a fingir', opcoes: {}, sim2: 1, noBotao: true },
+    { nome: 'a pedido', opcoes: {}, corpo: { seco: true }, noBotao: false }
+  ]
+  for (const c of casos) {
+    const { app, f, p } = montar(c.opcoes, { lerChave: () => CHAVE })
+    f.aoLinha(batimento(1))
+    f.aoLinha(batimento(2, { sim: c.sim2 || 0 }))
+    f.aoLinha(ordensDe())
+    t.mock.timers.tick(1000)
+    assert.equal(app.valores[BOTOES].seco, c.noBotao, `${c.nome}: o ecrã sabe se as ordens vão a seco`)
+    const r = respostaAFingir()
+    const pedido = rotasDe(p)['POST /motor/parar']({ ...DO_ECRA, body: c.corpo || {} }, r)
+    assert.deepEqual(f.enviadas, [SECA], c.nome)
+    f.aoLinha(ordensDe({ vez: VEZ + 1, vezUltima: VEZ, resultado: RESULTADO.ACEITE, rele: PARAR, seco: 1, faltaMs: 4000 }))
+    await pedido
+    assert.deepEqual([r.codigo, r.corpo], [200, { ok: true, texto: 'A parar…', seco: true }], c.nome)
+    assert.equal(app.valores[BOTOES].seco, true, `${c.nome}: com o relé a seco, o ecrã di-lo`)
+    p.stop()
+  }
+})
+
+test('ordens: sem nada a seco, a ordem sai a valer', async (t) => {
+  const { f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const pedido = rotasDe(p)['POST /motor/parar']({ ...DO_ECRA, body: { seco: 'sim' } }, respostaAFingir())
+  assert.deepEqual(f.enviadas, [escrever('C', ['ordem', ...camposDaOrdem(CHAVE, PARAR, VEZ)])], 'só o true do corpo pede a seco')
+  p.stop()
+  await pedido
+})
+
+test('ordens: um pedido vindo de outra página é recusado', async (t) => {
+  const { f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const rotas = rotasDe(p)
+  for (const origin of ['http://outro.example', 'http://192.168.4.1:8080', 'null', 'lixo']) {
+    const r = respostaAFingir()
+    await rotas['POST /motor/ligar']({ headers: { host: '192.168.4.1:3000', origin }, body: {} }, r)
+    assert.deepEqual([r.codigo, r.corpo], [403, { erro: 'Pedido vindo de outra página: recusado' }], origin)
+  }
+  assert.deepEqual(f.enviadas, [], 'nenhuma ordem saiu')
+  // sem o cabeçalho (um programa do portátil, como os ensaios) passa; e sem corpo também
+  const pedido = rotas['POST /motor/parar']({ headers: { host: '127.0.0.1:3000' } }, respostaAFingir())
+  assert.equal(f.enviadas.length, 1)
+  p.stop()
+  await pedido
+})
+
+test('ordens: a chave do portátil relê-se do ficheiro sem reiniciar o servidor', (t) => {
+  let chave = null
+  let leituras = 0
+  const { app, f, p } = arrancarOrdens(t, {}, { lerChave: () => { leituras++; return chave } })
+  t.mock.timers.tick(1000)
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, parar: false, estado: 'O portátil ainda não tem a chave do motor' })
+  chave = CHAVE // o ensaio/chave.js acabou de a criar
+  for (let i = 0; i < 3; i++) {
+    f.aoLinha(batimento(1))
+    f.aoLinha(batimento(2))
+    f.aoLinha(ordensDe())
+    t.mock.timers.tick(1000)
+  }
+  assert.deepEqual(app.valores[BOTOES], PARADO)
+  assert.ok(leituras >= 2 && leituras <= 4, `o ficheiro não se lê a cada desenho (${leituras} leituras em 4 s)`)
+  p.stop()
+})
+
+test('ordens: parar o plugin acaba a ordem a caminho e tira os botões do ecrã', async (t) => {
+  const { app, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  const rotas = rotasDe(p)
+  const r = respostaAFingir()
+  const pedido = rotas['POST /motor/parar'](DO_ECRA, r)
+  p.stop()
+  await pedido
+  assert.deepEqual([r.codigo, r.corpo], [409, { erro: 'O programa das caixas parou', seco: false }])
+  assert.equal(app.valores[BOTOES], null)
+  // parado, as rotas dizem-no
+  assert.deepEqual(lerMotor(p), { ...PARADO, ligar: false, parar: false, estado: 'O programa das caixas está parado' })
+  const r2 = respostaAFingir()
+  await rotas['POST /motor/ligar'](DO_ECRA, r2)
+  assert.deepEqual([r2.codigo, r2.corpo], [503, { erro: 'O programa das caixas está parado' }])
+})
+
+test('ordens: arrancar outra vez não herda o estado das ordens de antes', (t) => {
+  const { app, f, p } = arrancarOrdens(t)
+  t.mock.timers.tick(1000)
+  p.stop()
+  p.start({})
+  f.aoEstado({ aberta: true, nome: 'COM7' })
+  f.aoLinha(batimento(1))
+  f.aoLinha(batimento(2))
+  t.mock.timers.tick(1000)
+  assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, parar: false, estado: 'À espera da caixa do motor…' })
+  p.stop()
 })

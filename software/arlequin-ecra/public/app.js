@@ -11,6 +11,7 @@ import { alarmeDaBarra, decidirSom, novaMemoriaSom, reporCalados, novaMemoriaCal
 import { podeRedesenhar, aoEnter, aoEscrever, guardarRolagem, reporRolagem, PAUSA_ROLAR_MS } from './lib/interacao.js'
 import { NIVEIS, PADRAO as BRILHO_PADRAO, nivelValido, mudarNivel } from './lib/brilho.js'
 import { criarAudio, retomar, comSom, chipSemSom } from './lib/som.js'
+import { novoSegurar } from './lib/segurar.js'
 import { falhaJanela, falhaCalar, falhaLargar } from './lib/erros.js'
 import carta from './paginas/carta.js'
 import instr from './paginas/instr.js'
@@ -24,6 +25,7 @@ import { motorEstado } from './paginas/comum.js'
 
 const PAGINAS = { carta, instr, ais, motor, viagem, diario, melhor, velas }
 const FALHA_CALAR_MS = 15000 // a falha do silenciar/reconhecer fica 15 s na barra
+const SEM_NOVAS_MS = 5000 // o servidor manda valores de segundo a segundo: calado há mais do que isto, não está a falar
 
 const store = criarStore()
 const parametros = new URLSearchParams(location.search)
@@ -92,6 +94,9 @@ function contexto () {
     notificacoes: [...store.notificacoes.values()],
     estado: app.estados[app.pagina],
     demo: parametros.has('demo'),
+    // o servidor está a falar agora (pela hora deste ecrã, não pela dele): um valor guardado de há minutos não
+    // serve para carregar num botão que mexe no motor
+    aoVivo: store.ligado && Date.now() - store.ultimaMensagem <= SEM_NOVAS_MS,
     noite: app.noite,
     // armazenamento do ecrã (as marcas das precauções da melhor rota, por cálculo)
     guardado,
@@ -295,6 +300,30 @@ document.addEventListener('click', async (ev) => {
   render(true)
 })
 
+// ---------- botões que só valem segurados (LIGAR e PARAR o motor; lib/segurar.js) ----------
+// A ação da página corre logo ao fim do tempo, ainda com o dedo lá: desenha-se já (o "A enviar a ordem…") e
+// outra vez quando a resposta chega.
+function cumprir (nome, dados) {
+  let feito
+  try { feito = PAGINAS[app.pagina].acao?.(nome, dados, contexto()) } catch (e) { registarErro(`ação ${nome}`, e) }
+  render(true)
+  Promise.resolve(feito).catch((e) => registarErro(`ação ${nome}`, e)).then(() => render(true))
+}
+const segurar = novoSegurar({ aoCumprir: cumprir })
+document.addEventListener('pointerdown', (ev) => {
+  const botao = ev.target.closest?.('[data-segurar]')
+  if (botao && ev.isPrimary !== false && !(ev.button > 0)) segurar.comecar(botao, ev.pointerId)
+})
+// o dedo saiu de cima do botão: larga (num ecrã de toque o alvo do evento fica o botão; conta o que está debaixo do dedo)
+document.addEventListener('pointermove', (ev) => {
+  if (segurar.aSegurar() && !segurar.dentro(document.elementFromPoint(ev.clientX, ev.clientY))) segurar.acabar(ev.pointerId)
+})
+for (const fim of ['pointerup', 'pointercancel']) document.addEventListener(fim, (ev) => segurar.acabar(ev.pointerId), { capture: true })
+window.addEventListener('blur', () => segurar.acabar())
+// segurar um botão não abre o menu do browser (no telemóvel, o toque demorado)
+document.addEventListener('contextmenu', (ev) => { if (ev.target.closest?.('[data-segurar]')) ev.preventDefault() })
+
+// ---------- teclado ----------
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return
   try { aoEnter(PAGINAS[app.pagina], contexto(), ev.target, render).catch((e) => registarErro('enter', e)) } catch (e) { registarErro('enter', e) }

@@ -275,9 +275,9 @@ export async function acao (nome, dados, ctx) {
     return true
   }
   if (nome === 'rota-sair-agora' || nome === 'rota-repetir') {
-    const base = e.ultimoPedido || (e.resultado?.destino?.id ? { destino: e.resultado.destino.id, tripulacao: e.resultado.tripulacao || 'so' } : null)
+    const base = e.ultimoPedido || (e.resultado?.destino?.id ? { destino: e.resultado.destino.id, tripulacao: e.resultado.tripulacao || 'so', pessoas: e.resultado.pessoas } : null)
     if (!base) { e.msg = 'Não sei o destino deste cálculo: faz um novo cálculo.'; e.msgErro = true; return true }
-    await calcular(ctx, { destino: base.destino, tripulacao: base.tripulacao, sairAgora: nome === 'rota-sair-agora' ? true : !!base.sairAgora })
+    await calcular(ctx, { destino: base.destino, tripulacao: base.tripulacao, pessoas: base.pessoas, sairAgora: nome === 'rota-sair-agora' ? true : !!base.sairAgora })
     return true
   }
   return false

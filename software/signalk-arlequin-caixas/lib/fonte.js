@@ -4,6 +4,7 @@
 // a porta 'auto', procura a caixa 1 pelo batimento dela (o número da porta COM muda de dia para dia).
 //
 // Quem a usa dá duas funções que não podem rebentar: aoLinha(texto) e aoEstado({ aberta, nome, motivo }).
+// E pode mandar linhas para lá com enviar(linha): é por onde seguem as ordens do motor ($AQC,ordem).
 //
 // A mesma fonte serve para outro aparelho ligado por USB (o B330, lib/b330.js): pede-se a velocidade
 // dele, o sinal que o confirma e o nome dele para as mensagens. Com duas procuras na mesma máquina, dá-se
@@ -142,17 +143,32 @@ function ligarSerie (SerialPort, nome, baud, ev, prazoDeLargar) {
         else aEspera.push(feito)
       }
       fechar()
+    },
+    // Manda texto para a porta. true: a biblioteca ficou com ele (um erro a escrever chega depois, como
+    // uma queda da porta); false: a porta não está em condições de o levar.
+    escrever (texto) {
+      if (largada || aAbrir || aFechar || livre || !porta.isOpen) return false
+      porta.write(texto)
+      return true
     }
   }
 }
 
 function ligarTcp (net, maquina, porto, ev) {
   const s = net.connect({ host: maquina, port: porto })
-  s.on('connect', ev.aoAbrir)
+  let ligada = false
+  s.on('connect', () => { ligada = true; ev.aoAbrir() })
   s.on('data', ev.aoBocado)
   s.on('error', (erro) => ev.aoCair(erro.message))
-  s.on('close', () => ev.aoCair('o outro lado fechou a ligação'))
-  return { largar (feito) { s.destroy(); if (feito) feito() } }
+  s.on('close', () => { ligada = false; ev.aoCair('o outro lado fechou a ligação') })
+  return {
+    largar (feito) { ligada = false; s.destroy(); if (feito) feito() },
+    escrever (texto) {
+      if (!ligada || s.destroyed) return false
+      s.write(texto)
+      return true
+    }
+  }
 }
 
 // porta: 'auto', o nome de uma porta série ('COM7', '/dev/ttyUSB0') ou 'tcp://máquina:porta'.
@@ -171,6 +187,7 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
   let fechada = false
   let marcada = null // a tentativa que ficou marcada
   let atual = null // o que está em curso: { largar() }
+  let certa = null // a sessão por onde se pode escrever: aberta e, na procura, já confirmada pelo sinal
   let serie = null
 
   const dizer = (estado) => { if (!fechada) aoEstado(estado) }
@@ -193,6 +210,7 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
   // feito do largar() só são chamados com a porta já largada pelo sistema.
   function sessao (nome, { aoAbrir, aoLinhaDela, aoPerder }) {
     let viva = true
+    let aberta = false
     let silencio = null
     let ligacao = null
     const partir = partidor((linha) => { if (viva) aoLinhaDela(linha) })
@@ -214,7 +232,7 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
       silencio = setTimeout(() => perder(`aberta mas calada há ${Math.round(calada / 1000)} s`), calada)
     }
     ligacao = abrir(nome, {
-      aoAbrir: () => { if (viva) { ouvir(); aoAbrir() } },
+      aoAbrir: () => { if (viva) { aberta = true; ouvir(); aoAbrir() } },
       aoBocado: (bytes) => { if (viva) { ouvir(); partir(bytes) } },
       aoCair: (motivo) => perder(explicar(motivo))
     })
@@ -222,6 +240,14 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
       largar (feito) {
         if (viva) acabar(feito)
         else largarLigacao(feito) // já perdida ou largada: só falta saber quando a porta fica livre
+      },
+      escrever (texto) {
+        if (!viva || !aberta || !ligacao) return false
+        try {
+          return ligacao.escrever(texto) === true
+        } catch {
+          return false // uma porta que rebenta ao escrever conta como porta que não leva a linha
+        }
       }
     }
   }
@@ -229,15 +255,17 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
   // Uma porta de nome certo (ou o TCP): abre, e quando a perde volta a tentar.
   function ligarFixa () {
     marcada = null
-    atual = sessao(alvo, {
-      aoAbrir: () => dizer({ aberta: true, nome: alvo }),
+    const s = sessao(alvo, {
+      aoAbrir: () => { certa = s; dizer({ aberta: true, nome: alvo }) },
       aoLinhaDela: aoLinha,
       aoPerder: (motivo) => {
         atual = null
+        if (certa === s) certa = null
         dizer({ aberta: false, nome: alvo, motivo })
         marcar(ligarFixa)
       }
     })
+    atual = s
   }
 
   // Abre uma porta e espera pelo sinal de quem se procura (o batimento da caixa 1). Resolve true se
@@ -263,6 +291,7 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
           if (!confirma(linha)) return
           confirmada = true
           clearTimeout(prazo)
+          certa = s
           dizer({ aberta: true, nome })
           aoLinha(linha)
           resolve(true)
@@ -270,6 +299,7 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
         aoPerder: (motivo) => {
           clearTimeout(prazo)
           atual = null
+          if (certa === s) certa = null
           if (!confirmada) return resolve(false)
           dizer({ aberta: false, nome, motivo })
           marcar(procurar)
@@ -322,9 +352,17 @@ function abrirFonte ({ porta, aoLinha, aoEstado, baud = BAUD, confirma = eDaCaix
     fechar () {
       if (fechada) return
       fechada = true
+      certa = null
       clearTimeout(marcada)
       if (atual) atual.largar()
       atual = null
+    },
+    // Manda uma linha ao aparelho (um comando $AQC para a caixa 1). Devolve true se a porta a levou;
+    // false se não há porta aberta ou se, na procura, ainda não se sabe de quem ela é: nunca se escreve
+    // para uma porta só por estar aberta (podia ser o B330, ou outro aparelho qualquer).
+    enviar (linha) {
+      if (fechada || !certa) return false
+      return certa.escrever(`${linha}\n`)
     }
   }
 }

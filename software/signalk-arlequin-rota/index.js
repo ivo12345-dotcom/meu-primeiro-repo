@@ -5,7 +5,8 @@
 //
 // REST (/plugins/signalk-arlequin-rota), com a segurança do SignalK ligada: os GET pedem uma sessão
 // (readonly) e os POST um utilizador "read/write" (router.access; sem ele, só admin):
-//   POST /calcular { destino, tripulacao: 'so' | 'acompanhado', sairAgora } → 202 { id }
+//   POST /calcular { destino, tripulacao: 'so' | 'acompanhado', pessoas?: 1 | 2 | 3, sairAgora } → 202 { id }
+//        (pessoas: quantos vão a bordo, lib/tripulacao.js; 1 com "so", 2 ou 3 com "acompanhado")
 //        (409 se já houver um a calcular; 503 com o plugin parado)
 //   GET  /resultado/:id → { estado: 'a calcular' | 'pronto' | 'erro', progresso, texto, resultado?, erro?,
 //        envioEmTerra: { idCalculo, indice, contactos, alarme } | null } (envioEmTerra: o último plano entregue
@@ -35,7 +36,7 @@
 //   avisos: o que o Ivo deve saber mas não impede o envio (sem o telefone dele na configuração, o
 //   plano diz só "liga ao Ivo").
 //   GET  /plano-ativo → 404 sem plano { ok: false, erro, envioEmTerra, relogioDesacertadoS }; com ele { agora,
-//        estado, pausadoDe, ativadoEm, destino: { id, nome, lat, lon }, tripulacao, idCalculo,
+//        estado, pausadoDe, ativadoEm, destino: { id, nome, lat, lon }, tripulacao, pessoas, idCalculo,
 //        indice, alternativa: { id, nome }, partida, saida, chegou, atrasoMin (arredondado para cima, como o
 //        aviso do recalcula), proximo: { texto, hora } | null, chegadaAgora, chegadaPlano, chegadaNoite,
 //        recursos: { gasoleoChegadaL, bateriaChegadaPct, semLeitura (os dois sem leitura), gasoleoSemLeitura,
@@ -163,6 +164,7 @@ const cenarios = require('./lib/cenarios')
 const energiaPlano = require('./lib/energia')
 const seguranca = require('./lib/seguranca')
 const { slug } = require('./lib/slug')
+const { lerPessoas } = require('./lib/tripulacao')
 // os modelos da AI pelo caminho relativo (auditoria I-37), como o lib/base.js faz com a polar e, desde 03/10, o
 // lib/cenarios.js: instalado com "npm install <pasta>" (o npm 11 só liga a pasta e não instala as dependências
 // dela), o pacote signalk-arlequin-ia não está no node_modules da rota. (Só os testes da rota o pedem ainda pelo
@@ -1111,6 +1113,8 @@ module.exports = function (app, deps = {}) {
       // o cais (para o Recalcular de um destino avulso, sem id)
       destino: { id: p.destino?.id ?? null, nome: p.destino?.nome ?? null, lat: p.destino?.cais?.lat ?? null, lon: p.destino?.cais?.lon ?? null },
       tripulacao: p.tripulacao,
+      // quantos vão a bordo (1, 2 ou 3; null: um plano antigo, que não o dizia) — o Recalcular do ecrã manda-os outra vez
+      pessoas: p.pessoas ?? null,
       idCalculo: p.idCalculo,
       indice: p.indice,
       alternativa: { id: p.alternativa.id, nome: p.alternativa.nome },
@@ -1215,7 +1219,7 @@ module.exports = function (app, deps = {}) {
     // sem SoC (inst.socPct null) da mesma maneira (05/10): "estado da bateria desconhecido: confirma a carga".
     const inst = instrumentos(oo)
     const r = await calculo.calcular(
-      { instrumentos: inst, destino, tripulacao: pedido.tripulacao, sairAgora: pedido.sairAgora, agora: relogio() },
+      { instrumentos: inst, destino, tripulacao: pedido.tripulacao, pessoas: pedido.pessoas, sairAgora: pedido.sairAgora, agora: relogio() },
       {
         costa, polar, modelos, versoes, obterPrevisao: obterPrevisaoCom(oo, pastaDados),
         opcoes: {
@@ -1424,6 +1428,10 @@ module.exports = function (app, deps = {}) {
       const b = eObjeto(req.body) ? req.body : {}
       const tripulacao = b.tripulacao
       if (tripulacao !== 'so' && tripulacao !== 'acompanhado') return res.status(400).json({ ok: false, erro: 'tripulacao tem de ser "so" ou "acompanhado"' })
+      // quantos vão a bordo (1, 2 ou 3; um pedido antigo não o diz)
+      const lido = lerPessoas(b.pessoas, tripulacao)
+      if (lido.erro) return res.status(400).json({ ok: false, erro: lido.erro })
+      const pessoas = lido.pessoas
       const destino = b.destino
       const destinoOk = (typeof destino === 'string' && destino) || (eObjeto(destino) && Number.isFinite(destino.lat) && Number.isFinite(destino.lon))
       if (!destinoOk) return res.status(400).json({ ok: false, erro: 'falta o destino (id, "rota-ativa" ou { lat, lon, nome })' })
@@ -1431,9 +1439,9 @@ module.exports = function (app, deps = {}) {
       if (aCorrer) return res.status(409).json({ ok: false, erro: 'já há um cálculo a correr', id: aCorrer })
       const id = crypto.randomUUID()
       aCorrer = id
-      guardarTrabalho(id, { estado: 'a calcular', progresso: 0, texto: 'a começar', pedido: { destino, tripulacao, sairAgora: !!b.sairAgora }, criado: new Date(relogio()).toISOString() })
+      guardarTrabalho(id, { estado: 'a calcular', progresso: 0, texto: 'a começar', pedido: { destino, tripulacao, pessoas, sairAgora: !!b.sairAgora }, criado: new Date(relogio()).toISOString() })
       estadoPlugin('A calcular a melhor rota…')
-      executar(id, { destino, tripulacao, sairAgora: !!b.sairAgora })
+      executar(id, { destino, tripulacao, pessoas, sairAgora: !!b.sairAgora })
         .catch(e => { const t = trabalhos.get(id); if (t) { t.estado = 'erro'; t.erro = motivoInterno(e, 'calcular') } })
         .finally(() => {
           aCorrer = null

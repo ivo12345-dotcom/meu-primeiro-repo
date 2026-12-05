@@ -59,7 +59,7 @@ const semEspacos = (s) => s.replace(/\s+/g, ' ')
 // o resultado pronto, como o estado da página depois de "A calcular"
 const comResultado = (r, extra = {}) => ({ vista: 'resultado', resultado: r, idCalculo: 'calc-1', selecionada: 0, ultimoPedido: { destino: r.destino.id, tripulacao: r.tripulacao, sairAgora: false }, ...extra })
 
-test('Pedir: os portos do mais perto para o mais longe, só eu / 2 ou mais, Calcular; de dia e de noite sem null/NaN', async () => {
+test('Pedir: os portos do mais perto para o mais longe, só eu / eu e mais 1 / eu e mais 2, Calcular; de dia e de noite sem null/NaN', async () => {
   for (const noite of [false, true]) {
     const ctx = contexto({ respostas: { [`GET ${ROTA}/destinos`]: { destinos: DESTINOS } }, noite })
     melhor.aoEntrar(ctx)
@@ -73,8 +73,10 @@ test('Pedir: os portos do mais perto para o mais longe, só eu / 2 ou mais, Calc
     assert.ok(html.indexOf('>Peniche<') < html.indexOf('data-id="nazare"'))
     assert.equal(nomes[0], 'nazare')
     assert.ok(nomes.indexOf('cascais') < nomes.indexOf('olhao'))
-    assert.match(html, /Só eu/)
-    assert.match(html, /2 ou mais/)
+    // decisão do Ivo de 05/12: três botões, por esta ordem, e "só eu" escolhido à partida
+    assert.deepEqual([...html.matchAll(/<button class="acao( go)?" data-acao="rota-tripulacao" data-t="([a-z]+)" data-n="(\d)">([^<]+)<\/button>/g)].map(m => [m[4], m[2], m[3], !!m[1]]),
+      [['Só eu', 'so', '1', true], ['Eu e mais 1', 'acompanhado', '2', false], ['Eu e mais 2', 'acompanhado', '3', false]])
+    assert.doesNotMatch(html, /2 ou mais/)
     assert.match(html, /data-acao="rota-calcular"/)
     assert.match(html, /\+ acrescentar/)
     assert.match(html, /\d+ MN/)
@@ -141,10 +143,10 @@ test('Calcular → A calcular (de 1 em 1 s, com o progresso) → Resultado', asy
   }
   const ctx = contexto({ respostas })
   await melhor.acao('rota-destino', { id: 'nazare' }, ctx)
-  await melhor.acao('rota-tripulacao', { t: 'acompanhado' }, ctx)
-  assert.match(melhor.render(ctx), /class="acao go" data-acao="rota-tripulacao" data-t="acompanhado"/)
+  await melhor.acao('rota-tripulacao', { t: 'acompanhado', n: '2' }, ctx)
+  assert.match(melhor.render(ctx), /class="acao go" data-acao="rota-tripulacao" data-t="acompanhado" data-n="2"/)
   await melhor.acao('rota-calcular', {}, ctx)
-  assert.deepEqual(ctx.pedidos.find(p => p.method === 'POST').body, { destino: 'nazare', tripulacao: 'acompanhado', sairAgora: false })
+  assert.deepEqual(ctx.pedidos.find(p => p.method === 'POST').body, { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 2, sairAgora: false })
   const aCalcular = melhor.render(ctx)
   assert.match(aCalcular, /A calcular/)
   assert.match(aCalcular, /a simular a partida às 18:30 \(3 de 17\)/)
@@ -283,10 +285,46 @@ test('Ativar esta rota: POST /ativar com a selecionada → a página passa ao Le
   assert.match(melhor.render(falha), /não ativei a rota: \/x respondeu 500/)
 })
 
+test('Tripulação: só eu, eu e mais 1, eu e mais 2 — o botão escolhido fica marcado e o pedido leva as pessoas a bordo', async () => {
+  const pedido = async (dados) => {
+    const ctx = contexto({ respostas: { [`POST ${ROTA}/calcular`]: { id: 'calc-9' }, [`GET ${ROTA}/resultado/calc-9`]: { estado: 'a calcular', progresso: 0.1, texto: 'a começar' } } })
+    await melhor.acao('rota-destino', { id: 'nazare' }, ctx)
+    if (dados) await melhor.acao('rota-tripulacao', dados, ctx)
+    const marcado = [...melhor.render(ctx).matchAll(/<button class="acao go" data-acao="rota-tripulacao" data-t="[a-z]+" data-n="(\d)">/g)].map(m => m[1])
+    await melhor.acao('rota-calcular', {}, ctx)
+    return { marcado, corpo: ctx.pedidos.find(p => p.method === 'POST').body }
+  }
+  assert.deepEqual(await pedido(null), { marcado: ['1'], corpo: { destino: 'nazare', tripulacao: 'so', pessoas: 1, sairAgora: false } })
+  assert.deepEqual(await pedido({ t: 'so', n: '1' }), { marcado: ['1'], corpo: { destino: 'nazare', tripulacao: 'so', pessoas: 1, sairAgora: false } })
+  assert.deepEqual(await pedido({ t: 'acompanhado', n: '2' }), { marcado: ['2'], corpo: { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 2, sairAgora: false } })
+  assert.deepEqual(await pedido({ t: 'acompanhado', n: '3' }), { marcado: ['3'], corpo: { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 3, sairAgora: false } })
+  // os guiões antigos (o vídeo, as capturas) só mandam o "t": acompanhado sem número é eu e mais 1
+  assert.deepEqual(await pedido({ t: 'acompanhado' }), { marcado: ['2'], corpo: { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 2, sairAgora: false } })
+  assert.deepEqual(await pedido({ t: 'so' }), { marcado: ['1'], corpo: { destino: 'nazare', tripulacao: 'so', pessoas: 1, sairAgora: false } })
+  // um número que não existe não passa: fica só eu (o lado dos limites mais apertados)
+  assert.deepEqual(await pedido({ t: 'acompanhado', n: '9' }), { marcado: ['1'], corpo: { destino: 'nazare', tripulacao: 'so', pessoas: 1, sairAgora: false } })
+})
+
+test('Sair agora mesmo assim e Tentar outra vez: as pessoas a bordo do cálculo anterior vão outra vez no pedido', async () => {
+  const respostas = { [`POST ${ROTA}/calcular`]: { id: 'calc-2' }, [`GET ${ROTA}/resultado/calc-2`]: { estado: 'pronto', resultado: FUGA } }
+  // o último pedido deste ecrã
+  let ctx = contexto({ estado: comResultado(CANAL, { ultimoPedido: { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 3, sairAgora: false } }), respostas })
+  await melhor.acao('rota-sair-agora', {}, ctx)
+  assert.deepEqual(ctx.pedidos[0].body, { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 3, sairAgora: true })
+  // sem ele (a página abriu com o resultado já feito): as do resultado
+  ctx = contexto({ estado: comResultado({ ...CANAL, tripulacao: 'acompanhado', pessoas: 2 }, { ultimoPedido: null }), respostas })
+  await melhor.acao('rota-sair-agora', {}, ctx)
+  assert.deepEqual(ctx.pedidos[0].body, { destino: 'nazare', tripulacao: 'acompanhado', pessoas: 2, sairAgora: true })
+  // um resultado antigo, acompanhado e sem o número: o pedido vai sem ele (o plugin fica com "2 ou mais")
+  ctx = contexto({ estado: comResultado({ ...CANAL, tripulacao: 'acompanhado' }, { ultimoPedido: null }), respostas })
+  await melhor.acao('rota-sair-agora', {}, ctx)
+  assert.deepEqual(ctx.pedidos[0].body, { destino: 'nazare', tripulacao: 'acompanhado', sairAgora: true })
+})
+
 test('Sair agora mesmo assim: recalcula com sairAgora: true', async () => {
   const ctx = contexto({ estado: comResultado(CANAL), respostas: { [`POST ${ROTA}/calcular`]: { id: 'calc-2' }, [`GET ${ROTA}/resultado/calc-2`]: { estado: 'pronto', resultado: FUGA } } })
   await melhor.acao('rota-sair-agora', {}, ctx)
-  assert.deepEqual(ctx.pedidos[0].body, { destino: 'nazare', tripulacao: 'so', sairAgora: true })
+  assert.deepEqual(ctx.pedidos[0].body, { destino: 'nazare', tripulacao: 'so', pessoas: 1, sairAgora: true })
   assert.equal(ctx.estado.vista, 'resultado')
   assert.match(melhor.render(ctx), /Não recomendado sozinho/)
 })
@@ -558,9 +596,9 @@ test('409: segue o cálculo que já corria, e o "Sair agora"/"Tentar outra vez" 
   })
   await melhor.acao('rota-calcular', {}, ctx)
   assert.equal(ctx.estado.vista, 'resultado')
-  assert.deepEqual(ctx.estado.ultimoPedido, { destino: FUGA.destino.id, tripulacao: FUGA.tripulacao, sairAgora: FUGA.sairAgora })
+  assert.deepEqual(ctx.estado.ultimoPedido, { destino: FUGA.destino.id, tripulacao: FUGA.tripulacao, pessoas: 1, sairAgora: FUGA.sairAgora })
   await melhor.acao('rota-sair-agora', {}, ctx)
-  assert.deepEqual(ctx.pedidos.filter(p => p.method === 'POST')[1].body, { destino: FUGA.destino.id, tripulacao: FUGA.tripulacao, sairAgora: true })
+  assert.deepEqual(ctx.pedidos.filter(p => p.method === 'POST')[1].body, { destino: FUGA.destino.id, tripulacao: FUGA.tripulacao, pessoas: 1, sairAgora: true })
   // o seguido acaba em erro: não há "Tentar outra vez" (não se sabe o destino dele)
   const e = contexto({ estado: comResultado(CANAL, { escolhido: 'nazare' }), respostas: { [`POST ${ROTA}/calcular`]: Object.assign(erroHttp(409, 'já há um cálculo a correr'), { corpo: { id: 'calc-0' } }), [`GET ${ROTA}/resultado/calc-0`]: { estado: 'erro', erro: 'sem rede' } } })
   await melhor.acao('rota-calcular', {}, e)

@@ -20,6 +20,7 @@ function portasAFingir ({ lista = [], naoAbrem = {}, naoFecham = {}, aoAbrir = {
       this.opcoes = opcoes
       this.path = opcoes.path
       this.isOpen = false
+      this.escritas = [] // o que o programa mandou para a porta
       criadas.push(this)
     }
 
@@ -46,7 +47,7 @@ function portasAFingir ({ lista = [], naoAbrem = {}, naoFecham = {}, aoAbrir = {
       })
     }
 
-    write () {}
+    write (dados) { this.escritas.push(String(dados)); return true }
 
     static list () {
       listagens++

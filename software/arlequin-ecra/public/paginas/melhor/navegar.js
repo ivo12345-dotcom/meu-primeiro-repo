@@ -306,7 +306,7 @@ export async function acao (nome, dados, ctx) {
     const noMar = p.estado === 'a navegar' || (p.estado === 'pausado' && p.pausadoDe === 'a navegar')
     // sai do Leme (como "Novo cálculo"): o Resultado, onde Ativar substitui o plano
     Object.assign(e, { novo: true, ativada: false, erro: null, msg: null, plano: null })
-    await calcular(ctx, { destino, tripulacao: p.tripulacao === 'acompanhado' ? 'acompanhado' : 'so', sairAgora: noMar })
+    await calcular(ctx, { destino, tripulacao: p.tripulacao, pessoas: p.pessoas, sairAgora: noMar })
     return true
   }
   return false

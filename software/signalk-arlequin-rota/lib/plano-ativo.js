@@ -4,7 +4,7 @@
 //
 // criarPlano({ idCalculo, resultado, indice, href, aproximacao?, envio?, agora }) → plano:
 //   { versao: 1, idCalculo, indice, ativadoEm, href, estado, pausadoDe, saida, chegou, fechadoEm,
-//     tripulacao, alternativa: { id, nome, propulsao, semVela, partida, chegada, milhas, horas,
+//     tripulacao, pessoas, alternativa: { id, nome, propulsao, semVela, partida, chegada, milhas, horas,
 //     gasoleoL, pontosRota, rasto, eventos }, destino: { id, nome, aproximacao, cais: { lat, lon } },
 //     partida: { nome, lat, lon }, desistencia, desistenciaResumo,
 //     envio: null | { contactos: [nome], alarme: iso, pedido, enviadoEm } }
@@ -47,6 +47,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const c = require('./costa')
 const { escreverAtomico } = require('./previsao')
+const { pessoasDe } = require('./tripulacao')
 
 const MIN = 60000
 const FICHEIRO = 'plano-ativo.json'
@@ -86,6 +87,8 @@ function criarPlano ({ idCalculo, resultado, indice, href, aproximacao = null, e
     chegou: null,
     fechadoEm: null,
     tripulacao: resultado.tripulacao === 'acompanhado' ? 'acompanhado' : 'so',
+    // quantos vão a bordo (1, 2 ou 3; null: acompanhado, de um cálculo antigo que não o dizia)
+    pessoas: pessoasDe(resultado.pessoas, resultado.tripulacao === 'acompanhado' ? 'acompanhado' : 'so'),
     alternativa: {
       id: alt.id,
       nome: alt.nome,

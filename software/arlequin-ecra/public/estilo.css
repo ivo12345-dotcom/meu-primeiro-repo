@@ -223,6 +223,15 @@ body.noite .caixa-erro { color: var(--faixa-texto); }
 tr[data-acao] { cursor: pointer; }
 .acao[disabled] { opacity: .4; cursor: not-allowed; }
 .acao.grande { font-size: 1.6rem; padding: 1rem; }
+/* LIGAR e PARAR o motor: só valem segurados (lib/segurar.js, SEGURAR_MS). Enquanto o dedo lá está, uma barra enche
+   o fundo do botão durante esse tempo; o dedo pode mexer-se em cima do botão sem a página rolar nem abrir o menu. */
+.segurar { position: relative; overflow: hidden; flex: 1 1 8rem; min-height: 44px; touch-action: none; -webkit-touch-callout: none; }
+.segurar::after { content: ''; position: absolute; left: 0; bottom: 0; height: .45rem; width: 0; background: var(--texto); }
+.segurar.a-segurar::after { width: 100%; transition: width 1200ms linear; }
+/* As frases do mosaico do LIGAR e PARAR: lado a lado enquanto cabem; num ecrã estreito (o telemóvel) cada uma passa
+   inteira para a sua linha, em vez de se partirem as duas ao meio como numa .linha. */
+.partes { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .8rem; }
+.motor-estado { font-weight: bold; font-size: 1.4rem; }
 .mapa-caixa { display: flex; align-items: center; justify-content: center; padding: .2rem; }
 svg.mapa { width: 100%; height: 100%; }
 td.hora-col { width: 8.5rem; white-space: nowrap; color: var(--texto-2); }

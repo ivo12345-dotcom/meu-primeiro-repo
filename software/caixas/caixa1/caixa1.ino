@@ -1,5 +1,6 @@
 // ARLEQUIN · caixa 1 (instrumentos): roda do log, vento, sensor de movimento e o que a caixa 2 lhe
-// passa pelo rádio, tudo mandado ao portátil por USB em linhas de texto.
+// passa pelo rádio, tudo mandado ao portátil por USB em linhas de texto. No outro sentido, leva pelo rádio
+// à caixa 2 as ordens assinadas do portátil para LIGAR e PARAR o motor (comando "ordem").
 //
 // Desenho: docs/superpowers/specs/2026-11-20-sistema-no-portatil-design.md
 // Plano:   docs/superpowers/plans/2026-11-23-sistema-no-portatil-parte2-caixas.md
@@ -159,6 +160,10 @@ static bool obedece(const char *linha) {
     AQ_TEXTO(texto, "radio", RADIO_FORMATO);
     radioEstado(texto, sizeof(texto));
     responde(nome, texto);
+  } else if (strcmp(nome, "ordem") == 0 && quantos == 4) {
+    // uma ordem assinada pelo portátil para os relés da caixa 2 (LIGAR ou PARAR o motor): segue pelo rádio
+    // tal como veio (radio1.h). A resposta só diz se saiu pelo rádio; o que a caixa 2 fez dela vem no $AQO
+    responde(nome, radioMandaOrdem(v[0], (uint32_t)v[1], (uint32_t)v[2], (uint32_t)v[3]));
   } else if (strcmp(nome, "surto") == 0 && quantos == 4) {
     // linhas com um número certo de bytes, para pôr à prova a ponte USB (ensaio.h)
     responde(nome, ensaioSurto(v[0], v[1], v[2], v[3]) ? "ok" : "fora-dos-limites");

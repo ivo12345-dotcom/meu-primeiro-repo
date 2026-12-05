@@ -1,6 +1,10 @@
 // O rádio do lado da caixa 1: manda o farol e passa ao portátil o que a caixa 2 mandar.
 //   por cada batimento da caixa 2:  $AQB,2,<ms dela>,<versão>,<a fingir>,<força do rádio em dBm>,<perdidos>
 //   por cada trama do motor:        (s.µs) can1 ID#DADOS*HH, com a hora da caixa 2
+//   por cada estado das ordens:     $AQO,<vez>,<vez da última ordem>,<resultado>,<relé fechado>,<a seco>,
+//                                   <como acabou>,<falta, ms>,<durou, ms>,<tem chave>,<vê o motor>,<rpm>,<dBm>
+// No outro sentido leva as ordens do portátil para os relés da caixa 2 (comando "ordem"), tal como vêm:
+// esta caixa não tem chave nem vê se a ordem vale. Quem decide é a caixa 2 (caixa2/ordens.h).
 // Os pacotes chegam numa tarefa do rádio; passam para o ciclo principal por uma fila, porque só ele
 // escreve na porta. Fila cheia conta em perdidos.
 //
@@ -65,6 +69,26 @@ inline void radioEstado(char *texto, size_t tamanho) {
   snprintf(texto, tamanho, RADIO_FORMATO, radioLigado ? 1 : 0, (unsigned long)radioRepostos, (unsigned long)radioFilaCheia, (unsigned long)radioPerdidos.total);
 }
 
+// Manda pelo rádio uma ordem assinada pelo portátil para os relés da caixa 2. Vai a todos, como o farol
+// (esta caixa não guarda o endereço de ninguém), e duas vezes seguidas, porque o que se manda a todos não
+// tem confirmação nem repetição do rádio: a caixa 2 só obedece à primeira cópia que lhe chegar. Devolve o
+// que se responde ao comando.
+inline const char *radioMandaOrdem(long qual, uint32_t vez, uint32_t a, uint32_t b) {
+  if (qual < 0 || qual > 255) return "fora-dos-limites";
+  if (!radioLigado) return "sem-radio";
+  AqPacoteOrdem o;
+  o.qual = (uint8_t)qual;
+  o.vez = vez;
+  o.a = a;
+  o.b = b;
+  bool saiu = false;
+  for (int i = 0; i < 2; i++) {
+    aqCabecalho(o.c, AQ_ORDEM, radioArranque, radioOrdem++);
+    if (esp_now_send(AQ_TODOS, (const uint8_t *)&o, sizeof(o)) == ESP_OK) saiu = true;
+  }
+  return saiu ? "enviada" : "falhou";
+}
+
 // O número de ordem deste pacote da caixa 2: conta os saltos, e recomeça a contar se ela recomeçou.
 static void radioConta(const AqCabecalho *c) {
   if (!radioConhece2 || c->arranque != radioArranque2) {
@@ -99,6 +123,25 @@ static void radioTrata(const RadioPacote &p) {
       const AqTrama &x = t->tramas[i];
       aqMotor(Serial, x.s, x.us, x.id & 0x1FFFFFFFUL, x.dados, x.quantos);
     }
+  } else if (c->tipo == AQ_ESTADO && p.n >= sizeof(AqPacoteEstado)) {
+    // o estado das ordens do motor: passa ao portátil tal como veio, com a força do rádio no fim
+    const AqPacoteEstado *e = (const AqPacoteEstado *)p.dados;
+    radioConta(c);
+    const int rssi = p.rssi > 0 ? 0 : (p.rssi < -127 ? -127 : p.rssi);
+    AqLinha("O")
+      .u(e->vez)
+      .u(e->vezUltima)
+      .i(e->resultado)
+      .i(e->rele)
+      .i(e->seco ? 1 : 0)
+      .i(e->fim)
+      .u(e->faltaMs)
+      .u(e->duracaoMs)
+      .i(e->chave ? 1 : 0)
+      .i(e->motor ? 1 : 0)
+      .u(e->rpm)
+      .i(rssi)
+      .manda(Serial);
   }
 }
 

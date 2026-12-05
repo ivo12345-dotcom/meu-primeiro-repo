@@ -203,7 +203,7 @@ test('Recalcular: um cálculo novo de onde estás para o mesmo destino e tripula
   })
   await melhor.acao('rota-recalcular', {}, ctx)
   // decisão 6 (Ivo): a navegar, só a partida imediata (sairAgora: true; o plugin mantém o "Volta ou abriga-te")
-  assert.deepEqual(ctx.pedidos.find(p => p.method === 'POST'), { url: `${ROTA}/calcular`, method: 'POST', body: { destino: 'peniche', tripulacao: 'so', sairAgora: true } })
+  assert.deepEqual(ctx.pedidos.find(p => p.method === 'POST'), { url: `${ROTA}/calcular`, method: 'POST', body: { destino: 'peniche', tripulacao: 'so', pessoas: 1, sairAgora: true } })
   await esperar()
   let html = melhor.render(ctx)
   assert.match(html, /data-acao="rota-ativar"/, 'o Resultado')
@@ -215,6 +215,10 @@ test('Recalcular: um cálculo novo de onde estás para o mesmo destino e tripula
   const av = await leme({ ...PLANO, destino: { id: null, nome: 'Baía', lat: 38.5, lon: -9.1 }, tripulacao: 'acompanhado' }, { respostas: { [`POST ${ROTA}/calcular`]: { id: 'calc-3' } } })
   await melhor.acao('rota-recalcular', {}, av)
   assert.deepEqual(av.pedidos.find(p => p.method === 'POST').body, { destino: { lat: 38.5, lon: -9.1, nome: 'Baía' }, tripulacao: 'acompanhado', sairAgora: true })
+  // as pessoas a bordo do plano (05/12: só eu, eu e mais 1, eu e mais 2) vão outra vez no pedido
+  const tres = await leme({ ...PLANO, tripulacao: 'acompanhado', pessoas: 3 }, { respostas: { [`POST ${ROTA}/calcular`]: { id: 'calc-4' } } })
+  await melhor.acao('rota-recalcular', {}, tres)
+  assert.deepEqual(tres.pedidos.find(p => p.method === 'POST').body, { destino: 'peniche', tripulacao: 'acompanhado', pessoas: 3, sairAgora: true })
 })
 
 test('rota mudada (pausado): a caixa "a rota ativa já não é a do plano: terminar o plano?" com Terminar e Continuar, mesmo sem rota ativa; Continuar faz o POST', async () => {

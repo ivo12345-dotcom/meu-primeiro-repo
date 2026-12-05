@@ -29,6 +29,7 @@ const { gpxRota } = require('./gpx')
 // a função partilhada do lib/costa.js (auditoria M-19)
 const { sitio } = require('./costa')
 const { slug } = require('./slug')
+const { textoTripulacao } = require('./tripulacao')
 // o limiar do "só motor" é o do veredicto (auditoria M-20: um só número)
 const { LIMIAR_VELA_H } = require('./decisao')
 
@@ -187,7 +188,7 @@ function montarPlano ({ resultado, indice = 0, barco = {}, telefones = {}, agora
     `Destino: ${destino || SEM}`,
     `Rota: ${rotaTexto(alt)}`,
     `Chegada provável: ${hl(alt.chegada?.p50)} (o mais tarde: ${hl(alt.chegada?.p90)})`,
-    `Tripulação: ${r.tripulacao === 'acompanhado' ? '2 ou mais' : 'só eu'}`
+    `Tripulação: ${textoTripulacao(r)}`
   ]
   // os abrigos pelo caminho (os da desistência, sem a partida e o destino): só na 1.ª alternativa,
   // a única para que se calculam os pontos de desistência

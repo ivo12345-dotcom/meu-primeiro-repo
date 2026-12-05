@@ -44,6 +44,37 @@ test('POST /ativar cria o plano ativo (gravado em plano-ativo.json) com o href d
   p.stop()
 })
 
+test('as pessoas a bordo (05/12: só eu, eu e mais 1, eu e mais 2) vão do pedido para o resultado, para o plano gravado e para o plano que o ecrã lê', async () => {
+  const app = appFalso()
+  const { p, r } = plugin(app)
+  p.start({ pasta: path.join(app.dir, 'dados') })
+  const recusado = async (corpo) => chamar(r.post['/calcular'], { body: { destino: 'alges', ...corpo } })
+  for (const corpo of [{ tripulacao: 'acompanhado', pessoas: 4 }, { tripulacao: 'acompanhado', pessoas: '2' }, { tripulacao: 'acompanhado', pessoas: 0 }]) {
+    const x = await recusado(corpo)
+    assert.equal(x.code, 400, JSON.stringify(corpo))
+    assert.equal(x.erro, 'pessoas tem de ser 1, 2 ou 3')
+  }
+  for (const corpo of [{ tripulacao: 'so', pessoas: 2 }, { tripulacao: 'acompanhado', pessoas: 1 }]) {
+    const x = await recusado(corpo)
+    assert.equal(x.code, 400, JSON.stringify(corpo))
+    assert.match(x.erro, /pessoas não bate com a tripulacao/)
+  }
+  // eu e mais 1
+  const { id, resultado } = await calcular(r, { destino: 'alges', tripulacao: 'acompanhado', pessoas: 2 })
+  assert.deepEqual([resultado.tripulacao, resultado.pessoas], ['acompanhado', 2])
+  assert.equal((await chamar(r.post['/ativar'], { body: { id, alternativa: 0 } })).code, 200)
+  assert.deepEqual([lerPlano(app).tripulacao, lerPlano(app).pessoas], ['acompanhado', 2])
+  const lido = await chamar(r.get['/plano-ativo'])
+  assert.deepEqual([lido.tripulacao, lido.pessoas], ['acompanhado', 2])
+  assert.match(planoTexto.montarPlano({ resultado, indice: 0, agora: Date.parse(resultado.calculadoEm) }).texto, /^Tripulação: eu e mais 1$/m)
+  // eu e mais 2, só eu, e os pedidos antigos (sem o número)
+  assert.equal((await calcular(r, { destino: 'alges', tripulacao: 'acompanhado', pessoas: 3 })).resultado.pessoas, 3)
+  assert.equal((await calcular(r, { destino: 'alges', tripulacao: 'so', pessoas: 1 })).resultado.pessoas, 1)
+  assert.equal((await calcular(r, { destino: 'alges', tripulacao: 'so' })).resultado.pessoas, 1)
+  assert.equal((await calcular(r, { destino: 'alges', tripulacao: 'acompanhado' })).resultado.pessoas, null)
+  p.stop()
+})
+
 test('o envio do plano fica no plano ativo: enviado antes de Ativar (a quem, os contactos em terra, e a hora de alarme) e enviado depois de Ativar; só o chat do Ivo não conta', async () => {
   const app = appFalso()
   app.on('arlequin:plano', () => {})

@@ -1,4 +1,4 @@
-// Motor e energia: rotação, temperatura, óleo, alternador, horas, alarmes,
+// Motor e energia: rotação, ligar e parar, temperatura, óleo, alternador, horas, alarmes,
 // gasóleo; baterias, painéis e as últimas cargas pelo motor.
 
 import { barra } from '../lib/desenho.js'
@@ -160,6 +160,32 @@ ${ctx.estado.msgAgua ? `<div class="perigo">${esc(ctx.estado.msgAgua)}</div>` : 
 </div></div>`
 }
 
+// LIGAR e PARAR o motor. O plugin das caixas diz o que os botões mostram (arlequin.motor.botoes: se cada um
+// vale, o estado numa frase e como acabou a última ordem) e recebe as ordens; quem decide é a caixa do motor.
+// Os botões só valem segurados (data-segurar, lib/segurar.js): um toque simples não faz nada.
+const BOTOES_MOTOR = 'arlequin.motor.botoes'
+export const URL_MOTOR = '/plugins/signalk-arlequin-caixas/motor'
+export const MOTOR_ESPERA_MS = 6000 // sem resposta do servidor ao fim disto, o botão deixa de esperar
+export const MOTOR_MSG_MS = 10000 // o que falhou fica à vista este tempo
+
+export function tileArranque (ctx) {
+  const e = ctx.estado
+  const dito = ctx.v(BOTOES_MOTOR)
+  // sem o servidor a falar, o último valor guardado já não serve para carregar em nada
+  const b = ctx.aoVivo !== false && dito && typeof dito === 'object' && typeof dito.estado === 'string' ? dito : null
+  const aMandar = !!e.motorAMandar
+  const estado = aMandar ? 'A enviar a ordem…' : b ? b.estado : ctx.aoVivo === false ? 'Sem ligação ao servidor do barco' : 'Sem o programa das caixas'
+  // o que este ecrã acabou de pedir e falhou; senão, como acabou a última ordem (de qualquer ecrã)
+  const falha = e.motorFalha && Date.now() < e.motorFalha.ate ? e.motorFalha.texto : null
+  const ultima = falha ? { texto: falha, ma: true } : b && typeof b.ultima === 'string' && b.ultima ? { texto: b.ultima, ma: b.ma === true } : null
+  const botao = (nome, rotulo, cls, vale) => `<button class="acao grande ${cls} segurar" data-segurar="${nome}"${vale && !aMandar ? '' : ' disabled'}>${rotulo}</button>`
+  // cada frase é uma peça inteira numa fila que parte (.partes): no telemóvel, onde não cabem lado a lado, cada uma
+  // passa inteira para a sua linha em vez de se partirem as duas ao meio
+  return `<div class="tile" style="flex:0 0 auto;"><div class="partes"><span class="lab">Ligar e parar o motor</span><span class="motor-estado">${esc(estado)}</span></div>
+  <div class="acoes" style="margin-top:.3rem;">${botao('motor-ligar', 'LIGAR', 'go', b?.ligar === true)}${botao('motor-parar', 'PARAR', 'stop', b?.parar === true)}</div>
+  <div class="partes" style="margin-top:.3rem;"><span class="lab">Segura o botão 1 segundo</span>${b?.seco === true ? '<span class="atencao">A SECO: os relés não mexem</span>' : ''}${ultima ? `<span class="${ultima.ma ? 'perigo' : 'ok'}">${esc(ultima.texto)}</span>` : ''}</div></div>`
+}
+
 // o dia e a hora de Lisboa (auditoria I-31)
 const hm = (iso) => diaHoraLisboa(iso)
 // o SoC de uma sessão de carga, para baixo; sem ele "—" (auditoria M-42: dava "0→0%" ou "NaN")
@@ -214,6 +240,7 @@ export default {
     return `<div class="col estica rolar" data-rolar="motor-esq">
 <div class="tile"><div class="linha"><span class="lab">Volvo Penta D1-20B</span><span class="${CLASSE_MOTOR[estadoMotor]}">${ESTADO_MOTOR[estadoMotor]}</span></div>
   <div class="vv">${ok(rpm) ? num(rpm * 60, 0) : '—'} <span style="font-size:1.4rem;">rpm</span></div></div>
+${tileArranque(ctx)}
 ${tileAlarmes}
 <div class="g2">
   ${tile('Líquido de refrigeração', `<span class="${ok(tempC) && tempC >= TEMPERATURA_ALARME_C ? 'perigo' : ''}">${ok(tempC) ? num(tempC, 0) + ' °C' : '—'}</span>`, '', 'vv')}
@@ -253,6 +280,18 @@ ${sess === undefined ? '<div class="lab">a carregar…</div>' : sess === null ? 
     }
     const aguaPost = async (rota, corpo) => {
       try { await ctx.pedir(`/plugins/signalk-arlequin-agua/${rota}`, { method: 'POST', body: corpo }); e.msgAgua = null; return true } catch (err) { e.msgAgua = motivo(err, 'o plugin da água'); return false } finally { e.aguaEm = 0 }
+    }
+    // LIGAR e PARAR o motor (os botões de segurar): uma ordem de cada vez; a resposta é a da caixa do motor
+    if (nome === 'motor-ligar' || nome === 'motor-parar') {
+      if (e.motorAMandar) return
+      e.motorAMandar = nome
+      e.motorFalha = null
+      try {
+        await ctx.pedir(`${URL_MOTOR}/${nome === 'motor-ligar' ? 'ligar' : 'parar'}`, { method: 'POST', body: {}, signal: AbortSignal.timeout(MOTOR_ESPERA_MS) })
+      } catch (err) {
+        e.motorFalha = { texto: motivo(err, 'o programa das caixas'), ate: Date.now() + MOTOR_MSG_MS }
+      } finally { e.motorAMandar = null }
+      return
     }
     if (nome === 'agua-encher') { e.confirmarEncher = Number(dados.id); e.msgAgua = null }
     if (nome === 'agua-encher-nao') e.confirmarEncher = null

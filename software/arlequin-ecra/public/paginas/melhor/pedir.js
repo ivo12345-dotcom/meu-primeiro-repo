@@ -1,6 +1,6 @@
 // Melhor rota, estado Pedir (desenho 3b-1): a lista de destinos (a rota ativa do OpenCPN no topo,
 // depois os portos do mais perto para o mais longe), "+ acrescentar" (aqui ou por coordenadas),
-// só eu / 2 ou mais, e Calcular. Também o arranque do cálculo e o seguimento (A calcular), que o
+// só eu / eu e mais 1 / eu e mais 2, e Calcular. Também o arranque do cálculo e o seguimento (A calcular), que o
 // Resultado usa para "Sair agora mesmo assim". Com uma rota ativa (depois de "Novo cálculo"), o
 // "Voltar ao leme". O que se escreve no "+ acrescentar" fica no estado (e.form): um render não o apaga.
 
@@ -18,6 +18,25 @@ export const CANCELADO = 'Deixei de seguir o cálculo: o plugin da rota continua
 const GPS_VELHO_MS = 10000
 
 const agendar = (ctx, f, ms) => (ctx.agendar || setTimeout)(f, ms)
+
+// Quem vai a bordo (decisão do Ivo de 05/12/2026: anda quase sempre sozinho ou com mais um). As regras do
+// cálculo só distinguem "so" de "acompanhado" (o plugin, lib/seguranca.js); o número de pessoas vai no pedido
+// e fica no resultado e no plano que segue para terra.
+export const TRIPULACOES = Object.freeze([
+  { n: 1, t: 'so', texto: 'Só eu' },
+  { n: 2, t: 'acompanhado', texto: 'Eu e mais 1' },
+  { n: 3, t: 'acompanhado', texto: 'Eu e mais 2' }
+])
+
+// As pessoas a bordo escolhidas na página (1, 2 ou 3); sem escolha, só eu.
+const pessoasEscolhidas = (e) => (TRIPULACOES.some(x => x.n === e.pessoas) ? e.pessoas : 1)
+
+// O corpo do pedido de cálculo, sempre com a mesma forma. A solo é 1 pessoa; acompanhado, 2 ou 3 quando se
+// sabe (um plano ou um resultado antigo não o diz: o número fica de fora e o plugin guarda "2 ou mais").
+export function pedidoCalculo ({ destino, tripulacao, pessoas, sairAgora = false }) {
+  if (tripulacao !== 'acompanhado') return { destino, tripulacao: 'so', pessoas: 1, sairAgora: !!sairAgora }
+  return { destino, tripulacao: 'acompanhado', ...(pessoas === 2 || pessoas === 3 ? { pessoas } : {}), sairAgora: !!sairAgora }
+}
 
 // A posição do GPS { lat, lon } se for recente, senão null.
 export function posicaoGps (ctx) {
@@ -84,9 +103,10 @@ export function buscarDestinos (ctx, forcar = false) {
 
 // Pede o cálculo e segue-o. pedido: { destino, tripulacao, sairAgora }. Um toque duplo (ou um
 // Calcular com um cálculo já a ser seguido) não pede outra vez.
-export async function calcular (ctx, pedido) {
+export async function calcular (ctx, pedidoDado) {
   const e = ctx.estado
   if (e.aPedirCalculo || e.vista === 'a-calcular') return
+  const pedido = pedidoCalculo(pedidoDado)
   e.aPedirCalculo = true
   e.ultimoPedido = pedido
   e.erro = null
@@ -122,7 +142,7 @@ export function seguir (ctx) {
       } else if (r.estado === 'pronto' && r.resultado) {
         e.resultado = r.resultado
         // um cálculo seguido por um 409: o pedido é o do resultado
-        if (!e.ultimoPedido && r.resultado.destino?.id) e.ultimoPedido = { destino: r.resultado.destino.id, tripulacao: r.resultado.tripulacao || 'so', sairAgora: !!r.resultado.sairAgora }
+        if (!e.ultimoPedido && r.resultado.destino?.id) e.ultimoPedido = pedidoCalculo({ destino: r.resultado.destino.id, tripulacao: r.resultado.tripulacao, pessoas: r.resultado.pessoas, sairAgora: !!r.resultado.sairAgora })
         e.idCalculo = id
         // o plano que os contactos em terra têm (revisão final I1)
         e.envioEmTerra = r.envioEmTerra && typeof r.envioEmTerra === 'object' ? r.envioEmTerra : null
@@ -197,7 +217,7 @@ export default {
     buscarDestinos(ctx)
     const e = ctx.estado
     const pos = posicaoGps(ctx)
-    const trip = e.tripulacao || 'so'
+    const pessoas = pessoasEscolhidas(e)
     const lista = listaDestinos(ctx)
     const linhas = lista.map(d => linhaDestino(e, d)).join('')
     const vazio = e.destinosErro ? '' : e.destinos ? '<div class="lab">Sem destinos.</div>' : '<div class="lab">A ler os destinos…</div>'
@@ -215,8 +235,7 @@ ${acrescentarHtml(e)}
 <div class="col" style="flex:1;">
 ${avisosTerra(ctx)}${semGps}
 <div class="tile"><div class="lab">Tripulação</div><div class="acoes">
-<button class="acao${trip === 'so' ? ' go' : ''}" data-acao="rota-tripulacao" data-t="so">Só eu</button>
-<button class="acao${trip === 'acompanhado' ? ' go' : ''}" data-acao="rota-tripulacao" data-t="acompanhado">2 ou mais</button></div></div>
+${TRIPULACOES.map(x => `<button class="acao${x.n === pessoas ? ' go' : ''}" data-acao="rota-tripulacao" data-t="${x.t}" data-n="${x.n}">${x.texto}</button>`).join('')}</div></div>
 <div class="tile"><div class="lab">Destino</div><div class="v">${escolhido ? esc(escolhido.nome) : '—'}</div></div>
 ${e.msg ? `<div class="tile ${e.msgErro ? 'perigo' : ''}">${esc(e.msg)}</div>` : ''}
 <button class="acao go grande" data-acao="rota-calcular"${podeCalcular ? '' : ' disabled'}>Calcular</button>
@@ -230,11 +249,18 @@ ${voltarLeme}
     if (nome === 'rota-destino') { e.escolhido = dados.id; e.msg = null; return }
     if (nome === 'campo') { e.form = { ...e.form, [dados.campo]: String(dados.valor ?? '') }; return }
     if (nome === 'rota-voltar-leme') { e.novo = false; return }
-    if (nome === 'rota-tripulacao') { e.tripulacao = dados.t === 'acompanhado' ? 'acompanhado' : 'so'; return }
+    if (nome === 'rota-tripulacao') {
+      // o botão diz as pessoas (data-n); os guiões antigos só mandam o "t" (acompanhado: eu e mais 1). Um número
+      // que não existe fica só eu: o lado dos limites mais apertados
+      const n = dados.n == null ? (dados.t === 'acompanhado' ? 2 : 1) : Number(dados.n)
+      e.pessoas = TRIPULACOES.some(x => x.n === n) ? n : 1
+      return
+    }
     if (nome === 'rota-calcular') {
       if (!posicaoGps(ctx)) { e.msg = 'sem GPS: não dá para calcular'; e.msgErro = true; return }
       if (!e.escolhido || listaDestinos(ctx).some(d => d.id === e.escolhido && d.aqui)) { e.msg = 'Escolhe o destino.'; e.msgErro = true; return }
-      return calcular(ctx, { destino: e.escolhido, tripulacao: e.tripulacao || 'so', sairAgora: false })
+      const pessoas = pessoasEscolhidas(e)
+      return calcular(ctx, { destino: e.escolhido, tripulacao: pessoas >= 2 ? 'acompanhado' : 'so', pessoas, sairAgora: false })
     }
     if (nome === 'rota-acrescentar') { e.acrescentar = 'menu'; e.msgDestino = null; return }
     if (nome === 'rota-acr-aqui') { e.acrescentar = 'aqui'; e.msgDestino = null; return }

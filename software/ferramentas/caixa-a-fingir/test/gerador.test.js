@@ -26,7 +26,13 @@ test('10 s de caixa: todas as linhas se leem e as cadências batem certo', () =>
   assert.equal(de('movimento').length, 100)
   assert.deepEqual(de('movimento').map(m => m.n), Array.from({ length: 100 }, (_, i) => i + 1))
   assert.ok(de('vento').length >= 10)
-  assert.equal(de('motor').length, 0) // nos primeiros 60 s o motor está desligado
+  // No primeiro minuto o motor está parado, com o painel ligado: fala, e diz 0 rotações e a bateria sem carregar.
+  const mensagem = (n) => de('motor').filter(l => ((l.id >>> 8) & 0x3FFFF) === n)
+  assert.equal(mensagem(61444).length, 100)
+  assert.ok(mensagem(61444).every(l => l.dados.slice(6, 10) === '0000'), 'rotações a zero')
+  assert.equal(mensagem(65271).length, 10)
+  assert.ok(mensagem(65271).every(l => l.dados.slice(12) === 'FC00'), '12,6 V')
+  assert.equal(de('ordens').length, 11) // o estado das ordens: um por segundo e o da vez que muda aos 10 s
 })
 
 test('os valores são os do cenário', () => {

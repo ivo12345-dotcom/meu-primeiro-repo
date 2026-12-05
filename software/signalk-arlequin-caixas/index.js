@@ -38,6 +38,13 @@
 //     qual. As frases dele não se leem aqui: seguem para a entrada "b330" do servidor. As duas procuras
 //     provam as portas uma de cada vez, a da caixa 1 primeiro.
 //
+//   - As ordens de LIGAR e PARAR o motor saem daqui para a caixa 1, pelo mesmo cabo, e ela passa-as
+//     pelo rádio à caixa 2 (lib/ordens.js). Quem decide é a caixa 2: daqui só se pede (POST /motor/ligar
+//     e /motor/parar, que é o que os botões do ecrã fazem) e se conta o que ela respondeu. O que os
+//     botões mostram vai em arlequin.motor.botoes: de segundo a segundo e logo que muda. Com o plugin em
+//     ensaio, com uma caixa a fingir ou com "motorASeco" ligado, as ordens vão a seco: a caixa 2 faz as
+//     contas todas sem dar corrente a nenhum relé.
+//
 // A proa e a atitude saem 2 vezes por segundo; o resto, 1 vez. O bloco do movimento (as leituras do
 // sensor de um segundo, tal como chegaram) sai num caminho só, para a caixa negra o gravar.
 
@@ -47,11 +54,16 @@ const { novoBloco, juntar, fechar, emFalta } = require('./lib/movimento')
 const { novoEstadoCaixas, anotarBatimento, anotarPorta, avaliarCaixas } = require('./lib/caixas')
 const { abrirFonte: abrirFonteVerdadeira, novaVez } = require('./lib/fonte')
 const { abrirB330: abrirB330Verdadeiro } = require('./lib/b330')
+const { novasOrdens } = require('./lib/ordens')
+const { LIGAR, PARAR, lerChave: lerChaveVerdadeira } = require('./lib/assinatura')
 
 const VELHO = 5000 // uma linha mais velha do que isto já não vale
 const PASSO = 500 // ms: a atitude sai a cada passo, o resto de dois em dois
 const COPIA = 20 // ms: uma linha igual à anterior e mais junta do que isto é cópia da ponte USB
 const SIMULADO = 'arlequin-simulador.caixas'
+const BOTOES = 'arlequin.motor.botoes' // o que os botões LIGAR e PARAR do ecrã mostram
+const CHAVE_VALE = 2000 // ms: a chave do motor relê-se do ficheiro, no máximo, de 2 em 2 s
+const PARADO = { ligar: false, parar: false, estado: 'O programa das caixas está parado', ultima: null, ma: false, seco: false }
 const GRAU = Math.PI / 180
 const EIXOS = ['+x', '-x', '+y', '-y', '+z', '-z']
 const DIZER = { 'a-receber': 'a receber', 'sem-ligacao': 'sem ligação' }
@@ -59,6 +71,7 @@ const POR_OMISSAO = {
   porta: 'auto',
   portaB330: 'auto',
   ensaio: false,
+  motorASeco: false,
   nosPorHz: 0.2,
   desvioVento: 0,
   fatorVento: 1,
@@ -76,8 +89,22 @@ const POR_OMISSAO = {
 const fresco = (visto, agora) => agora - visto <= VELHO
 const numero = (v) => (Number.isFinite(v) ? v : null)
 
-// deps (só para os testes): abrirFonte (o de lib/fonte.js) e abrirB330 (o de lib/b330.js).
-module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 = abrirB330Verdadeiro } = {}) {
+// Um pedido de mexer no motor só vale vindo da página que este servidor serviu: uma página de outro sítio,
+// aberta no mesmo browser, podia mandá-lo sem ninguém ver. O browser diz sempre de onde vem um POST (o
+// cabeçalho Origin); um programa do portátil, como os ensaios, não o manda, e passa.
+function mesmaOrigem (req) {
+  const origem = req.headers?.origin
+  if (!origem) return true
+  try {
+    return new URL(origem).host === req.headers.host
+  } catch {
+    return false
+  }
+}
+
+// deps (só para os testes): abrirFonte (o de lib/fonte.js), abrirB330 (o de lib/b330.js) e lerChave (o
+// de lib/assinatura.js: a chave do motor que está no ficheiro deste portátil, ou null).
+module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 = abrirB330Verdadeiro, lerChave = lerChaveVerdadeira } = {}) {
   const plugin = {
     id: 'signalk-arlequin-caixas',
     name: 'Arlequin · caixas',
@@ -91,6 +118,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       porta: { type: 'string', title: 'Porta da caixa 1: "auto" (procura-a sozinho), o nome de uma porta (COM7) ou tcp://máquina:porta (a caixa a fingir)', default: POR_OMISSAO.porta },
       portaB330: { type: 'string', title: 'Porta do B330 (AIS e GPS): "auto" (procura-o sozinho), o nome de uma porta (COM5), tcp://máquina:porta ou "desligada"', default: POR_OMISSAO.portaB330 },
       ensaio: { type: 'boolean', title: 'Ensaio: marca tudo como simulado (em casa, com a caixa verdadeira), para não ensinar a AI', default: POR_OMISSAO.ensaio },
+      motorASeco: { type: 'boolean', title: 'Motor: as ordens de LIGAR e PARAR vão a seco (a caixa do motor faz as contas todas sem dar corrente aos relés)', default: POR_OMISSAO.motorASeco },
       nosPorHz: { type: 'number', title: 'Roda do log: nós por impulso por segundo (acerta-se contra o GPS)', default: POR_OMISSAO.nosPorHz },
       desvioVento: { type: 'number', title: 'Vento: graus a somar ao ângulo do mostrador', default: POR_OMISSAO.desvioVento },
       fatorVento: { type: 'number', title: 'Vento: fator a multiplicar pela velocidade', default: POR_OMISSAO.fatorVento },
@@ -140,6 +168,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let ultimaLinha, horaDaUltima, repetidas
   let ultimasInvalidas
   let meio, queixou, avisoAceso, avisoSensorAceso
+  let ordens = null // as ordens do motor (lib/ordens.js), enquanto o plugin corre
+  let chaveLida, chaveEm, botoesDitos
 
   function zerar (agora) {
     porta = { aberta: false, nome: '' }
@@ -167,6 +197,9 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     queixou = false
     avisoAceso = false
     avisoSensorAceso = false
+    chaveLida = null
+    chaveEm = -Infinity
+    botoesDitos = null // os últimos botões publicados, em texto, para só sair o que muda
   }
   zerar(0)
 
@@ -196,6 +229,39 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       path: `notifications.arlequin.caixas.${n.id}`,
       value: { state: n.state, method: n.method, message: n.message, ...(n.apito ? { apito: n.apito } : {}) }
     })))
+  }
+
+  // A chave do motor deste portátil. Relê-se do ficheiro de vez em quando, para uma chave acabada de
+  // criar (software/caixas/ensaio/chave.js) valer sem reiniciar o servidor.
+  function chave () {
+    const agora = Date.now()
+    if (agora - chaveEm >= CHAVE_VALE || agora < chaveEm) {
+      chaveLida = lerChave()
+      chaveEm = agora
+    }
+    return chaveLida
+  }
+
+  // As ordens vão a seco com tudo o que seja ensaio: nenhum relé mexe enquanto alguma coisa finge.
+  const ordensASeco = () => o.motorASeco === true || aFingir()
+
+  // O que os botões LIGAR e PARAR mostram agora. "seco": a ordem que está a decorrer é a seco, ou as
+  // que se derem agora vão a seco.
+  function botoesAgora () {
+    if (!aCorrer || !ordens) return PARADO
+    const caixas = (avaliado || avaliarCaixas(estadoCaixas, Date.now())).caixas
+    const b = ordens.botoes({ caixa1: caixas[1].estado === 'a-receber', caixa2: caixas[2].estado === 'a-receber' })
+    return { ...b, seco: b.seco || ordensASeco() }
+  }
+
+  // Publica os botões se mudaram desde a última vez (o passo publica-os todos os segundos, mudem ou não).
+  function publicarBotoes () {
+    if (!aCorrer || !ordens) return
+    const b = botoesAgora()
+    const dito = JSON.stringify(b)
+    if (dito === botoesDitos) return
+    botoesDitos = dito
+    enviar([{ path: BOTOES, value: b }])
   }
 
   function aoEstado (e) {
@@ -241,6 +307,12 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
         movVisto = agora
       } else if (l.tipo === 'motor') {
         app.emit('arlequin-j1939', linhaMotor(l, agora))
+      } else if (l.tipo === 'ordens') {
+        ordens.aoEstado(l)
+        publicarBotoes()
+      } else if (l.tipo === 'resposta') {
+        ordens.aoResposta(l)
+        publicarBotoes()
       }
     } catch (erro) {
       // uma linha nunca pode rebentar com a fonte; e no registo fica uma queixa só, não uma por linha
@@ -323,6 +395,10 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     const b = fechar(bloco)
     bloco = novoBloco()
     if (b && viva1) valores.push({ path: 'arlequin.caixas.movimento', value: b })
+    // os botões do motor: todos os segundos, para o ecrã saber que quem os diz está vivo
+    const botoes = botoesAgora()
+    botoesDitos = JSON.stringify(botoes)
+    valores.push({ path: BOTOES, value: botoes })
     enviar(valores)
 
     if (!viva1) {
@@ -344,6 +420,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       return
     }
     aCorrer = true
+    ordens = novasOrdens({ mandar: (linha) => (fonte ? fonte.enviar(linha) === true : false), chave })
     // a mesma vez para as duas procuras; a da caixa 1 pede-a primeiro, e por isso prova primeiro
     const vez = novaVez()
     fonte = abrirFonte({ porta: o.porta, aoLinha, aoEstado, deps: { vez } })
@@ -361,13 +438,35 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     // um aviso não pode ficar preso na árvore depois de o plugin parar (auditoria I-21)
     if (aCorrer && avisoAceso) publicarNotificacoes([{ id: 'caixa1', state: 'normal', method: [], message: 'Normal' }])
     if (aCorrer && avisoSensorAceso) publicarNotificacoes([{ id: 'sensor', state: 'normal', method: [], message: 'Normal' }])
+    // os botões do motor saem do ecrã, e uma ordem a caminho acaba já (quem a pediu fica a saber porquê)
+    if (aCorrer) enviar([{ path: BOTOES, value: null }])
     aCorrer = false
+    if (ordens) ordens.fechar()
+    ordens = null
+  }
+
+  // Uma ordem do motor pedida pelo ecrã (ou por um ensaio). Responde quando a caixa 2 a aceitou ou
+  // recusou, ou ao fim de pouco mais de um segundo sem resposta: 200 { ok, texto, seco } se o relé
+  // fechou; 409 { erro, seco } com o porquê, se não.
+  const ordem = (qual) => async (req, res) => {
+    if (!mesmaOrigem(req)) return res.status(403).json({ erro: 'Pedido vindo de outra página: recusado' })
+    if (!aCorrer || !ordens) return res.status(503).json({ erro: PARADO.estado })
+    const seco = ordensASeco() || req.body?.seco === true
+    const pedido = ordens.pedir(qual, { seco })
+    publicarBotoes() // "A enviar a ordem…" já, sem esperar pela resposta
+    const r = await pedido
+    publicarBotoes()
+    if (r.ok) res.json({ ok: true, texto: r.texto, seco })
+    else res.status(409).json({ erro: r.texto, seco })
   }
 
   // Com a segurança do SignalK ligada (2.33), uma rota registada com o router simples só aceita admin;
-  // com o router.access a leitura pede só uma sessão ("readonly"), como a conta do ecrã (K-11, C2).
+  // com o router.access a leitura pede só uma sessão ("readonly"), como a conta do ecrã, e as ordens do
+  // motor uma conta que possa escrever ("readwrite") (K-11, C2).
   plugin.registerWithRouter = function (router) {
-    const leitura = typeof router.access === 'function' ? router.access('readonly') : router
+    const comNivel = (nivel) => (typeof router.access === 'function' ? router.access(nivel) : router)
+    const leitura = comNivel('readonly')
+    const escrita = comNivel('readwrite')
     leitura.get('/estado', (req, res) => {
       const caixas = (avaliado || avaliarCaixas(estadoCaixas, Date.now())).caixas
       res.json({
@@ -383,6 +482,9 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
         ultimas: [...ultimas]
       })
     })
+    leitura.get('/motor', (req, res) => res.json(botoesAgora()))
+    escrita.post('/motor/ligar', ordem(LIGAR))
+    escrita.post('/motor/parar', ordem(PARAR))
   }
 
   return plugin

@@ -4,6 +4,9 @@
 import { SEM_AUTORIZACAO, SEM_LIGACAO, doServidor } from './lib/erros.js'
 
 const CAMINHOS_AIS = ['navigation.position', 'navigation.courseOverGroundTrue', 'navigation.speedOverGround', 'name', 'mmsi', 'design.aisShipType']
+// O que tem de chegar logo, sem esperar pelo segundo dos outros valores: o que os botões LIGAR e PARAR do motor
+// mostram (o "A dar ao arranque…" e o "Pegou" de uma ordem que dura um segundo ou dois).
+const CAMINHOS_JA = ['arlequin.motor.botoes']
 
 export function criarStore () {
   return {
@@ -63,6 +66,7 @@ export function ligar (store, { host = location.host, aoMudar = () => {} } = {})
     ws.onopen = () => {
       store.ligado = true
       ws.send(JSON.stringify({ context: 'vessels.self', subscribe: [{ path: '*', period: 1000 }] }))
+      ws.send(JSON.stringify({ context: 'vessels.self', subscribe: CAMINHOS_JA.map(path => ({ path, policy: 'instant' })) }))
       ws.send(JSON.stringify({ context: 'vessels.*', subscribe: CAMINHOS_AIS.map(path => ({ path, period: 2000 })) }))
       aoMudar()
     }

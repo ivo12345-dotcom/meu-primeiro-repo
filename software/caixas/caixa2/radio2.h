@@ -6,6 +6,9 @@
 // calada até lhe cortarem a corrente: volta a tentar sozinha, o rádio de 10 em 10 s e o destino de
 // segundo a segundo, sem recomeçar a placa (o motor continua a ser lido). Cada vez que consegue repor
 // uma coisa que tinha falhado conta em "religado", no comando "estado".
+//
+// Também recebe as ORDENS para os relés do motor, que a caixa 1 manda a todos, e manda-lhe o ESTADO delas.
+// Aqui só se guarda a ordem que chegou e se entrega ao ciclo principal: quem vê se ela vale é o ordens.h.
 #pragma once
 
 #include <Arduino.h>
@@ -40,9 +43,23 @@ static uint32_t radioProximoBatimento = 0;
 static AqPacoteTramas radioLote;
 static uint32_t radioLoteDesde = 0;
 
+// A ordem que chegou pelo rádio e ainda não foi entregue ao ciclo principal (uma só: se chegar outra
+// entretanto, fica a mais nova).
+static AqPacoteOrdem radioOrdemChegada;
+static volatile bool radioHaOrdem = false;
+
 static void radioAoReceber(const esp_now_recv_info_t *de, const uint8_t *dados, int n) {
   if (!de || !de->src_addr || !aqCabecalhoBom(dados, n)) return;
-  if (((const AqCabecalho *)dados)->tipo != AQ_FAROL) return;
+  const uint8_t tipo = ((const AqCabecalho *)dados)->tipo;
+  if (tipo == AQ_ORDEM) {
+    if (n < (int)sizeof(AqPacoteOrdem)) return;
+    portENTER_CRITICAL(&radioTrinco);
+    memcpy(&radioOrdemChegada, dados, sizeof(AqPacoteOrdem));
+    radioHaOrdem = true;
+    portEXIT_CRITICAL(&radioTrinco);
+    return;
+  }
+  if (tipo != AQ_FAROL) return;
   portENTER_CRITICAL(&radioTrinco);
   if (memcmp(radioCaixa1, de->src_addr, 6) != 0) {
     memcpy(radioCaixa1, de->src_addr, 6);
@@ -147,6 +164,23 @@ inline void radioBatimento(uint32_t agoraMs, bool aFingir) {
   strncpy(b.fw, AQ_VERSAO, sizeof(b.fw));
   b.sim = aFingir ? 1 : 0;
   radioManda(&b, sizeof(b));
+}
+
+// A ordem que tiver chegado pelo rádio desde a última pergunta. false se não chegou nenhuma.
+inline bool radioOrdemChegou(AqPacoteOrdem &o) {
+  if (!radioHaOrdem) return false;
+  portENTER_CRITICAL(&radioTrinco);
+  memcpy(&o, &radioOrdemChegada, sizeof(o));
+  radioHaOrdem = false;
+  portEXIT_CRITICAL(&radioTrinco);
+  return true;
+}
+
+// Manda o estado das ordens e dos relés à caixa 1, se ela estiver a ouvir. O cabeçalho põe-se aqui.
+inline void radioEstado(AqPacoteEstado &e, uint32_t agoraMs) {
+  if (!radioLigado || !radioTemOuvinte(agoraMs) || !radioTemPar) return;
+  aqCabecalho(e.c, AQ_ESTADO, radioArranque, radioOrdem++);
+  radioManda(&e, sizeof(e));
 }
 
 inline void radioCorre(uint32_t agoraMs, bool aFingir) {

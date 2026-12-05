@@ -4,6 +4,7 @@
     "porta": "auto",
     "portaB330": "auto",
     "ensaio": false,
+    "motorASeco": false,
     "nosPorHz": 0.2,
     "desvioVento": 0,
     "fatorVento": 1,

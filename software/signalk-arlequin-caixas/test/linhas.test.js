@@ -75,3 +75,31 @@ test('Review Focus 4: lixo e linhas fora dos limites dão null, nunca um valor',
   assert.equal(ler(escrever('M', [1, 10, 0, 0, 9807, 0, 0, 0, 0, 0, 0, 0, 0, 0])), null) // quaternião nulo
   assert.notEqual(ler(escrever('B', [1, 1, '0.1.0', 0, 0, 0, 77, 'futuro'])), null) // campos a mais: aceita
 })
+
+// --- As ordens do motor pelo rádio (programa das caixas 0.4.0, de 04/12) ------------------------------
+test('$AQO: o estado das ordens que a caixa 2 manda pela caixa 1', () => {
+  assert.deepEqual(ler(escrever('O', [3735928559, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, -52])),
+    { tipo: 'ordens', vez: 3735928559, vezUltima: 0, resultado: 0, rele: 0, seco: false, fim: 0, faltaMs: 0, duracaoMs: 0, chave: true, motor: true, rpm: 0, rssi: -52 })
+  assert.deepEqual(ler(escrever('O', [7, 4294967295, 1, 1, 1, 0, 7650, 0, 1, 1, 12, -60])),
+    { tipo: 'ordens', vez: 7, vezUltima: 4294967295, resultado: 1, rele: 1, seco: true, fim: 0, faltaMs: 7650, duracaoMs: 0, chave: true, motor: true, rpm: 12, rssi: -60 })
+  assert.deepEqual(ler(escrever('O', [8, 7, 1, 0, 0, 1, 0, 1380, 0, 0, 0, 0, 'futuro'])),
+    { tipo: 'ordens', vez: 8, vezUltima: 7, resultado: 1, rele: 0, seco: false, fim: 1, faltaMs: 0, duracaoMs: 1380, chave: false, motor: false, rpm: 0, rssi: 0 })
+})
+
+test('$AQO: campos em falta ou fora dos limites invalidam a linha inteira', () => {
+  const BOM = [8, 7, 1, 0, 0, 1, 0, 1380, 1, 1, 850, -52]
+  const com = (i, v) => escrever('O', BOM.map((x, j) => (j === i ? v : x)))
+  assert.notEqual(ler(escrever('O', BOM)), null)
+  for (const l of [
+    com(0, 0) /* a vez nunca é 0 */, com(0, 4294967296), com(0, -1), com(1, -1), com(2, 256), com(3, 3), com(4, 2), com(5, 256),
+    com(6, 65536), com(7, -1), com(8, 2), com(9, 2), com(10, 9000), com(11, 5), com(11, -128), com(3, 'x'),
+    escrever('O', BOM.slice(0, 11))
+  ]) assert.equal(ler(l), null, l)
+})
+
+test('$AQR: a resposta de uma caixa a um comando', () => {
+  assert.deepEqual(ler(escrever('R', ['ordem', 'enviada'])), { tipo: 'resposta', comando: 'ordem', resultado: 'enviada' })
+  assert.deepEqual(ler(escrever('R', ['ordem', 'sem-radio'])), { tipo: 'resposta', comando: 'ordem', resultado: 'sem-radio' })
+  assert.deepEqual(ler(escrever('R', ['estado', 'a=1;b=2,3'])), { tipo: 'resposta', comando: 'estado', resultado: 'a=1;b=2,3' }, 'o resultado pode trazer vírgulas')
+  for (const l of [escrever('R', ['ordem']), escrever('R', ['', 'ok']), escrever('R', ['ORDEM', 'ok']), escrever('R', ['um comando', 'ok'])]) assert.equal(ler(l), null, l)
+})

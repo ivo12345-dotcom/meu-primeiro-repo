@@ -21,7 +21,7 @@
 //     meio, o cartão fica sem "bateria mín." (bateriaMin null) e cada alternativa leva o aviso vermelho "estado da
 //     bateria desconhecido: confirma a carga", sem percentagem)
 //   destino: 'id' | { lat, lon, nome? } | { rotaAtiva: [[lat, lon] | { lat, lon }, …] },
-//   tripulacao: 'so' | 'acompanhado', sairAgora: bool, agora: ms }
+//   tripulacao: 'so' | 'acompanhado', pessoas: 1 | 2 | 3 (quantos vão a bordo; lib/tripulacao.js), sairAgora: bool, agora: ms }
 // deps: {
 //   costa (lib/costa.js), polar (lib/base.js), modelos: { velocidade, ventoForca, ventoDirecao, consumo },
 //   versoes: { nome: 'v0001' | null },
@@ -56,6 +56,7 @@ const decisao = require('./decisao')
 const { pontosDesistencia } = require('./desistencia')
 const avisos = require('./avisos')
 const mapa = require('./mapa')
+const { pessoasDe } = require('./tripulacao')
 
 const H = 3600000
 const MOTIVO_SEM_ROTA_ATIVA = 'não há rota ativa no OpenCPN'
@@ -439,6 +440,7 @@ async function calcularSemRede (entrada = {}, deps = {}) {
   if (!costa) return { erro: 'sem dados da costa' }
   if (!polar) return { erro: 'sem polar' }
   const tripulacao = entrada.tripulacao === 'acompanhado' ? 'acompanhado' : 'so'
+  const pessoas = pessoasDe(entrada.pessoas, tripulacao)
   const sairAgora = !!entrada.sairAgora
   const inst = entrada.instrumentos || {}
   const pos = inst.posicao
@@ -632,6 +634,7 @@ async function calcularSemRede (entrada = {}, deps = {}) {
     destino: { id: destino.id, nome: destino.nome, conhecido: destino.conhecido, abrigo: destino.abrigo, confirmado: !!destino.confirmado },
     partida: porto ? { id: porto.id, nome: porto.nome, emMar: false } : { nome: 'Posição atual', lat: pos.lat, lon: pos.lon, emMar: true },
     tripulacao,
+    pessoas,
     sairAgora,
     veredicto,
     alternativas,
