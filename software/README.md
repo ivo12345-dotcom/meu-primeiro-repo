@@ -17,13 +17,13 @@ pasta é o quê, como se testa no portátil e o que cada plugin precisa no barco
 | `signalk-arlequin-gasoleo/` | Gasóleo pela sonda original (ADS1115): calibração, reserva ≤ 40 L, fuga, consumo anormal, abastecimentos | Sim |
 | `signalk-arlequin-agua/` | Água doce pelas pedaladas das bombas de pé: Enchi, calibrar a bomba, aviso ≤ 20 %, dias que faltam | Sim |
 | `signalk-arlequin-j1939/` | Motor D1-20B pelo J1939 do MDI: rotações, horas, temperaturas, tensão, consumo, alarmes, estado da ligação, descoberta da PGN 65417. Três fontes: `candump` (adaptador CAN no Pi), `caixa` (as caixas ESP32, no portátil) e `simulador` | Sim |
-| `signalk-arlequin-caixas/` | **As caixas ESP32** (o sistema no portátil): lê o que a caixa 1 manda pelo cabo USB e põe no SignalK a velocidade na água (roda do log), o vento aparente, a proa, o adornamento e o caimento (sensor BNO085), o bloco do movimento para a caixa negra, o estado das duas caixas e as tramas do motor para o plugin do motor. As calibrações estão na configuração do plugin. Também procura a porta USB do B330 (AIS e GPS) e passa as frases dele à entrada `b330` do servidor (`lib/b330.js`) | Sim (com as caixas) |
+| `signalk-arlequin-caixas/` | **As caixas ESP32** (o sistema no portátil): lê o que a caixa 1 manda pelo cabo USB e põe no SignalK a velocidade na água (roda do log), o vento aparente, a proa, o adornamento e o caimento (sensor BNO085), o bloco do movimento para a caixa negra, o estado das duas caixas e as tramas do motor para o plugin do motor. Leva à caixa 2, assinadas e pelo rádio, as ordens de LIGAR e PARAR o motor que o ecrã pede (`lib/assinatura.js`, `lib/ordens.js`), e faz as contas do barómetro quando a caixa 1 o tiver ligado (`lib/barometro.js`; opção `barometro`, desligada por omissão). As calibrações estão na configuração do plugin. Também procura a porta USB do B330 (AIS e GPS) e passa as frases dele à entrada `b330` do servidor (`lib/b330.js`) | Sim (com as caixas) |
 | `bordo/` | **O SignalK do portátil a bordo**, com as duas caixas e sem simulador: o modelo da configuração (`modelo/`), o `preparar.js` (que cria a pasta do barco e a do ensaio) e os comandos. Ver "No portátil a bordo, com as duas caixas" | **Não** (é o portátil) |
-| `caixas/` | **O programa das duas placas ESP32** (caixa 1, instrumentos; caixa 2, motor só em escuta) e os ensaios que correm com as placas ligadas ao portátil. Ver `caixas/README.md` | **Não** (grava-se nas placas) |
-| `ferramentas/caixa-a-fingir/` | Faz de caixa 1 e de GPS no próprio portátil (por TCP), para ensaiar tudo em casa sem as placas; o que manda sai marcado como simulado | Não |
+| `caixas/` | **O programa das duas placas ESP32** (caixa 1, instrumentos; caixa 2, motor: só escuta a linha de dados e tem os dois relés de LIGAR e PARAR) e os ensaios que correm com as placas ligadas ao portátil. Ver `caixas/README.md` | **Não** (grava-se nas placas) |
+| `ferramentas/caixa-a-fingir/` | Faz de caixa 1, de caixa 2 e de GPS no próprio portátil (por TCP), para ensaiar tudo em casa sem as placas; aceita o LIGAR e o PARAR do ecrã, a seco, num motor a fingir; o que manda sai marcado como simulado | Não |
 | `arlequin-simulador/` | Plugin que finge o barco (navegação, vento, AIS, motor, baterias, sol) | **Não** (só testes) |
 | `dev/` | SignalK local no portátil, com tudo ligado, e os scripts de ensaio | **Não** |
-| `ferramentas/costa/` | Gera as linhas de costa e valida os destinos (Python, no portátil) | Não |
+| `ferramentas/costa/` | Gera as linhas de costa e valida os destinos (Python, no portátil); com `gerar.py --carta`, só a terra fina da página Carta (`carta-terra.geojson.gz`, pormenor de uns 8 m) | Não |
 | `ferramentas/passagem/` | `simular.mjs`: a passagem de referência Algés → Peniche de 29/09 | Não |
 | `ferramentas/ondas/` | O ensaio que sustenta o desenho do "sobe e desce da onda" (como a caixa 1 tem de ler o sensor e quanto ocupa na caixa negra); Python com numpy e Node | Não |
 | `ferramentas/bancada/` | Programas de ensaio para as placas ESP32 das caixas, na bancada. `placa/`: a placa está viva e o sensor BNO085 responde? `bno085/` + `ensaio.py`: a ligação ao sensor aguenta o ritmo do desenho, horas a fio? (conta leituras em falta, erros nos fios e reinícios). `ler.py` mostra o que a placa manda pelo USB; `falar.py` abre a porta sem reiniciar a placa e manda-lhe comandos a horas marcadas (para estudar o sensor quando não colabora). O `bno085/` correu na placa verdadeira a 22/11/2026 (resultados no ponto 12 do desenho do sistema no portátil); o `placa/` foi reescrito nessa noite e a versão nova ainda não correu | Não |
@@ -116,13 +116,13 @@ Chrome ou o Edge; no Pi o `chromium`. Corre-se também no Pi, porque a letra de 
 
 | Botão | O que mostra |
 |---|---|
-| Carta | painel ao lado do OpenCPN: vento, proa, COG/SOG, fundo, velocidade, % da polar, abatimento, próximo WP, os 2 alvos AIS mais perigosos, motor, gasóleo |
+| Carta | painel ao lado do OpenCPN: vento, proa, COG/SOG, fundo, velocidade, % da polar, abatimento, próximo WP, os 2 alvos AIS mais perigosos, motor, gasóleo. Onde não há OpenCPN ao lado (portátil e telemóvel), desenha a nossa carta: a costa, os baixios e os separadores, os portos, a rota do plano ativo, o AIS e o barco, com norte para cima, grelha, escala e 9 níveis de zoom (pede tudo ao plugin da rota, `GET /plugins/signalk-arlequin-rota/carta`); não tem sondas e diz que não substitui a carta oficial |
 | Instr. | vento grande com VMG, polar com o alvo e o real, desempenho, adorno, barómetro com a tendência de 3 h, corrente, cabine |
 | AIS (o botão diz quantos, ⚠ com perigo) | todos os alvos por perigo (CPA/TCPA), "Em porto" quando é o caso; tocar num alvo mostra o detalhe e "Silenciar"/"Reconhecer" |
-| Motor | rotações, temperatura, óleo, alternador, horas, consumo e o estado do motor (a trabalhar / motor desligado / sem leitura do motor); gasóleo (Abasteci, Calibrar, Calibração completa); água (Enchi, Calibrar bomba); energia: serviço, painéis BB/EB, bateria do motor, últimas cargas; os alarmes |
+| Motor | rotações, temperatura, óleo, alternador, horas, consumo e o estado do motor (a trabalhar / motor desligado / sem leitura do motor); LIGAR e PARAR o motor (só valem segurados; a ordem vai assinada, pelo rádio, à caixa 2); gasóleo (Abasteci, Calibrar, Calibração completa); água (Enchi, Calibrar bomba); energia: serviço, painéis BB/EB, bateria do motor, últimas cargas; os alarmes |
 | Viagem | próximo WP, chegada, XTE, VMG + resumo (distância, tempos à vela e a motor, gasóleo, vento máximo, pressão); "Nova viagem" |
 | Diário | entradas do dia (hora de Lisboa) do signalk-logbook, pelo plugin do ecrã; 8 botões de um toque (com "Orcas"); notas; o cartão da AI |
-| Melhor rota | Pedir, A calcular, Resultado (3 cartões, veredicto, avisos, precauções, desistência), Mapa, e o Leme a navegar (rumo, bordos, VIRA AGORA, a faixa do acompanhamento, "Contactos em terra") |
+| Melhor rota | Pedir (o destino e a tripulação: Só eu, Eu e mais 1, Eu e mais 2), A calcular, Resultado (3 cartões, veredicto, a maré em Cascais e na barra, avisos, precauções, desistência), Mapa, e o Leme a navegar (rumo, bordos, VIRA AGORA, a faixa do acompanhamento, "Contactos em terra") |
 | Velas | o estado da grande e da genoa (a AI precisa dele) e o Recolher velas sem piloto: liga o motor → aproa ao vento → recolhe → terminado, tudo no diário |
 | Noite | as cores do dia muito escurecidas, sem vermelho, com − e + (5 níveis de brilho, o 2 por omissão); no Pi pede também o modo noite do OpenCPN |
 
@@ -168,12 +168,15 @@ O `dev` e o `bordo` usam os dois a porta 3000: **nunca os dois ao mesmo tempo.**
 **Ensaiar em casa, sem as placas** (dois terminais, na pasta `software/bordo`):
 
 ```bash
-npm run caixa-a-fingir   # faz de caixa 1 e de GPS: 5,2 nós, vento de 14 nós a 35°, motor 1 min sim, 1 min não
+npm run caixa-a-fingir   # faz das duas caixas e de GPS: 5,2 nós, vento de 14 nós a 35°, motor 1 min sim, 1 min não até à primeira ordem
 npm run ensaio           # o SignalK ligado à caixa a fingir
 ```
 
 Opções da caixa a fingir: `-- --sem-caixa2` (a caixa do motor calada), `-- --sem-vento`, `-- --lixo`
-(linhas estragadas no meio das boas) e `-- --parar-aos 30` (o cabo tirado aos 30 s).
+(linhas estragadas no meio das boas), `-- --painel-desligado` (o painel do motor desligado: recusa o LIGAR),
+`-- --nao-pega` (um motor que não pega: o arranque larga sozinho aos 8 s) e `-- --parar-aos 30` (o cabo
+tirado aos 30 s). Os botões LIGAR e PARAR do ecrã valem aqui, a seco, num motor a fingir que pega e para
+como o verdadeiro.
 
 **Ensaiar em casa com a placa verdadeira** (a caixa 1 ligada por USB, com os sinais a fingir dela
 ligados: ver `software/caixas/README.md`). É o ensaio de cima, mas a ler a caixa a sério pela porta que
