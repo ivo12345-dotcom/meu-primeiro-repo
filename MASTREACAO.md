@@ -226,6 +226,9 @@ Pedido do Ivo a 03/12/2026: qual é o mastro, marca e modelo, pelas especificaç
     Ivo deu, "anodizado" e até "anodizado escuro". As fotos (ver o ponto seguinte) mostram um tubo cinza-claro
     quente, com sinais de tinta na parte de cima. Para tirar a dúvida no barco: a tinta salta em lascas e deixa
     ver metal ou primário por baixo; o anodizado não salta, só fica baço. Não muda a marca nem o tubo.
+    **O Ivo, a 04/12/2026 (09:52): "Que eu saiba o mastro nunca foi pintado."** Se assim for, o mais provável é
+    a anodização de origem, e os sinais de tinta da parte de cima ficam por explicar (ver no barco). Continua
+    por provar.
   - O que isto dá: 14,17 m e sem emenda = a versão **normal** de fábrica (a reforçada passava dos 14,50 m e era
     rebitada a meio). Calha embutida, tubo oval e peças de plástico preto batem com um Francespar dos anos 70.
     **Nada contradiz o mastro de origem; a prova final (nome, número ou medidas do tubo) ainda falta.**
