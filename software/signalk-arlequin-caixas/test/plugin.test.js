@@ -522,6 +522,7 @@ test('a configuração: os valores por omissão do desenho', () => {
     portaB330: 'auto',
     ensaio: false,
     motorASeco: false,
+    barometro: false, // desligado até o sensor estar ligado à caixa 1 (05/12/2026)
     nosPorHz: 0.2,
     desvioVento: 0,
     fatorVento: 1,
@@ -960,4 +961,114 @@ test('ordens: arrancar outra vez não herda o estado das ordens de antes', (t) =
   t.mock.timers.tick(1000)
   assert.deepEqual(app.valores[BOTOES], { ...PARADO, ligar: false, parar: false, estado: 'À espera da caixa do motor…' })
   p.stop()
+})
+
+// --- O barómetro da caixa 1 (05/12/2026) -----------------------------------------------------------------
+const { bytesDeFabrica1, bytesDeFabrica2, bytesDaLeitura } = require('./apoio-barometro')
+// o exemplo da folha do fabricante: 25,08 °C e 100653,27 Pa
+const FOLHA = { T: [27504, 26435, -1000], P: [36477, -10685, 3024, 2855, 140, -7, 15500, -14600, 6000], H1: 75 }
+const HUM = { H2: 362, H3: 0, H4: 315, H5: 50, H6: 30 }
+const baro = (n, chip = 0x60, adcH = 30000) => escrever('P', [n, chip, bytesDeFabrica1(FOLHA), bytesDeFabrica2(HUM), bytesDaLeitura({ adcP: 415148, adcT: 519888, adcH })])
+const pedidosDeBarometro = (f) => f.enviadas.filter(l => /^\$AQC,barometro,/.test(l))
+
+test('barómetro desligado na configuração (como sai de fábrica): nada sobre a pressão, e nenhum comando para a caixa', (t) => {
+  const { app, f } = arrancar(t)
+  for (let s = 0; s < 30; s++) {
+    umSegundoBom(f, { n0: 1042 + 10 * s })
+    f.aoLinha(baro(s + 1)) // mesmo que a caixa a mandasse
+    t.mock.timers.tick(1000)
+  }
+  assert.equal('environment.outside.pressure' in app.valores, false)
+  assert.equal('environment.inside.temperature' in app.valores, false)
+  assert.equal('environment.inside.relativeHumidity' in app.valores, false)
+  assert.deepEqual(pedidosDeBarometro(f), [])
+})
+
+test('barómetro ligado: a linha da caixa dá a pressão, a temperatura e a humidade; 5 s sem linhas e ficam a null', (t) => {
+  const { app, f } = arrancar(t, { barometro: true })
+  umSegundoBom(f)
+  f.aoLinha(baro(1))
+  t.mock.timers.tick(1000)
+  perto(app.valores['environment.outside.pressure'], 100653.27, 0.5)
+  perto(app.valores['environment.inside.temperature'], 273.15 + 25.08, 0.005)
+  perto(app.valores['environment.inside.relativeHumidity'], 0.543, 0.005)
+  assert.equal(app.valores['arlequin.caixas.barometro'], 'a-medir')
+  assert.equal(app.fontes.includes(SIMULADO), false)
+  // um BMP280 (sem humidade): a pressão sai, a humidade fica a null
+  umSegundoBom(f, { n0: 1052 })
+  f.aoLinha(baro(2, 0x58))
+  t.mock.timers.tick(1000)
+  perto(app.valores['environment.outside.pressure'], 100653.27, 0.5)
+  assert.equal(app.valores['environment.inside.relativeHumidity'], null)
+  // a caixa continua viva mas o barómetro cala-se: ao fim de 5 s nunca um valor velho
+  for (let s = 0; s < 6; s++) { umSegundoBom(f, { n0: 1062 + 10 * s }); t.mock.timers.tick(1000) }
+  assert.equal(app.valores['environment.outside.pressure'], null)
+  assert.equal(app.valores['environment.inside.temperature'], null)
+  assert.equal(app.valores['environment.inside.relativeHumidity'], null)
+  assert.notEqual(app.valores['arlequin.caixas.barometro'], 'a-medir')
+})
+
+test('barómetro ligado: uma leitura que não vale (o sensor ainda não mediu) não dá valores, e a caixa a fingir marca-os de simulados', (t) => {
+  const { app, f } = arrancar(t, { barometro: true })
+  umSegundoBom(f)
+  f.aoLinha(escrever('P', [1, 0x60, bytesDeFabrica1(FOLHA), bytesDeFabrica2(HUM), bytesDaLeitura({ adcP: 0x80000, adcT: 0x80000 })]))
+  t.mock.timers.tick(1000)
+  assert.equal(app.valores['environment.outside.pressure'], null)
+  umSegundoBom(f, { n0: 1052, sim: 1 })
+  f.aoLinha(baro(2))
+  t.mock.timers.tick(1000)
+  perto(app.valores['environment.outside.pressure'], 100653.27, 0.5)
+  assert.equal(app.fontes.at(-1), SIMULADO)
+})
+
+test('barómetro ligado e a caixa calada dele: o portátil manda-a ligá-lo, de 10 em 10 s, só com a caixa 1 viva, e para quando as leituras chegam', (t) => {
+  const { app, f } = arrancar(t, { barometro: true })
+  // sem a caixa 1 a dar sinal de vida não se manda nada
+  for (let s = 0; s < 15; s++) t.mock.timers.tick(1000)
+  assert.deepEqual(pedidosDeBarometro(f), [])
+  // a caixa aparece: sai o primeiro pedido, com a soma certa
+  for (let s = 0; s < 3; s++) { umSegundoBom(f, { n0: 1042 + 10 * s }); t.mock.timers.tick(1000) }
+  assert.deepEqual(pedidosDeBarometro(f), [escrever('C', ['barometro', 1])])
+  assert.equal(app.valores['arlequin.caixas.barometro'], 'a-ligar')
+  // continua calada: mais um pedido a cada 10 s, não mais
+  for (let s = 3; s < 25; s++) { umSegundoBom(f, { n0: 1042 + 10 * s }); t.mock.timers.tick(1000) }
+  assert.equal(pedidosDeBarometro(f).length, 3)
+  // a caixa diz que não encontra o sensor: o estado di-lo, e continua a tentar
+  f.aoLinha(escrever('R', ['barometro', 'sem-sensor']))
+  umSegundoBom(f, { n0: 2000 })
+  t.mock.timers.tick(1000)
+  assert.equal(app.valores['arlequin.caixas.barometro'], 'sem-sensor')
+  assert.match(app.estados.at(-1), /barómetro: a caixa 1 não encontra o barómetro/)
+  // as leituras chegam: acabam-se os pedidos e o estado limpa-se
+  const antes = pedidosDeBarometro(f).length
+  for (let s = 0; s < 30; s++) { umSegundoBom(f, { n0: 3000 + 10 * s }); f.aoLinha(baro(s + 1)); t.mock.timers.tick(1000) }
+  assert.equal(pedidosDeBarometro(f).length, antes)
+  assert.equal(app.valores['arlequin.caixas.barometro'], 'a-medir')
+  assert.doesNotMatch(app.estados.at(-1), /barómetro/)
+})
+
+test('barómetro ligado numa caixa com o programa antigo: o estado diz que é preciso gravá-la, sem mexer no resto', (t) => {
+  const { app, f } = arrancar(t, { barometro: true })
+  umSegundoBom(f)
+  t.mock.timers.tick(1000)
+  f.aoLinha(escrever('R', ['barometro', 'desconhecido']))
+  umSegundoBom(f, { n0: 1052 })
+  t.mock.timers.tick(1000)
+  assert.equal(app.valores['arlequin.caixas.barometro'], 'programa-antigo')
+  assert.match(app.estados.at(-1), /barómetro: .*programa antigo/)
+  // o resto continua a sair
+  perto(app.valores['navigation.speedThroughWater'], 1.028888)
+  assert.equal(app.erros.length, 0)
+})
+
+test('barómetro: o cabo a recusar a escrita não rebenta nem enche o registo; a resposta do barómetro não mexe nas ordens do motor', (t) => {
+  const { app, f } = arrancar(t, { barometro: true })
+  f.aceita = false
+  for (let s = 0; s < 25; s++) { umSegundoBom(f, { n0: 1042 + 10 * s }); t.mock.timers.tick(1000) }
+  assert.ok(pedidosDeBarometro(f).length >= 2)
+  assert.equal(app.registo, 0)
+  f.aoLinha(escrever('R', ['barometro', 'ok']))
+  umSegundoBom(f, { n0: 5000 })
+  t.mock.timers.tick(1000)
+  assert.equal(app.valores['arlequin.motor.botoes'].ultima, null)
 })

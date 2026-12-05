@@ -103,3 +103,24 @@ test('$AQR: a resposta de uma caixa a um comando', () => {
   assert.deepEqual(ler(escrever('R', ['estado', 'a=1;b=2,3'])), { tipo: 'resposta', comando: 'estado', resultado: 'a=1;b=2,3' }, 'o resultado pode trazer vírgulas')
   for (const l of [escrever('R', ['ordem']), escrever('R', ['', 'ok']), escrever('R', ['ORDEM', 'ok']), escrever('R', ['um comando', 'ok'])]) assert.equal(ler(l), null, l)
 })
+
+// --- O barómetro (programa das caixas 0.4.1, de 05/12) --------------------------------------------------
+test('barómetro: a linha $AQP traz os bytes do sensor tal como a caixa os leu', () => {
+  // os 26 bytes de fábrica do exemplo da folha do fabricante (test/apoio-barometro.js)
+  const c1 = require('./apoio-barometro').bytesDeFabrica1({ T: [27504, 26435, -1000], P: [36477, -10685, 3024, 2855, 140, -7, 15500, -14600, 6000], H1: 75 })
+  assert.equal(c1, '706B436718FC7D8E43D6D00B270B8C00F9FF8C3CF8C67017004B') // 24 bytes de T e P, um sem uso e o H1
+  const linha = escrever('P', [7, 96, c1, '6A01003B13001E', '655AC07EED007A02'])
+  assert.deepEqual(ler(linha), { tipo: 'barometro', n: 7, chip: 96, calib1: c1, calib2: '6A01003B13001E', dados: '655AC07EED007A02' })
+  // minúsculas valem (e saem em maiúsculas); campos a mais no fim ignoram-se
+  assert.deepEqual(ler(escrever('P', [7, 96, c1.toLowerCase(), '6a01003b13001e', '655ac07eed007a02', 'x'])).calib1, c1)
+  // o que não vale: tamanhos errados, letras fora do hexadecimal, números fora dos limites
+  assert.equal(ler(escrever('P', [7, 96, c1.slice(2), '6A01003B13001E', '655AC07EED007A02'])), null)
+  assert.equal(ler(escrever('P', [7, 96, c1, '6A01003B13001', '655AC07EED007A02'])), null)
+  assert.equal(ler(escrever('P', [7, 96, c1, '6A01003B13001E', '655AC07EED007A'])), null)
+  assert.equal(ler(escrever('P', [7, 96, `GG${c1.slice(2)}`, '6A01003B13001E', '655AC07EED007A02'])), null)
+  assert.equal(ler(escrever('P', [7, 256, c1, '6A01003B13001E', '655AC07EED007A02'])), null)
+  assert.equal(ler(escrever('P', [-1, 96, c1, '6A01003B13001E', '655AC07EED007A02'])), null)
+  assert.equal(ler(escrever('P', [7, 96, c1])), null)
+  // cabe na linha: com o contador no máximo fica longe dos 200
+  assert.ok(escrever('P', [4294967295, 255, c1, '6A01003B13001E', '655AC07EED007A02']).length < 120)
+})

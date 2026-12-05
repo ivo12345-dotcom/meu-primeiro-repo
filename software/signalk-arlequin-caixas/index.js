@@ -45,10 +45,17 @@
 //     ensaio, com uma caixa a fingir ou com "motorASeco" ligado, as ordens vão a seco: a caixa 2 faz as
 //     contas todas sem dar corrente a nenhum relé.
 //
+//   - O barómetro (um BME280 nos pinos D32 e D33 da caixa 1) só existe com "barometro" ligado na
+//     configuração: desligado, daqui não sai nada sobre a pressão e a caixa não recebe comando nenhum (os
+//     dois pinos ficam quietos). Ligado, a caixa manda os bytes do sensor ($AQP) e as contas são de
+//     lib/barometro.js: environment.outside.pressure, environment.inside.temperature e
+//     environment.inside.relativeHumidity (o sensor está dentro da caixa). Enquanto a caixa não mandar
+//     leituras, pede-se-lhe de 10 em 10 s que ligue o barómetro (ela esquece-o quando perde a corrente).
+//
 // A proa e a atitude saem 2 vezes por segundo; o resto, 1 vez. O bloco do movimento (as leituras do
 // sensor de um segundo, tal como chegaram) sai num caminho só, para a caixa negra o gravar.
 
-const { ler, linhaMotor } = require('./lib/linhas')
+const { ler, linhaMotor, escrever } = require('./lib/linhas')
 const contas = require('./lib/contas')
 const { novoBloco, juntar, fechar, emFalta } = require('./lib/movimento')
 const { novoEstadoCaixas, anotarBatimento, anotarPorta, avaliarCaixas } = require('./lib/caixas')
@@ -56,6 +63,7 @@ const { abrirFonte: abrirFonteVerdadeira, novaVez } = require('./lib/fonte')
 const { abrirB330: abrirB330Verdadeiro } = require('./lib/b330')
 const { novasOrdens } = require('./lib/ordens')
 const { LIGAR, PARAR, lerChave: lerChaveVerdadeira } = require('./lib/assinatura')
+const barometro = require('./lib/barometro')
 
 const VELHO = 5000 // uma linha mais velha do que isto já não vale
 const PASSO = 500 // ms: a atitude sai a cada passo, o resto de dois em dois
@@ -63,6 +71,8 @@ const COPIA = 20 // ms: uma linha igual à anterior e mais junta do que isto é 
 const SIMULADO = 'arlequin-simulador.caixas'
 const BOTOES = 'arlequin.motor.botoes' // o que os botões LIGAR e PARAR do ecrã mostram
 const CHAVE_VALE = 2000 // ms: a chave do motor relê-se do ficheiro, no máximo, de 2 em 2 s
+const PEDIR_BAROMETRO = 10000 // ms: com o barómetro calado, de quanto em quanto tempo se pede à caixa 1 que o ligue
+const BAROMETRO = 'arlequin.caixas.barometro' // 'a-medir', 'a-ligar', 'sem-sensor', 'programa-antigo' ou 'sem-resposta'
 const PARADO = { ligar: false, parar: false, estado: 'O programa das caixas está parado', ultima: null, ma: false, seco: false }
 const GRAU = Math.PI / 180
 const EIXOS = ['+x', '-x', '+y', '-y', '+z', '-z']
@@ -72,6 +82,7 @@ const POR_OMISSAO = {
   portaB330: 'auto',
   ensaio: false,
   motorASeco: false,
+  barometro: false,
   nosPorHz: 0.2,
   desvioVento: 0,
   fatorVento: 1,
@@ -119,6 +130,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       portaB330: { type: 'string', title: 'Porta do B330 (AIS e GPS): "auto" (procura-o sozinho), o nome de uma porta (COM5), tcp://máquina:porta ou "desligada"', default: POR_OMISSAO.portaB330 },
       ensaio: { type: 'boolean', title: 'Ensaio: marca tudo como simulado (em casa, com a caixa verdadeira), para não ensinar a AI', default: POR_OMISSAO.ensaio },
       motorASeco: { type: 'boolean', title: 'Motor: as ordens de LIGAR e PARAR vão a seco (a caixa do motor faz as contas todas sem dar corrente aos relés)', default: POR_OMISSAO.motorASeco },
+      barometro: { type: 'boolean', title: 'Barómetro: a caixa 1 tem o sensor de pressão ligado (3V3, GND, D32 e D33). Desligado, a caixa não mexe nesses pinos', default: POR_OMISSAO.barometro },
       nosPorHz: { type: 'number', title: 'Roda do log: nós por impulso por segundo (acerta-se contra o GPS)', default: POR_OMISSAO.nosPorHz },
       desvioVento: { type: 'number', title: 'Vento: graus a somar ao ângulo do mostrador', default: POR_OMISSAO.desvioVento },
       fatorVento: { type: 'number', title: 'Vento: fator a multiplicar pela velocidade', default: POR_OMISSAO.fatorVento },
@@ -170,6 +182,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let meio, queixou, avisoAceso, avisoSensorAceso
   let ordens = null // as ordens do motor (lib/ordens.js), enquanto o plugin corre
   let chaveLida, chaveEm, botoesDitos
+  let baro, baroVisto, baroPedido, baroResposta
 
   function zerar (agora) {
     porta = { aberta: false, nome: '' }
@@ -200,6 +213,10 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     chaveLida = null
     chaveEm = -Infinity
     botoesDitos = null // os últimos botões publicados, em texto, para só sair o que muda
+    baro = null // a última linha do barómetro
+    baroVisto = -Infinity
+    baroPedido = -Infinity // quando se pediu à caixa 1, pela última vez, que ligasse o barómetro
+    baroResposta = null // o que ela respondeu a esse pedido
   }
   zerar(0)
 
@@ -310,7 +327,11 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       } else if (l.tipo === 'ordens') {
         ordens.aoEstado(l)
         publicarBotoes()
+      } else if (l.tipo === 'barometro') {
+        baro = l
+        baroVisto = agora
       } else if (l.tipo === 'resposta') {
+        if (l.comando === 'barometro') baroResposta = l.resultado
         ordens.aoResposta(l)
         publicarBotoes()
       }
@@ -399,13 +420,34 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     const botoes = botoesAgora()
     botoesDitos = JSON.stringify(botoes)
     valores.push({ path: BOTOES, value: botoes })
+    // o barómetro, só com "barometro" ligado na configuração (desligado, nem uma palavra sobre a pressão)
+    let dizBarometro = ''
+    if (o.barometro === true) {
+      const calado = !(baro && fresco(baroVisto, agora))
+      const lido = viva1 && !calado ? barometro.compensar(baro) : null
+      // a caixa viva e o barómetro calado: pede-se-lhe que o ligue (ela esquece-o quando perde a corrente)
+      if (viva1 && calado && (agora - baroPedido >= PEDIR_BAROMETRO || agora < baroPedido)) {
+        baroPedido = agora
+        if (fonte) fonte.enviar(escrever('C', ['barometro', 1]))
+      }
+      const estadoBarometro = !calado
+        ? 'a-medir'
+        : !viva1 ? 'sem-resposta' : baroResposta === 'sem-sensor' ? 'sem-sensor' : baroResposta === 'desconhecido' ? 'programa-antigo' : 'a-ligar'
+      valores.push(
+        { path: 'environment.outside.pressure', value: lido ? numero(lido.pressao) : null },
+        { path: 'environment.inside.temperature', value: lido ? numero(lido.temperatura) : null },
+        { path: 'environment.inside.relativeHumidity', value: lido ? numero(lido.humidade) : null },
+        { path: BAROMETRO, value: estadoBarometro }
+      )
+      if (viva1 && calado) dizBarometro = ` · barómetro: ${(baroResposta && barometro.dizerResposta(baroResposta)) || 'à espera da primeira leitura'}`
+    }
     enviar(valores)
 
     if (!viva1) {
       app.setPluginError(`Sem a caixa dos instrumentos: ${c1.motivo}${dizerB330()}`)
     } else {
       app.setPluginStatus(`${porta.nome || o.porta} · caixa 1 ${DIZER[c1.estado]} · caixa 2 ${DIZER[c2.estado]} · ${nLinhas} linhas · ` +
-        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
+        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${dizBarometro}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
     }
   }
 

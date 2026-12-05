@@ -6,14 +6,14 @@ O que corre dentro das duas placas ELEGOO "ESP32 DEVKIT V1 TYPEC" do Arlequin. O
 
 | Caixa | Onde | O que faz |
 |---|---|---|
-| **1, instrumentos** (`caixa1/`) | cubículo da bússola do piloto velho, cabine de popa | Lê a roda do log, a frase do mostrador do vento e o sensor de movimento, recebe pelo rádio o que a caixa 2 manda, e passa tudo ao portátil pelo cabo USB, em linhas de texto |
-| **2, motor** (`caixa2/`) | junto à derivação do barramento do motor | Escuta o barramento do motor (J1939), **só em escuta**, e reenvia cada trama à caixa 1 pelo rádio das placas. Não há fio entre o motor e o portátil |
+| **1, instrumentos** (`caixa1/`) | cubículo da bússola do piloto velho, cabine de popa | Lê a roda do log, a frase do mostrador do vento, o sensor de movimento e (quando o houver) o barómetro, recebe pelo rádio o que a caixa 2 manda, e passa tudo ao portátil pelo cabo USB, em linhas de texto. No outro sentido, leva pelo rádio à caixa 2 as ordens assinadas de LIGAR e PARAR o motor |
+| **2, motor** (`caixa2/`) | junto à derivação do barramento do motor | Escuta o barramento do motor (J1939), **só em escuta**, e reenvia cada trama à caixa 1 pelo rádio das placas. Não há fio entre o motor e o portátil. Tem os dois relés que fazem de dedo nos botões de LIGAR e PARAR do painel do motor |
 
 As caixas não fazem contas nem guardam calibrações: mandam o que leem, em bruto. As contas são do
 portátil (`software/signalk-arlequin-caixas`). O que as duas têm em comum (as linhas com soma, os
 comandos, os pacotes do rádio) está em `comum/`.
 
-## Estado (28/11/2026)
+## Estado (05/12/2026)
 
 | Parte | Estado |
 |---|---|
@@ -21,13 +21,15 @@ comandos, os pacotes do rádio) está em `comum/`.
 | Caixa 1: rádio | feito; a placa passa os ensaios dela com o rádio ligado |
 | Caixa 2: escuta do motor, rádio, motor a fingir | feito e ensaiado com as duas placas ligadas (a escuta do motor verdadeiro só no barco). Desde a 0.3.0, se o rádio não ligar ou perder o destino, volta a tentar sozinho (ver "O rádio da caixa 2 volta a tentar") |
 | Caixa 2: escuta pelo fio, na bancada, com os módulos do barramento | **passou a 26/11**: 6145 tramas saídas, 6145 ouvidas, nenhum erro (rajadas de 1000 a 200 e a 1000 por segundo, e 10 s à cadência do motor). Desfeita a montagem, os ensaios das duas placas passaram todos (40 em 40, `npm test`) |
-| Caixa 2: os relés de ligar e parar o motor | **0.3.5 gravada na caixa 2 a 02/12 (23:55) e provada com os dois relés ligados, em casa, sem o motor.** Os 7 ensaios com a placa falharam contra a 0.3.4 ("desconhecido") e passam com a 0.3.5 (10 em 10, só ordens a seco). Com `ensaio/estalar.js` a caixa deu corrente 2 s ao LIGAR (D23) e 2 s ao PARAR (D19) e largou sozinha; repetido com 3 s em cada um e o Ivo a ver: acendeu e estalou primeiro o da esquerda (LIGAR) e depois o da direita (PARAR). As ligações conferem pela foto do Ivo. A caixa 1 ficou também na 0.3.5 (03/12, 00:10). **Noite de 03/12, 6 horas com as duas caixas e os relés ligados: limpa** (302 454 linhas, 0 estragadas, 0 em falta, 0 perdidos no rádio; os relés lidos de minuto a minuto, 360 vezes: sempre abertos, nenhuma ordem a mais, nenhum recomeço). Fica por provar no barco a escuta do motor com a plaquinha alimentada pelos parafusos do relé PARAR. Ordens só pelo USB da caixa 2: pelo rádio ainda não chega ordem nenhuma (ver "Os relés do motor") |
-| Escuta do motor no barco (`ensaio/ouvir-motor.js`) | escrita e experimentada em casa a 26/11 com o motor a fingir; **a primeira escuta do motor verdadeiro está por fazer** |
-| Escuta do vento no barco (`ensaio/ouvir-vento.js`) | escrita a 28/11, com o comando `cru` da caixa 1 (desde a versão **0.3.2**): mostra tal e qual o que entra pelo fio do vento e diz o que é. Experimentada em casa com o mostrador a fingir (fio parado, frases boas, lixo); **a primeira escuta do mostrador verdadeiro está por fazer** |
+| Caixa 2: os relés de ligar e parar o motor | **0.3.5 gravada na caixa 2 a 02/12 (23:55) e provada com os dois relés ligados, em casa, sem o motor.** Os 7 ensaios com a placa falharam contra a 0.3.4 ("desconhecido") e passam com a 0.3.5 (10 em 10, só ordens a seco). Com `ensaio/estalar.js` a caixa deu corrente 2 s ao LIGAR (D23) e 2 s ao PARAR (D19) e largou sozinha; repetido com 3 s em cada um e o Ivo a ver: acendeu e estalou primeiro o da esquerda (LIGAR) e depois o da direita (PARAR). As ligações conferem pela foto do Ivo. A caixa 1 ficou também na 0.3.5 (03/12, 00:10). **Noite de 03/12, 6 horas com as duas caixas e os relés ligados: limpa** (302 454 linhas, 0 estragadas, 0 em falta, 0 perdidos no rádio; os relés lidos de minuto a minuto, 360 vezes: sempre abertos, nenhuma ordem a mais, nenhum recomeço). **No barco a 04/12**, com `estalar.js` e a caixa 2 no USB do portátil: o LIGAR (2,5 s) pôs o motor a trabalhar e o PARAR (4 s) parou-o; a escuta do motor com a plaquinha alimentada pelos parafusos do relé PARAR ficou provada no mesmo dia. As ordens pelo rádio são a linha seguinte |
+| Ordens de LIGAR e PARAR pelo rádio, assinadas (**0.4.0**, 04 e 05/12) | escritas e compiladas. Ensaiadas no portátil: os ensaios sem placas (`chave.test.js`, `ordem-seca.test.js`) e o caminho inteiro com a caixa a fingir (ordens a seco, motor que pega e para). **Por gravar nas duas caixas e por provar nelas:** ficaram no barco a 04/12, sem corrente, com a 0.3.5. Como se faz no barco: ver "As ordens do motor pelo rádio" |
+| Barómetro na caixa 1 (**0.4.1**, 05/12) | o programa já sabe ler um BME280 (ou BMP280) nos pinos D32 e D33, mas **dorme** até o portátil o mandar ligar: sem isso não toca nos dois pinos. Compilado; as contas do portátil provadas pelo exemplo do fabricante. **A conversa com o sensor verdadeiro está por ensaiar** (o sensor ainda não foi comprado). Ver "O barómetro" |
+| Escuta do motor no barco (`ensaio/ouvir-motor.js`) | escrita e experimentada em casa a 26/11 com o motor a fingir. **Motor verdadeiro ouvido a 04/12**, no par 2/5 da ficha do conta-rotações: 110 tramas por segundo, 13 tipos, nenhuma perdida, sinal −65 |
+| Escuta do vento no barco (`ensaio/ouvir-vento.js`) | escrita a 28/11, com o comando `cru` da caixa 1 (desde a versão **0.3.2**): mostra tal e qual o que entra pelo fio do vento e diz o que é. Experimentada em casa com o mostrador a fingir (fio parado, frases boas, lixo). **Mostrador verdadeiro ouvido a 04/12:** pela ficha antiga não chegou nada; com os dois fios metidos diretos na tomada do mostrador (verde no 2, amarelo no 3), 7 frases boas em 6 s e nenhuma estragada, e o valor confere com o do mostrador |
 | Revisão independente do programa (23/11) | feita; os cinco pontos importantes estão corrigidos na versão **0.2.1**, e os seis pontos que tinham ficado adiados na versão **0.3.0** (28/11). A 0.3.0 traz também o sensor de movimento, a regra da ponte USB e os comandos de bancada novos (`roda`, `surto`, `avaria`) |
 | Revisão final, com olhos novos (28/11) | feita: nenhum ponto crítico e cinco importantes. Quatro estão corrigidos na versão **0.3.1**: o ensaio de resistência já não dá por limpa uma noite com o sensor calado; "calado" passou a ser faltar qualquer das três leituras; o caminho do sensor que não volta tem ensaio na placa (`avaria,3,35`); e o rádio da caixa 1 volta a tentar sozinho. O quinto (a roda do log poder contar a dobrar) está corrigido na versão **0.3.3**: uma subida do pino só conta como volta se ele se aguentar em cima 2 ms (ver "Ensaio da entrada da roda do log"). Visto falhar primeiro na placa, com o contacto a ressaltar a fingir (12 impulsos em 6 voltas). Falta a prova com a plaquinha (`ensaio/roda-por-fora.js`) e com a roda verdadeira, rodada à mão |
 | Sensor de movimento verdadeiro (BNO085) | **a medir desde 27/11**, com o sensor novo, pela ligação de 10 ligações (ver "O sensor de movimento"). Ensaios de resistência só com a caixa 1: 3 horas a 27/11 e 6 horas na noite de 28/11, os dois limpos. Falta o ensaio final de 3 horas com as duas caixas e a 0.3.1, e duas provas à mão: a da bússola (rodar o sensor devagar em todos os sentidos; a confiança tem de subir; é também a confirmação independente do lado da proa) e, se se quiser, a de tirar o fio CS com a caixa ligada (o mesmo caminho já tem ensaio sem mexer em fios: `avaria,3,35`) |
-| Entrada do vento | **plaquinha do optoacoplador montada e ensaiada em casa a 27/11: passa** (três fases de 20 s, nenhuma frase estragada). Falta o cabo no barco e a prova com o mostrador verdadeiro |
+| Entrada do vento | **plaquinha do optoacoplador montada e ensaiada em casa a 27/11: passa** (três fases de 20 s, nenhuma frase estragada). Provada no barco a 04/12 com o mostrador verdadeiro (os fios diretos na tomada). Falta a ficha a sério |
 | Entrada do log | a roda é um contacto que abre uma vez por volta (medido a 27/11): dispensa o comparador. Ligação por montar, na plaquinha do vento (ver "A fila dos 3,3 V e da massa"): 3,3 V, 1 kΩ, roda; do outro fio da roda, 10 kΩ e 100 nF à massa e 1 kΩ em série até ao D27. Desde a **0.3.3**, uma subida só conta se o pino se aguentar em cima 2 ms: um ressalto do contacto ou a descida lenta do pino já não contam como volta. A **0.3.4**, que é a versão que as duas placas têm gravada, mede ainda quanto tempo a roda fica aberta em cada volta (comando `tempos`) |
 
 ## Os pinos
@@ -42,6 +44,7 @@ comandos, os pacotes do rádio) está em `comum/`.
 | Roda do log | D27 | entrada; uma subida só conta se o pino se aguentar em cima 2 ms; duas voltas a menos de 4 ms contam como uma; no máximo 16 mudanças atendidas por volta do ciclo |
 | Vento | RX2 (D16) | 4 800 baud, só leitura; as mudanças de nível contam-se com limite por volta do ciclo |
 | Luz | D2 | acesa com tudo a sair; apaga-se um instante quando a caixa deita uma linha fora |
+| Barómetro: dados (SDA) e relógio (SCL) | D32 e D33 | mais o 3V3 e o GND; a caixa só toca nestes dois pinos depois de o portátil o mandar ligar (ver "O barómetro") |
 
 | Caixa 2 | Pino | Nota |
 |---|---|---|
@@ -285,6 +288,11 @@ continua a dar o batimento e as medições sem falhar uma linha.
 | `largar` | 2 | Abre os dois relés, já |
 | `reles` | 2 | O estado dos relés: `fechado` (0 nenhum, 1 LIGAR, 2 PARAR), `corrente` (o que tem mesmo corrente no pino; 0 nas ordens a seco), `falta` (ms até abrir), `ordens` aceites desde o arranque e `maximo` (o limite de tempo, em ms). Só lê |
 | `avaria,<qual>[,<valor>]` | as duas | Uma avaria feita de propósito, para ensaiar que a caixa dá por ela e a resolve sozinha. Não põe a caixa a fingir. **Rádio:** `avaria,1` deita o rádio abaixo, como se não tivesse ligado ao arrancar (nas duas caixas); `avaria,2` tira à caixa 2 o destino, como se o registo da caixa 1 tivesse falhado. **Sensor (caixa 1):** `avaria,3,<segundos>` deixa-o mudo esse tempo (1 a 120 s), com o RST preso em baixo, como se lhe faltasse um fio; `avaria,4,<1\|2\|3>` manda-o deixar de enviar uma das três leituras (a aceleração, a rotação ou a atitude) |
+| `ordem,<qual>,<vez>,<assinatura em dois números>` | as duas | **De uso, não de ensaio:** uma ordem assinada de LIGAR (1) ou PARAR (2) o motor; com 16 somado ao primeiro valor é a seco. A caixa 1 passa-a tal como veio pelo rádio; a caixa 2 confere a vez e a assinatura antes de mexer num relé. Quem a manda é o portátil (o botão do ecrã); ver "As ordens do motor pelo rádio" |
+| `chave` e `chave,<quatro números>` | 2 | Sem valores, diz só se a caixa tem chave (`tem` ou `nao-tem`): a chave nunca sai da caixa. Com os quatro números, guarda-a na memória da placa. Só pelo cabo USB, com `ensaio/chave.js` |
+| `vez` | 2 | A vez do momento (o número que a próxima ordem tem de trazer). Só lê |
+| `ordens` | 2 | O estado das ordens: se a caixa tem chave, a ordem em curso, o resultado e o fim da última, as aceites e as recusadas desde o arranque, e as rotações que a caixa vê. Só lê |
+| `barometro,<0\|1>` | 1 | **De uso, não de ensaio:** 1 liga o barómetro, 0 desliga-o. Responde `ok` (a medir, ou desligado), `sem-sensor` (ligado, mas o sensor não responde: continua a procurá-lo de 5 em 5 s) ou `sem-ligacao`. Quem o manda é o portátil, e só com a opção do barómetro ligada no plugin das caixas; ver "O barómetro" |
 | `radio` | 1 | O estado do rádio da caixa 1: `ligado`, `religado` (vezes que teve de ser ligado outra vez), a fila cheia e os pacotes perdidos |
 | `parar` | as duas | Desliga todos os geradores |
 | `estado` | as duas | Os contadores da caixa (o que entrou em cada entrada, o que se perdeu) |
@@ -317,8 +325,8 @@ As regras do programa (`caixa2/reles.h`):
 - um de cada vez: antes de fechar um, abrem-se os dois;
 - quem abre o relé no fim do tempo é um relógio próprio, que não depende do ciclo principal: se o
   programa ficar preso, o relé abre na mesma, e 5 s depois o cão de guarda reinicia a placa;
-- por agora as ordens só chegam pelo USB da caixa 2. **Pelo rádio ainda não chega ordem nenhuma**
-  (a caixa 1 passá-las e o botão no ecrã estão por fazer).
+- desde a 0.4.0 as ordens de uso chegam pelo rádio, assinadas (a secção seguinte). Os comandos
+  `rele` e `rele-seco`, pelo cabo USB da caixa 2, ficam para a bancada.
 
 > **Os ensaios automáticos nunca dão corrente a um relé.** No barco os relés estão ligados aos botões
 > do motor: um `npm test` não pode dar ao arranque nem parar o motor. Os ensaios usam só a ordem a
@@ -334,6 +342,69 @@ node ensaio/estalar.js COM7 parar 2000     # dois segundos
 
 Com os relés ligados aos botões e o painel do motor ligado, `ligar` dá ao motor de arranque e `parar`
 para o motor.
+
+## As ordens do motor pelo rádio (desde a 0.4.0)
+
+O caminho de uma ordem: botão do ecrã (segurado 1,2 s) → servidor do barco, que a assina → caixa 1,
+pelo cabo USB → rádio → caixa 2, que confere e só então mexe no relé. A caixa 2 não tem cabo para o
+portátil. As regras estão em `caixa2/ordens.h`, e a chave em `caixa2/chave.h`:
+
+- **a chave** são 16 bytes que só existem no portátil do barco (num ficheiro na pasta da pessoa, fora
+  do repositório) e na memória da caixa 2. Dá-se à caixa uma vez, pelo cabo USB. Pelo rádio só passam
+  assinaturas feitas com ela. Sem chave, a caixa 2 não obedece a ordem nenhuma pelo rádio;
+- **a vez**: cada ordem tem de trazer o número do momento, que serve para uma ordem só e muda sozinho
+  de 10 em 10 s. Uma ordem velha, repetida ou apanhada no ar não vale;
+- **LIGAR** só com as rotações do motor à vista e ele parado. O relé larga logo que o motor pega, ou
+  se as rotações deixarem de chegar, ou ao fim de 8 s;
+- **PARAR** vale sempre, mesmo sem rotações à vista, e passa à frente de um LIGAR a meio. Larga 1 s
+  depois de as rotações chegarem a zero, ou ao fim de 6 s (4 s sem rotações à vista);
+- depois de a ordem chegar, o relé já não depende do rádio nem do portátil: quem o larga é a caixa 2;
+- a ordem **a seco** passa por tudo isto sem dar corrente ao relé. É a dos ensaios.
+
+**No barco, da primeira vez** (as duas caixas com a 0.4.0 ou mais nova, o painel do motor DESLIGADO):
+
+1. Com o servidor do barco parado e o cabo USB na caixa 2, dá-se-lhe a chave. Ouve a porta sem
+   escrever, recusa a porta da caixa 1 e no fim prova a assinatura com um PARAR a seco:
+
+   ```powershell
+   node ensaio/chave.js COM7
+   ```
+
+2. A caixa 2 volta à corrente dela (sem cabo para o portátil), arranca-se o servidor (`npm start` em
+   `software/bordo`) e manda-se uma ordem a seco pelo caminho verdadeiro:
+
+   ```powershell
+   node ensaio/ordem-seca.js
+   ```
+
+   Com o painel desligado tem de responder "Ordem de parar dada (a seco)".
+3. Só depois, com o painel ligado e alguém ao pé dele, os botões do ecrã (página Motor).
+
+A chave sobrevive a desligar e a gravar um programa novo: o passo 1 só se repete se a caixa 2 for
+outra placa ou se o ficheiro da chave do portátil mudar.
+
+## O barómetro (desde a 0.4.1)
+
+Um BME280 (pressão, temperatura e humidade; o escolhido é o DFRobot SEN0236) ou um BMP280 (sem
+humidade), ligado à caixa 1 por quatro fios: 3V3, GND, **D32** (dados, SDA) e **D33** (relógio, SCL).
+O programa está em `caixa1/barometro.h`.
+
+- **Dorme até o mandarem ligar.** Sem o comando `barometro,1` a caixa não abre a ligação de dois
+  fios nem toca nos dois pinos. Quem manda ligar é o plugin das caixas do portátil, e só com a
+  opção "barometro" ligada na configuração dele (desligada por omissão). A caixa esquece-se ao perder
+  a corrente; o portátil volta a pedir de 10 em 10 s enquanto não chegarem leituras.
+- **Só manda em bruto**, de segundo a segundo:
+  `$AQP,<n>,<chip>,<registos 0x88 a 0xA1>,<registos 0xE1 a 0xE7>,<registos 0xF7 a 0xFE>` (os números
+  de fábrica do sensor e a leitura, em hexadecimal). As contas são do portátil
+  (`software/signalk-arlequin-caixas/lib/barometro.js`), provadas com o exemplo da folha do fabricante.
+- Procura o sensor nos dois endereços que ele pode ter (0x77 e 0x76). Sem sensor responde
+  `sem-sensor` e volta a procurá-lo de 5 em 5 s; três leituras falhadas de seguida e dá-o por perdido.
+- No ecrã, a pressão, a temperatura e a humidade do interior aparecem com um traço enquanto não
+  houver leitura.
+
+**Por ensaiar:** a conversa com o sensor verdadeiro (só compilou; o sensor ainda não foi comprado).
+Quando chegar: ligar os quatro fios com a caixa sem corrente, ligar a opção no plugin e ver o estado
+dele (diz "a caixa 1 não encontra o barómetro" se os fios estiverem mal).
 
 ## O sensor de movimento
 
@@ -583,6 +654,8 @@ De segundo a segundo, cada caixa diz que está viva:
 `$AQB,<caixa>,<ms desde o arranque>,<versão>,<a fingir>,<força do rádio>,<perdidos>` e, na caixa 1, mais
 três campos: o estado do sensor (0 a medir, 1 a arrancar, 2 calado e a tentar o recomeço, 3 não volta,
 4 a fingir), o motivo do último arranque da placa e os toques no recomeço do sensor.
+
+Com o barómetro ligado sai ainda, de segundo a segundo, a linha `$AQP` (ver "O barómetro").
 
 Motivos de arranque mais vistos: 1 ligou-se à corrente; 3 recomeço pedido pelo programa; 4 o programa
 caiu; 6 o reinício automático (a caixa ficou presa mais de 5 s); 9 a corrente desceu de mais.

@@ -8,6 +8,7 @@
 //   (s.µs) can1 ID#DADOS*HH  uma trama do motor, como a escreve o candump -L, mais a soma
 //   $AQO  o estado das ordens do motor (a caixa 2 manda-o pelo rádio e a caixa 1 passa-o)
 //   $AQR  a resposta de uma caixa a um comando ($AQC) do portátil
+//   $AQP  o barómetro da caixa 1: os bytes do sensor tal como ela os leu (as contas: lib/barometro.js)
 // As linhas $AQ levam a soma do NMEA 0183 (ou-exclusivo do que está entre o $ e o *); a do motor leva
 // o ou-exclusivo de tudo o que está antes do *. Sem a soma certa uma linha não vale. Campos a mais
 // no fim ignoram-se, para a linguagem poder crescer; campos a menos ou fora dos limites invalidam a
@@ -127,6 +128,22 @@ function ordens (c) {
   return { tipo: 'ordens', vez, vezUltima, resultado, rele, seco: seco === 1, fim, faltaMs, duracaoMs, chave: chave === 1, motor: motor === 1, rpm, rssi }
 }
 
+// $AQP,<n>,<chip>,<26 bytes de fábrica>,<7 bytes de fábrica>,<8 bytes da leitura>, os bytes em hexadecimal:
+// o barómetro da caixa 1 (BME280 ou BMP280), tal como ela o leu. n: o número de ordem da leitura; chip: o
+// número que o sensor diz de si (0x60 o BME280, 0x58 o BMP280).
+const HEX = (bytes) => new RegExp(`^[0-9A-Fa-f]{${2 * bytes}}$`)
+const HEX26 = HEX(26)
+const HEX7 = HEX(7)
+const HEX8 = HEX(8)
+function barometro (c) {
+  const n = inteiro(c[1], 0, U32)
+  const chip = inteiro(c[2], 0, 255)
+  if (n === null || chip === null) return null
+  if (typeof c[3] !== 'string' || typeof c[4] !== 'string' || typeof c[5] !== 'string') return null
+  if (!HEX26.test(c[3]) || !HEX7.test(c[4]) || !HEX8.test(c[5])) return null
+  return { tipo: 'barometro', n, chip, calib1: c[3].toUpperCase(), calib2: c[4].toUpperCase(), dados: c[5].toUpperCase() }
+}
+
 // $AQR,<comando>,<resultado>: o resultado é o resto da linha (pode trazer vírgulas).
 function resposta (c) {
   if (c.length < 3 || !COMANDO.test(c[1])) return null
@@ -154,6 +171,7 @@ function ler (linha) {
   if (c[0] === 'AQM') return movimento(c)
   if (c[0] === 'AQO') return ordens(c)
   if (c[0] === 'AQR') return resposta(c)
+  if (c[0] === 'AQP') return barometro(c)
   if (/^[A-Z]{2}MWV$/.test(c[0])) return vento(c)
   return null
 }

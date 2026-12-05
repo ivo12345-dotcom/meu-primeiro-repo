@@ -1,6 +1,7 @@
-// ARLEQUIN · caixa 1 (instrumentos): roda do log, vento, sensor de movimento e o que a caixa 2 lhe
-// passa pelo rádio, tudo mandado ao portátil por USB em linhas de texto. No outro sentido, leva pelo rádio
-// à caixa 2 as ordens assinadas do portátil para LIGAR e PARAR o motor (comando "ordem").
+// ARLEQUIN · caixa 1 (instrumentos): roda do log, vento, sensor de movimento, barómetro (a dormir até o
+// portátil o mandar ligar) e o que a caixa 2 lhe passa pelo rádio, tudo mandado ao portátil por USB em
+// linhas de texto. No outro sentido, leva pelo rádio à caixa 2 as ordens assinadas do portátil para
+// LIGAR e PARAR o motor (comando "ordem").
 //
 // Desenho: docs/superpowers/specs/2026-11-20-sistema-no-portatil-design.md
 // Plano:   docs/superpowers/plans/2026-11-23-sistema-no-portatil-parte2-caixas.md
@@ -19,6 +20,7 @@
 #include <arlequin_linhas.h>
 #include <arlequin_versao.h>
 
+#include "barometro.h"
 #include "ensaio.h"
 #include "log.h"
 #include "movimento.h"
@@ -164,6 +166,9 @@ static bool obedece(const char *linha) {
     // uma ordem assinada pelo portátil para os relés da caixa 2 (LIGAR ou PARAR o motor): segue pelo rádio
     // tal como veio (radio1.h). A resposta só diz se saiu pelo rádio; o que a caixa 2 fez dela vem no $AQO
     responde(nome, radioMandaOrdem(v[0], (uint32_t)v[1], (uint32_t)v[2], (uint32_t)v[3]));
+  } else if (strcmp(nome, "barometro") == 0 && quantos == 1 && (v[0] == 0 || v[0] == 1)) {
+    // o barómetro (barometro.h): dorme até o portátil o mandar ligar; desligado, a caixa não lhe toca
+    responde(nome, baroManda(v[0] == 1, millis()));
   } else if (strcmp(nome, "surto") == 0 && quantos == 4) {
     // linhas com um número certo de bytes, para pôr à prova a ponte USB (ensaio.h)
     responde(nome, ensaioSurto(v[0], v[1], v[2], v[3]) ? "ok" : "fora-dos-limites");
@@ -235,6 +240,7 @@ void loop() {
   sensorCorre(agora, movimentoAFingir());
   movCorre(agora);
   radioCorre(agora);
+  baroCorre(agora);
 
   // A luz: acesa com tudo a sair; apagada um instante de cada vez que se deita uma linha fora.
   static uint32_t deitadasFora = 0, apagadaAte = 0;
