@@ -165,6 +165,13 @@ cd software/bordo && npm start          # a bordo: http://localhost:3000/arlequi
 
 O `dev` e o `bordo` usam os dois a porta 3000: **nunca os dois ao mesmo tempo.**
 
+**O atalho do ambiente de trabalho** ("Arlequin", aponta para `software/bordo/abrir.cmd`): abre o ecrã do
+barco no navegador. Se o programa do barco estiver parado, o `abrir.js` arranca-o primeiro (o mesmo que o
+`npm start`, mas solto da janela: fica a correr depois de ela fechar), espera que responda e só então abre
+o ecrã; se já estiver a correr, nunca arranca um segundo. O que o programa escreve quando é arrancado
+assim fica em `~/arlequin-dados/programa-do-barco.log`. O atalho arranca **o código que estiver no disco**:
+a pasta do barco só leva o que tem os ensaios todos verdes (o que está a meio faz-se noutra pasta).
+
 **Ensaiar em casa, sem as placas** (dois terminais, na pasta `software/bordo`):
 
 ```bash
