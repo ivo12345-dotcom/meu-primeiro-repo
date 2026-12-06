@@ -23,9 +23,13 @@
 // Berlenga" (dados/canais.json, decisão do Ivo de 30/09), marcada com `canal` e `ondasMax`; os
 // troços do canal (terra dos dois lados) ficam FORA da regra do vento de terra (só as ondas
 // decidem, Task 9), mas a linha antes/depois do canal continua sujeita a ela.
-// Dois portos com a mesma "largo" (ex.: Cascais/Oeiras/Algés, todos pela Barra Norte do Tejo) não
-// têm atalho por dentro do rio entre as suas aproximações: em vez de "rota absurda", o motivo é
-// "sem rota dentro do Tejo".
+// Dois portos com a mesma "largo" (ex.: Cascais/Oeiras/Algés, todos pela Barra Norte do Tejo)
+// ligam-se POR DENTRO, sem ir ao largo (decisão do Ivo de 06/12/2026): junta-se a saída de um à
+// entrada do outro pelo troço livre mais curto entre os pontos de fora das bocas (porDentro). A
+// alternativa sai marcada `direto` e `porDentro`; os troços abertos dela levam `vela` (podem ir à
+// vela), `corredor` (os bordos, estreito) e, a oeste de S. Julião, `terra` (o rumo da terra: só à
+// vela com vento de terra); ver lib/passagem.js. Só quando não há ligação livre é que fica o
+// motivo antigo, "sem rota dentro do Tejo", em vez de "rota absurda".
 //
 // Cada ponto da rota: { lat, lon, nome?, perna, costaLivre?, s? }. `perna` é o troço
 // que CHEGA a esse ponto: 'porto' (dentro da entrada), 'aproximacao', 'ligacao',
@@ -655,6 +659,114 @@ function mesmoLargo (a, b) {
   return !!(a?.largo && b?.largo) && c.distanciaMn(c.P(a.largo), c.P(b.largo)) < 0.05
 }
 
+// ---------- por dentro (decisão do Ivo de 06/12/2026, "Muda") ----------
+// Dois portos pelo mesmo largo (hoje Cascais, Oeiras e Algés, todos pela Barra Norte do Tejo): a rota junta
+// a saída de um à entrada do outro sem ir ao largo, pelo troço livre que dá o caminho mais curto entre os
+// pontos de fora das bocas dos dois portos (dentro dos portos nada muda). Vale também para o barco que já
+// vai numa dessas aproximações (o "Recalcular" a meio do caminho).
+//   - a ligação nova não toca em terra nem em zonas e não se chega mais a terra do que as pontas dela (nem
+//     do que POR_DENTRO.folgaMn);
+//   - entre ligações quase iguais fica a mais curta: o resto do caminho vai pelos pontos já validados;
+//   - nos troços abertos pode ir-se à vela (`vela`), com o corredor dos bordos estreito (`corredor`); a
+//     oeste de S. Julião, onde a costa fica aberta ao mar, cada troço leva o rumo da terra (`terra`) e a
+//     simulação só vai à vela com vento de terra (lib/passagem.js). A rota nunca fica excluída pelo vento:
+//     com vento do mar esses troços fazem-se a motor, como todas as aproximações.
+const NOTA_POR_DENTRO = 'por dentro, sem ir ao largo: o troço de ligação está por confirmar na carta'
+const POR_DENTRO = Object.freeze({
+  folgaMn: 0.15, // a ligação nova não se chega mais a terra do que isto (ou do que as pontas dela)
+  ganhoMinMn: 0.5, // só vale se poupar pelo menos isto à volta pelo largo
+  pesoLigacao: 0.1, // por cada milha de ligação nova: entre caminhos quase iguais, o que segue os pontos validados
+  corredorMn: 0.2, // o corredor dos bordos nos troços abertos (em mar aberto são 0,7 MN)
+  marAbertoAOesteDe: -9.326 // a linha S. Julião–Bugio: a oeste a costa está aberta ao mar; a leste é rio
+})
+const cachesPorDentro = new WeakMap() // costa → Map(chave dos pontos → pontos | null)
+
+// A ligação a–b não se chega mais a terra do que as suas pontas, nem do que folgaMn (de 0,02 em 0,02 MN).
+function ligacaoComFolga (costa, a, b, folgaMn) {
+  const exigida = Math.min(folgaMn, costa.distanciaTerra(a, 5), costa.distanciaTerra(b, 5)) - 0.02
+  const n = Math.max(2, Math.ceil(c.distanciaMn(a, b) / 0.02))
+  for (let k = 1; k < n; k++) {
+    if (costa.distanciaTerra({ lat: a.lat + (b.lat - a.lat) * k / n, lon: a.lon + (b.lon - a.lon) * k / n }, 5) < exigida) return false
+  }
+  return true
+}
+
+// O rumo (graus) do lado de terra de um troço: a normal a ele para o lado que tem a terra mais perto,
+// medida a 1 MN do meio (como rumoParaTerra faz na linha de costa).
+function terraDoTroco (costa, a, b) {
+  const meio = { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }
+  const rumo = c.vetor(a, b).rumo
+  const esq = c.norm(rumo - 90)
+  const dir = c.norm(rumo + 90)
+  return costa.distanciaTerra(c.deslocar(meio, esq, 1), 50) <= costa.distanciaTerra(c.deslocar(meio, dir, 1), 50) ? esq : dir
+}
+
+// Os pontos da rota por dentro (cais ou posição primeiro, cais do destino por último), ou null se a saída e
+// a entrada não partilham o largo ou não há ligação livre que poupe caminho. inicio: os pontos da saída
+// (pontosSaida, ou a posição seguida da aproximação onde o barco está); entrada: pontosEntrada(destino).
+function porDentro (costa, inicio, entrada, partidaEPorto, o) {
+  const n = inicio.length
+  const m = entrada.length
+  if (n < 2 || m < 2 || c.distanciaMn(inicio[n - 1], entrada[0]) >= 0.05) return null
+  let cache = cachesPorDentro.get(costa)
+  if (!cache) { cache = new Map(); cachesPorDentro.set(costa, cache) }
+  const chave = JSON.stringify([partidaEPorto, inicio.map(p => [p.lat, p.lon, p.perna]), entrada.map(p => [p.lat, p.lon, p.perna])])
+  if (!cache.has(chave)) {
+    if (cache.size >= 200) cache.clear()
+    cache.set(chave, tracarPorDentro(costa, inicio, entrada, partidaEPorto, o.dentro))
+  }
+  const pontos = cache.get(chave)
+  return pontos && pontos.map(p => ({ ...p }))
+}
+
+function tracarPorDentro (costa, inicio, entrada, partidaEPorto, d) {
+  const n = inicio.length
+  const m = entrada.length
+  // só se sai e só se entra pelos pontos de fora das bocas dos portos (o troço seguinte é de aproximação)
+  const sai = (i) => i === 0 ? (!partidaEPorto && inicio[1].perna === 'aproximacao') : inicio[i].perna === 'aproximacao'
+  const entra = (j) => entrada[j + 1]?.perna === 'aproximacao'
+  const ate = [0] // milhas do início até ao ponto i da saída
+  for (let i = 1; i < n; i++) ate.push(ate[i - 1] + c.distanciaMn(inicio[i - 1], inicio[i]))
+  const desde = new Array(m).fill(0) // milhas do ponto j da entrada até ao cais
+  for (let j = m - 2; j >= 0; j--) desde[j] = desde[j + 1] + c.distanciaMn(entrada[j], entrada[j + 1])
+  const peloLargo = ate[n - 1] + desde[0]
+  const pares = []
+  for (let i = 0; i < n; i++) {
+    if (!sai(i)) continue
+    for (let j = 0; j < m - 1; j++) {
+      if (!entra(j) || (i === n - 1 && j === 0)) continue // largo com largo é a volta de sempre
+      const mn = c.distanciaMn(inicio[i], entrada[j])
+      const total = ate[i] + mn + desde[j]
+      if (total <= peloLargo - d.ganhoMinMn) pares.push({ i, j, mn, custo: total + d.pesoLigacao * mn })
+    }
+  }
+  pares.sort((x, y) => x.custo - y.custo)
+  for (const par of pares) {
+    const a = inicio[par.i]
+    const b = entrada[par.j]
+    const mesmoPonto = par.mn < 0.01
+    if (!mesmoPonto && (costa.verificarTroco(a, b) || !ligacaoComFolga(costa, a, b, d.folgaMn))) continue
+    const pontos = []
+    for (const p of [...inicio.slice(0, par.i + 1), ...entrada.slice(mesmoPonto ? par.j + 1 : par.j)]) {
+      // um ponto em cima do anterior (a posição do barco já em cima do troço) não conta duas vezes
+      if (pontos.length && c.distanciaMn(pontos.at(-1), p) < 0.005) { if (p.nome && !pontos.at(-1).nome) pontos.at(-1).nome = p.nome; continue }
+      pontos.push({ ...p })
+    }
+    for (let k = 1; k < pontos.length; k++) {
+      const p = pontos[k]
+      if (p.perna !== 'porto') {
+        p.perna = 'aproximacao' // a ligação nova também (na entrada o largo chegava por 'ligacao')
+        p.vela = true
+        p.corredor = d.corredorMn
+        if (pontos[k - 1].lon < d.marAbertoAOesteDe || p.lon < d.marAbertoAOesteDe) p.terra = terraDoTroco(costa, pontos[k - 1], p)
+      }
+    }
+    for (const p of pontos) p.costaLivre = true
+    return pontos
+  }
+  return null
+}
+
 // Mais de o.fatorAbsurdo vezes a distância em linha reta do primeiro ao último ponto: o motivo.
 function rotaAbsurda (pontos, o) {
   const milhas = milhasDe(pontos)
@@ -693,7 +805,7 @@ function gerar (costa, { partida, destino, afastamento, twd, horaPartida, opcoes
   // MOTIVO_SEM_ROTA_TEJO/mesmoLargo, não por este fator), 4,52 ×; o erro de projeção do cabo
   // inventado (teste "rota absurda") dá 11,9 ×. 4,0 fica a ≥ 10 % dos dois lados
   // (3,41 × 1,1 = 3,75; 4,52 / 1,1 = 4,11).
-  const o = { ...VENTO, anguloMax: 60, maxAvancoMn: 5, passoMn: 0.25, tolerancia: 0.02, raioAproximacao: RAIO_PORTO_MN, fatorAbsurdo: 4.0, canais: CANAIS, raioCanalMn: 10, ganhoCanalMinMn: 5, ...opcoes }
+  const o = { ...VENTO, anguloMax: 60, maxAvancoMn: 5, passoMn: 0.25, tolerancia: 0.02, raioAproximacao: RAIO_PORTO_MN, fatorAbsurdo: 4.0, canais: CANAIS, raioCanalMn: 10, ganhoCanalMinMn: 5, dentro: POR_DENTRO, ...opcoes }
   const alt = { afastamento, pontos: [], milhas: 0, excluida: false, avisos: [] }
   const excluir = (motivo) => [{ ...alt, excluida: true, motivo }]
   // nada escapa daqui (motivoDoErro): nunca pode derrubar o servidor
@@ -732,6 +844,16 @@ function gerar (costa, { partida, destino, afastamento, twd, horaPartida, opcoes
       if (prob.length) return excluir(`a entrada ${c.sitio.de(destino.nome)} ${descreverProblema(prob[0])}`)
     }
     const entrada = pontosEntrada(destino)
+
+    // os dois pelo mesmo largo (Cascais, Oeiras, Algés): liga-se a saída à entrada por dentro, sem
+    // ir ao largo (decisão do Ivo de 06/12/2026). Uma só alternativa, a mesma a qualquer afastamento.
+    if (!destino.porConfirmar) {
+      const dentro = porDentro(costa, inicio, entrada, !!partida.aproximacao, o)
+      if (dentro) {
+        const avisos = [...alt.avisos, partida.aproximacao ? NOTA_DIRETO : NOTA_DIRETO_MAR, NOTA_POR_DENTRO]
+        return [{ ...alt, afastamento: null, direto: true, porDentro: true, avisos, pontos: dentro, milhas: milhasDe(dentro), costaMinMn: null, sentido: null, linha: { de: null, ate: null } }]
+      }
+    }
 
     const linha = costa.linha(afastamento)
     if (!linha) return excluir(`não há linha de costa a ${afastamento} MN`)

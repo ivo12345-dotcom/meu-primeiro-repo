@@ -9,9 +9,15 @@
 // visibilidade, passagem da frente, noite pelo nascer e pôr do sol. A visibilidade é a
 // de lib/avisos.js (< 5 km, VISIBILIDADE_RADAR_M), com um evento por episódio (auditoria I-17).
 //
-// rota: [{ lat, lon, nome?, perna?, costaLivre? }] (lib/rotas.js). `perna` é o troço
-// que chega ao ponto: 'porto' vai sempre a motor (a stwMotorRio); 'aproximacao' vai
+// rota: [{ lat, lon, nome?, perna?, costaLivre?, vela?, corredor?, terra? }] (lib/rotas.js). `perna`
+// é o troço que chega ao ponto: 'porto' vai sempre a motor (a stwMotorRio); 'aproximacao' vai
 // a motor com opcoes.motorNasAproximacoes. costaLivre: fora do mínimo à costa.
+// As marcas da rota por dentro (dois portos pelo mesmo largo, decisão do Ivo de 06/12/2026), que
+// valem para o troço que chega ao ponto:
+//   vela      uma aproximação marcada pode ir à vela como o mar aberto (nunca dentro do porto)
+//   corredor  MN para cada lado nos bordos e nas cambadelas, em vez de opcoes.corredor
+//   terra     o rumo para a terra mais perto: junto à costa aberta ao mar só se vai à vela com
+//             vento de terra (± opcoes.toleranciaVentoTerra), a mesma regra dos 3 MN da linha
 //
 // Entradas (todas funções, para os cenários trocarem o que quiserem):
 //   tempo(lat, lon, t) → { tws, rajada, twd, chuva, visibilidade, radiacao, ondas, periodo, ondasDir, corrente, correnteDir, prevTwd?, corrigido?, semDados?, aproximado? }
@@ -68,6 +74,7 @@ const PADRAO = Object.freeze({
   rizo2: { rajada: 27, tws: 22 },
   rizo3: { rajada: 34, tws: 28 }, // 3.º rizo (Ivo, 22/10/2026): o passo seguinte da mesma escada
   motorNasAproximacoes: true,
+  toleranciaVentoTerra: 60, // graus: num troço com `terra`, à vela só com o vento a vir de terra ± isto
   chegadaWpMn: 0.15,
   chegadaPassagem: true, // também conta o ponto de rota ao passá-lo (não só a 0,15 MN)
   gasoleoInicial: 124,
@@ -170,7 +177,12 @@ function simularPassagem ({ rota, partida, tempo, correnteExtra, velocidadeVela,
     // à vela), e o desconhecido nunca entra em contas (nada de NaN nem de "0 nós").
     const semVento = !Number.isFinite(w.tws) || !Number.isFinite(w.twd)
     const twaWp = semVento ? 0 : dif(w.twd, alvo.rumo) // + = vento por EB
-    let motor = noPorto || (o.motorNasAproximacoes && perna === 'aproximacao') || semVento || w.tws < o.limiarVentoMotor
+    // a aproximação vai a motor, menos a que a rota por dentro marcou `vela`; num troço com `terra`
+    // (junto à costa aberta ao mar) o vento do mar também manda ligar o motor
+    const aproxAMotor = o.motorNasAproximacoes && perna === 'aproximacao' && !ROTA[wp].vela
+    const ventoDoMar = !semVento && Number.isFinite(ROTA[wp].terra) && Math.abs(dif(w.twd, ROTA[wp].terra)) > o.toleranciaVentoTerra
+    const corredor = Number.isFinite(ROTA[wp].corredor) ? ROTA[wp].corredor : o.corredor
+    let motor = noPorto || aproxAMotor || semVento || w.tws < o.limiarVentoMotor || ventoDoMar
     let rumoAlvo = alvo.rumo
     let stw
     const fatorMar = Math.max(0.8, 1 - 0.04 * Math.max(0, (Number.isFinite(w.ondas) ? w.ondas : ONDAS_DESCONHECIDAS_M) - 1))
@@ -183,7 +195,7 @@ function simularPassagem ({ rota, partida, tempo, correnteExtra, velocidadeVela,
         if (!amura) amura = Math.abs(dif(alvo.rumo, eb)) < Math.abs(dif(alvo.rumo, bb)) ? 'EB' : 'BB'
         const rumo = amura === 'EB' ? eb : bb
         const para = dif(rumo, alvo.rumo) // + = este bordo afasta para a direita da perna
-        if ((para > 0 && lado > o.corredor) || (para < 0 && lado < -o.corredor)) { amura = amura === 'EB' ? 'BB' : 'EB'; mudou() }
+        if ((para > 0 && lado > corredor) || (para < 0 && lado < -corredor)) { amura = amura === 'EB' ? 'BB' : 'EB'; mudou() }
         return amura === 'EB' ? eb : bb
       }
       if (aTwa < o.bolinaMin) {
@@ -205,7 +217,7 @@ function simularPassagem ({ rota, partida, tempo, correnteExtra, velocidadeVela,
     if (motor) { rumoAlvo = alvo.rumo; stw = (noPorto ? o.stwMotorRio : o.stwMotor) * fatorMar; amura = null }
     if (motor !== motorAntes) {
       if (motorAntes !== null) {
-        const porque = noPorto ? 'dentro do porto' : perna === 'aproximacao' && o.motorNasAproximacoes ? 'aproximação' : semVento ? 'sem previsão de vento' : `vento ${Math.round(w.tws)} nós: sem vento para andar`
+        const porque = noPorto ? 'dentro do porto' : aproxAMotor ? 'aproximação' : semVento ? 'sem previsão de vento' : ventoDoMar && w.tws >= o.limiarVentoMotor ? 'vento do mar junto à costa' : `vento ${Math.round(w.tws)} nós: sem vento para andar`
         ev(motor ? `Motor ligado (${porque})` : `Motor desligado, à vela (vento ${Math.round(w.tws)} nós de ${rumo3(w.twd)}°)`, 'motor')
       }
       motorAntes = motor
