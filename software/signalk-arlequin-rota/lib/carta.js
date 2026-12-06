@@ -32,7 +32,7 @@ const { montarMapa } = require('./mapa')
 const FICHEIRO_TERRA = 'carta-terra.geojson.gz'
 // as marcas (faróis, luzes, boias, pedras, destroços…) e os molhes; o ficheiro pode não existir
 const FICHEIRO_MARCAS = 'carta-marcas.json.gz'
-const FONTE = 'Costa: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.'
+const FONTE = 'Costa e marcas: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.'
 // a janela, em graus: nem um ponto, nem meio mundo
 const SPAN_MIN = 0.002
 const SPAN_MAX = 12

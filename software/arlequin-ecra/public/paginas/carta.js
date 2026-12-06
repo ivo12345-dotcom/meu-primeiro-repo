@@ -16,7 +16,7 @@ import { tile, ventoTexto, tileGasoleo, motorResumo, linhaAlvo, proximoWp, proa,
 const CHAVE_ZOOM = 'arlequin.carta.zoom'
 const TENTAR_MS = 10000 // depois de uma falha, a carta pede-se outra vez daqui a 10 s
 const GPS_VELHO_MS = 30000
-const FONTE = 'Costa: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.'
+const FONTE = 'Costa e marcas: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.'
 
 const zoomDe = (ctx) => zoomValido(typeof ctx.guardado === 'function' ? ctx.guardado(CHAVE_ZOOM, ZOOM_PADRAO) : ZOOM_PADRAO)
 

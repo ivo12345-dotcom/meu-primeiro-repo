@@ -71,7 +71,7 @@ test('montarCarta na barra do Tejo: a janela pedida, a terra recortada a ela, os
   // o porto fica no cais (o fim da aproximação)
   const oeiras = costa.destinos.find(d => d.id === 'oeiras').aproximacao.at(-1)
   assert.deepEqual(m.portos.find(p => p.id === 'oeiras'), { id: 'oeiras', nome: 'Oeiras', lat: oeiras[0], lon: oeiras[1] })
-  assert.match(m.fonte, /OpenStreetMap/)
+  assert.match(m.fonte, /Costa e marcas: © OpenStreetMap/)
   assert.match(m.fonte, /não substitui a carta oficial/i)
 })
 
@@ -156,12 +156,16 @@ test('GET /carta: antes de arrancar 503; a janela mal pedida 400 com o motivo; b
   assert.equal(x.code, 200)
   assert.deepEqual(x.janela, BARRA)
   assert.equal(x.fina, true)
-  // é a mesma carta que o lib/carta.js monta com a costa fina, as zonas e os destinos do plugin
-  const esperado = carta.montarCarta(dados(), BARRA)
+  // é a mesma carta que o lib/carta.js monta com a costa fina, as zonas, os destinos e as marcas do plugin
+  const esperado = carta.montarCarta(dados(carta.carregarMarcas()), BARRA)
   assert.deepEqual(x.terra, esperado.terra)
   assert.deepEqual(x.zonas, esperado.zonas)
   assert.deepEqual(x.portos, esperado.portos)
-  assert.deepEqual([x.marcas, x.molhes, x.rota], [[], [], null])
+  assert.deepEqual([x.marcas, x.molhes, x.rota], [esperado.marcas, esperado.molhes, null])
+  // com o ficheiro das marcas do repositório, na barra do Tejo estão o Bugio e as boias do canal
+  assert.ok(x.marcas.some(m => m.t === 'farol' && m.nome === 'Bugio'), 'falta o farol do Bugio')
+  assert.ok(x.marcas.some(m => m.t === 'boia' && m.cor === 'verde') && x.marcas.some(m => m.t === 'boia' && m.cor === 'vermelha'), 'faltam as boias do canal')
+  assert.ok(x.molhes.length > 10, 'faltam os molhes')
   assert.match(x.fonte, /não substitui a carta oficial/)
   p.stop()
 })
@@ -200,6 +204,22 @@ test('GET /carta: um destino guardado pelo Ivo também aparece; a rota do plano 
   assert.equal(fim.code, 200, fim.erro)
   assert.equal((await pedirCarta(r, TEXTO)).rota, null)
   p.stop()
+})
+
+test('o ficheiro das marcas do repositório (OpenStreetMap, 06/12/2026): os faróis da nossa costa com a sigla, e só símbolos que o ecrã sabe desenhar', () => {
+  const { marcas, molhes } = carta.carregarMarcas()
+  assert.ok(marcas.length > 500 && molhes.length > 1000, `${marcas.length} marcas, ${molhes.length} molhes`)
+  const farol = (nome) => marcas.find(m => m.t === 'farol' && m.nome === nome)
+  for (const nome of ['Cabo da Roca', 'Cabo Raso', 'Guia', 'Bugio', 'Cabo Espichel', 'Cabo Carvoeiro', 'Berlenga', 'Cabo De Sao Vicente']) assert.equal(farol(nome)?.imp, 0, nome)
+  assert.equal(farol('Cabo Carvoeiro').sigla, 'Fl(3)R 15s 57m 15M')
+  assert.equal(farol('Guia').sigla, 'Iso WR 2s 58m 19M')
+  for (const m of marcas) {
+    assert.ok(['farol', 'luz', 'boia', 'baliza', 'pedra', 'destroco', 'obstrucao'].includes(m.t), JSON.stringify(m))
+    assert.ok([0, 1, 2].includes(m.imp), JSON.stringify(m))
+    assert.ok(m.cor === undefined || ['vermelha', 'verde', 'amarela', 'preta'].includes(m.cor), JSON.stringify(m))
+    // dentro da caixa da costa continental
+    assert.ok(m.lat > 36.8 && m.lat < 42.2 && m.lon > -10.5 && m.lon < -6.9, JSON.stringify(m))
+  }
 })
 
 test('as marcas e os molhes da carta leem-se de um ficheiro que pode não existir (sem ele, carta sem marcas); estragado, diz que não leu', () => {

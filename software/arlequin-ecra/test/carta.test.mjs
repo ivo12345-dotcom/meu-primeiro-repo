@@ -21,7 +21,7 @@ const DADOS = {
   marcas: [{ t: 'farol', lat: 38.6603, lon: -9.2989, nome: 'Bugio', sigla: 'Fl G 5s 27m 15M', imp: 0 }, { t: 'pedra', lat: 38.69, lon: -9.4, nome: '', sigla: '', imp: 1 }],
   molhes: [[[38.6765, -9.3165], [38.677, -9.3148]]],
   rota: { pontos: [[38.676, -9.317], [38.67, -9.34], [38.69, -9.41]], destino: 'Cascais' },
-  fonte: 'Costa: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.',
+  fonte: 'Costa e marcas: © OpenStreetMap. Baixios aproximados, sem sondas: não substitui a carta oficial.',
   fina: true,
   zoom: 50,
   centro: OEIRAS,
