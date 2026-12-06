@@ -6,8 +6,14 @@ import { celsius } from '../lib/formato.js'
 import { tile, gasoleo, corGasoleo, num, ok, esc, motorEstado, ESTADO_MOTOR, CLASSE_MOTOR, TEMPERATURA_ALARME_C } from './comum.js'
 import { litrosPorMilha } from '../lib/consumo-milha.js'
 import { motivo } from '../lib/erros.js'
-import { diaHoraLisboa } from '../lib/rota-texto.js'
+import { diaHoraLisboa, dataLisboa } from '../lib/rota-texto.js'
 import { porGravidade, COR_GRAVIDADE } from '../lib/alarmes.js'
+
+// "06/12" (o dia de Lisboa) de uma data; '' sem ela
+function diaMesLisboa (t) {
+  const d = dataLisboa(t)
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : ''
+}
 
 // 2 × Tudor TK960 AGM 96 Ah (decisão do Ivo de 08/10); passa a 576 quando as 4 novas entrarem (o mesmo número está em
 // signalk-arlequin-rota/lib/energia.js e em arlequin-simulador/lib/modelo.js).
@@ -207,6 +213,12 @@ export default {
     const alt = ctx.v('propulsion.main.alternatorVoltage')
     const horas = ctx.v('propulsion.main.runTime')
     const taxa = ctx.v('propulsion.main.fuel.rate')
+    // o motor não mede o gasóleo: o consumo é estimado pelas rotações (a origem diz qual é), e o gasto é a soma
+    // dele — nesta viagem (ctx.viagem) e desde que o contador do portátil existe (pedido do Ivo de 06/12/2026)
+    const estimado = ctx.v('propulsion.main.fuel.rateOrigem') === 'estimado'
+    const usado = ctx.v('propulsion.main.fuel.used')
+    const desde = diaMesLisboa(ctx.v('propulsion.main.fuel.usedDesde'))
+    const gasto = `${num(ok(ctx.viagem?.gasoleoL) ? ctx.viagem.gasoleoL : 0, 1)} L nesta viagem · ${ok(usado) ? num(usado * 1000, 1) : '—'} L${ok(usado) && desde ? ` desde ${desde}` : ''}`
     const soc = ctx.v('electrical.batteries.servico.capacity.stateOfCharge')
     const i = ctx.v('electrical.batteries.servico.current')
     const vs = ctx.v('electrical.batteries.servico.voltage')
@@ -248,7 +260,8 @@ ${tileAlarmes}
   ${tile('Alternador', ligado && ok(alt) ? `${num(alt, 1)} V` : '—', '', 'vv')}
   ${tile('Horas de motor', ok(horas) ? `${num(horas / 3600, 1)} h` : '—', '', 'vv')}
 </div>
-<div class="tile"><div class="linha"><span class="lab">Consumo</span><span class="v">${ligado && ok(taxa) ? `${num(taxa * 3600 * 1000, 1)} L/h · ${ok(lmn) ? num(lmn, 2) + ' L/MN' : '— L/MN'}` : '—'}</span></div>
+<div class="tile"><div class="linha"><span class="lab">Consumo${estimado ? ' estimado' : ''}</span><span class="v">${ligado && ok(taxa) ? `${num(taxa * 3600 * 1000, 1)} L/h · ${ok(lmn) ? num(lmn, 2) + ' L/MN' : '— L/MN'}` : '—'}</span></div>
+  <div class="linha"><span class="lab">Gasto</span><span class="v">${esc(gasto)}</span></div>
   <div class="lab">${esc(regimes)}</div></div>
 <div class="tile" style="flex:0 0 auto;"><div class="linha"><span class="lab">Gasóleo</span><span class="v">${gas.html}</span></div>${barra(gas.nivel, corGasoleo(gas))}
   <div class="lab" style="margin-top:.3rem;">${esc(gasInfo)}</div>

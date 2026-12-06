@@ -10,6 +10,7 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { lerLinha, descodificar, BYTES } = require('./lib/j1939')
 const { litrosHora, m3s } = require('./lib/consumo')
+const { somar: somarGasto, lerGasto } = require('./lib/gasto')
 const { novoEstadoMotor, avaliarMotor } = require('./lib/motor')
 const { novaDescoberta, registar, alarmesDoMapa } = require('./lib/descoberta')
 const { criarDetetor, estavel, novaCurva, amostra, resumo } = require('./lib/curva')
@@ -102,6 +103,7 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
   let vistoEm = {} // caminho → hora da última trama que o trouxe com valor; MAPA → a da última 65417
   let estado, desc, ativosMapa, rpmAtual, ficheiroDesc, vistasTotal
   let detetor, curva, ficheiroCurva, ultimaGravacao
+  let gasto, ficheiroGasto, gastoGravado, ultimaGravacaoGasto // o gasóleo gasto (lib/gasto.js)
   let mudancas = [] // últimas 50 mudanças das PGN proprietárias (o ficheiro guarda todas)
   // o estado da ligação (C11, lib/ligacao.js)
   let ultimaTrama = -Infinity // a hora da última trama (qualquer PGN)
@@ -240,6 +242,15 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
     const lh = CONSUMO in valores
       ? valores[CONSUMO] * 3600 * 1000
       : (o.estimarConsumo ? litrosHora(rpm, o.fatorConsumo) : null)
+    // O gasóleo gasto (pedido do Ivo de 06/12/2026): os litros de cada segundo com o motor a trabalhar, somados
+    // e guardados de minuto a minuto. Vai em propulsion.main.fuel.used (m³: no SignalK, o gasto desde que o
+    // contador começou) e a data em propulsion.main.fuel.usedDesde. Sem consumo medido nem estimado, não há.
+    if (CONSUMO in valores || o.estimarConsumo) {
+      gasto = somarGasto(gasto, { lh: estado.ligado ? lh : 0, agora })
+      vals.push({ path: 'propulsion.main.fuel.used', value: gasto.litros / 1000 })
+      vals.push({ path: 'propulsion.main.fuel.usedDesde', value: new Date(gasto.desde).toISOString() })
+      if (gasto.litros !== gastoGravado && agora - ultimaGravacaoGasto >= 60000) guardarGasto(agora)
+    }
     const e = estavel(detetor, estado.ligado ? rpm : 0, agora)
     detetor = e.d
     const vel = velocidade()
@@ -261,6 +272,15 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
     } else if (ligacao === null) app.setPluginStatus(`${o.fonte} · à escuta${o.fonte === 'candump' ? ` em ${o.interface}` : ''}…`)
     else app.setPluginStatus(`${o.fonte} · ${vistasTotal} tramas · ${estado.ligado ? Math.round(rpm) + ' rpm' : 'parado'} · ${pgns}`)
     ativosArq?.gravar()
+  }
+
+  // O contador do gasóleo gasto no ficheiro (pequeno: grava-se de uma vez, para não se perder ao desligar).
+  function guardarGasto (agora) {
+    ultimaGravacaoGasto = agora
+    try {
+      fs.writeFileSync(ficheiroGasto, JSON.stringify({ litros: gasto.litros, desde: gasto.desde }))
+      gastoGravado = gasto.litros
+    } catch (e) { app.debug(`gasóleo gasto: não gravei (${e.message})`) }
   }
 
   // Velocidade na água se for recente; senão a velocidade no fundo.
@@ -363,6 +383,12 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
     detetor = criarDetetor()
     ultimaGravacao = 0
     try { curva = JSON.parse(fs.readFileSync(ficheiroCurva, 'utf8')) } catch { curva = novaCurva() }
+    ficheiroGasto = path.join(dir, 'gasoleo-gasto.json')
+    let guardado = null
+    try { guardado = JSON.parse(fs.readFileSync(ficheiroGasto, 'utf8')) } catch { /* ainda não há: começa agora */ }
+    gasto = lerGasto(guardado, Date.now())
+    gastoGravado = gasto.litros
+    ultimaGravacaoGasto = Date.now()
     if (o.fonte === 'simulador' || o.fonte === 'caixa') {
       ouvinte = aoReceber
       app.on('arlequin-j1939', ouvinte)
@@ -384,6 +410,7 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
     proc = null // o 'close' dele já não conta (acabou)
     candumpVivo = false
     if (p) p.kill()
+    if (gasto && gasto.litros !== gastoGravado) guardarGasto(Date.now())
     // o ficheiro fica com os ativos (o arranque seguinte repõe-nos); a árvore passa a normal (I-21)
     ativosArq?.gravar({ forcar: true })
     const ativos = [...Object.keys(estado?.ativos || {}), ...Object.keys(ativosMapa || {}), ...(avisoLigacao ? ['semLigacao'] : [])]
@@ -408,7 +435,9 @@ module.exports = function (app, { spawn: lancar = spawn, lerInterface: interface
     // Curva de consumo aprendida no barco (para a página Motor).
     ler.get('/consumo', (req, res) => res.json({
       ...resumo(curva || novaCurva()),
-      consumo: CONSUMO in valores ? 'medido pelo MDI' : `estimado (curva Volvo × ${o.fatorConsumo})`
+      consumo: CONSUMO in valores ? 'medido pelo MDI' : `estimado (curva Volvo × ${o.fatorConsumo})`,
+      // o gasóleo gasto desde que o contador começou (lib/gasto.js)
+      gasto: gasto ? { litros: Math.round(gasto.litros * 1000) / 1000, desde: new Date(gasto.desde).toISOString() } : null
     }))
     ler.get('/pagina', (req, res) => {
       const d = diag()

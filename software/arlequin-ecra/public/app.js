@@ -366,6 +366,7 @@ function registarDados () {
     // desligada (propulsion.main.ligacao 'calado', contrato C11) o motor está desligado: conta como vela
     motor: motorEstado({ v, idade: (p) => idade(store, p) }),
     fuelRate: v('propulsion.main.fuel.rate'),
+    usadoL: typeof v('propulsion.main.fuel.used') === 'number' ? v('propulsion.main.fuel.used') * 1000 : null, // o contador do portátil (m³ → L)
     ventoReal: v('environment.wind.speedTrue'),
     pressao: p
   })
