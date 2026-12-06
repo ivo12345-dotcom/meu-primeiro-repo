@@ -294,6 +294,7 @@ module.exports = function (app, deps = {}) {
       pasta: { type: 'string', title: 'Pasta dos dados da caixa negra (previsões e modelos da AI)', default: '~/arlequin-dados' },
       afastamentoMinimo: { type: 'number', title: 'Afastamento mínimo da costa fora das aproximações (MN)', default: seguranca.PADRAO.afastamentoMinimo },
       rpmCruzeiro: { type: 'number', title: 'Rotação de cruzeiro do motor (rpm)', default: base.RPM_CRUZEIRO },
+      rotaPorDentro: { type: 'boolean', title: 'Saltos curtos por dentro, sem ir ao largo (Oeiras ↔ Cascais a direito); desligado, a rota vai sempre pelo largo', default: true },
       polar: { type: 'string', title: 'Ficheiro da polar (CSV do ecrã)', default: base.POLAR_PADRAO },
       previsoes: { type: 'boolean', title: 'Descarregar a previsão (Open-Meteo); desligado usa só as guardadas', default: true },
       bateria: { type: 'string', title: 'ID do banco de serviço (electrical.batteries.<id>)', default: 'servico' },
@@ -1228,7 +1229,9 @@ module.exports = function (app, deps = {}) {
         costa, polar, modelos, versoes, obterPrevisao: obterPrevisaoCom(oo, pastaDados),
         opcoes: {
           afastamentoMinimo: oo.afastamentoMinimo, rpmCruzeiro: oo.rpmCruzeiro, energia: oo.energia,
-          seguranca: oo.seguranca
+          seguranca: oo.seguranca,
+          // a rota por dentro (lib/rotas.js) só se desliga com um "false" escrito na configuração
+          rotas: oo.rotaPorDentro === false ? { dentro: null } : {}
         },
         progresso: (f, texto) => { t.progresso = Math.round(f * 100) / 100; t.texto = texto },
         // o registo dos erros de programação da geometria (lib/rotas.js: log(msg, erro))
@@ -1342,7 +1345,7 @@ module.exports = function (app, deps = {}) {
   plugin.start = function (props) {
     o = {
       pasta: '~/arlequin-dados', afastamentoMinimo: seguranca.PADRAO.afastamentoMinimo, rpmCruzeiro: base.RPM_CRUZEIRO, polar: base.POLAR_PADRAO, previsoes: true,
-      bateria: 'servico', deposito: '0', energia: {}, porta: 3000, ...props
+      bateria: 'servico', deposito: '0', energia: {}, porta: 3000, rotaPorDentro: true, ...props
     }
     o.barco = { ...padroes(plugin.schema.properties.barco), ...(eObjeto(props?.barco) ? props.barco : {}) }
     // (a bateria de serviço: uma configuração com os 200 ou 440 Ah antigos passa ao valor real uma vez, em migrarCapacidade, depois

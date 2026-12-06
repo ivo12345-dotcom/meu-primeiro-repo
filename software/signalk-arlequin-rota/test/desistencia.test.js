@@ -288,3 +288,31 @@ test('pontosDesistencia cede o event loop em cada ponto (para o SignalK não par
   assert.ok(r.pontos.length >= 10)
   assert.ok(voltas >= r.pontos.length, `${voltas} voltas do event loop para ${r.pontos.length} pontos`)
 })
+
+test('rotaAte: as rotas de fuga também vão por dentro (Tejo), e as opções das rotas chegam lá (dentro: null desliga)', () => {
+  // no canal ao largo de Paço de Arcos, a fugir para Cascais: por dentro são 7 MN; pelo largo comum, 12
+  const p = { lat: 38.684, lon: -9.28 }
+  const dentro = D.rotaAte(costa, p, dest('cascais'), { twd: () => 0 })
+  assert.ok(dentro.milhas > 6.5 && dentro.milhas < 7.5, `${dentro.milhas}`)
+  assert.equal(dentro.avisoVermelho, null)
+  const peloLargo = D.rotaAte(costa, p, dest('cascais'), { twd: () => 0, opcoes: { dentro: null } })
+  assert.ok(peloLargo.milhas > 11.5 && peloLargo.milhas < 13, `${peloLargo.milhas}`)
+  // e para Oeiras, ali ao lado: 1,8 MN a direito para a boca (pelo largo era uma "rota absurda" de 16 MN)
+  const oeiras = D.rotaAte(costa, p, dest('oeiras'), { twd: () => 0 })
+  assert.ok(oeiras.milhas > 1.5 && oeiras.milhas < 2.2, `${oeiras.milhas}`)
+})
+
+test('pontosDesistencia: opcoes.rotas vai para as rotas de fuga (com a rota por dentro desligada, voltar a Cascais é pelo largo)', async () => {
+  const alt = rotas.gerarRota(costa, { partida: dest('cascais'), destino: dest('alges'), afastamento: 5 })
+  assert.equal(alt.porDentro, true)
+  const t0 = Date.parse('2026-09-29T14:32:00Z')
+  // a linha do tempo: um ponto por ponto da rota, de 20 em 20 minutos
+  const linhaTempo = alt.pontos.map((q, i) => ({ lat: q.lat, lon: q.lon, t: t0 + i * 20 * 60000 }))
+  const pedir = (opcoes) => D.pontosDesistencia({ costa, rota: alt, linhaTempo, partida: dest('cascais'), destino: dest('alges'), eta: () => null, twd: () => 0, opcoes })
+  const milhasDeVolta = (r) => r.pontos.filter(x => x.voltar).reduce((s, x) => s + x.voltar.milhas, 0)
+  const comDentro = await pedir({})
+  const semDentro = await pedir({ rotas: { dentro: null } })
+  assert.ok(comDentro.pontos.some(x => x.voltar), JSON.stringify(comDentro.pontos.map(x => [x.milhas, x.semVolta])))
+  assert.ok(milhasDeVolta(semDentro) > milhasDeVolta(comDentro) + 1 || semDentro.pontos.filter(x => x.voltar).length < comDentro.pontos.filter(x => x.voltar).length,
+    `${milhasDeVolta(semDentro)} vs ${milhasDeVolta(comDentro)}`)
+})

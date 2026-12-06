@@ -354,9 +354,8 @@ test('a variante pelo Canal da Berlenga no texto da alternativa: nome, canal, no
   for (const a of r.alternativas.filter(a => !a.canal)) { assert.equal(a.canal, null); assert.equal(a.nota, null) }
 })
 
-test('rota direta (salto curto) Cascais → Algés: uma por partida, com id e nome com sentido; o vento de terra é o da hora de cada partida', async () => {
-  let cands = []
-  const r = await calcular(entrada({ instrumentos: { posicao: de('cascais'), socPct: 90, gasoleoL: 124 }, destino: 'alges' }), deps({ aoCandidatos: l => { cands = l } }))
+// O que vale para qualquer rota direta (salto curto): uma por partida e propulsão, com id e nome com sentido.
+function verDiretas (r, cands) {
   assert.equal(r.erro, undefined, r.erro)
   assert.ok(r.alternativas.length >= 1)
   for (const a of r.alternativas) {
@@ -371,9 +370,33 @@ test('rota direta (salto curto) Cascais → Algés: uma por partida, com id e no
   // uma só direta por partida e propulsão (a mesma a 3, 5 e 8 MN)
   const chaves = cands.map(k => `${k.partida}|${k.propulsao}`)
   assert.equal(new Set(chaves).size, chaves.length)
+}
+const POR_DENTRO = 'por dentro, sem ir ao largo: o troço de ligação está por confirmar na carta'
+
+test('rota direta (salto curto) Cascais → Algés pelo largo comum (a rota por dentro desligada: opcoes.rotas): uma por partida, com id e nome com sentido; o vento de terra é o da hora de cada partida', async () => {
+  let cands = []
+  const r = await calcular(entrada({ instrumentos: { posicao: de('cascais'), socPct: 90, gasoleoL: 124 }, destino: 'alges' }), deps({ aoCandidatos: l => { cands = l }, opcoes: { rotas: { dentro: null } } }))
+  verDiretas(r, cands)
+  for (const a of r.alternativas) {
+    assert.ok(!a.avisosRota.includes(POR_DENTRO))
+    assert.ok(a.milhas > 14 && a.milhas < 16, `${a.milhas} MN`)
+  }
   // agora o vento é do mar (excluída), mais tarde já é de terra: calculado à hora de cada partida
   assert.match(r.veredicto.porque[0], /^Agora: vento do mar em parte da rota/)
   assert.ok(cands.some(k => k.partida > AGORA && !k.excluida))
+})
+
+test('Cascais → Algés por dentro (06/12/2026): uma direta por partida, 9 a 10 MN, com o aviso "por confirmar na carta"; o vento do mar já não a exclui', async () => {
+  let cands = []
+  const r = await calcular(entrada({ instrumentos: { posicao: de('cascais'), socPct: 90, gasoleoL: 124 }, destino: 'alges' }), deps({ aoCandidatos: l => { cands = l } }))
+  verDiretas(r, cands)
+  for (const a of r.alternativas) {
+    assert.ok(a.avisosRota.includes(POR_DENTRO), JSON.stringify(a.avisosRota))
+    assert.ok(a.milhas > 9 && a.milhas < 10, `${a.milhas} MN`)
+  }
+  // a regra do vento de terra é das linhas e da direta pelo largo: aqui ninguém fica de fora por ela
+  // (junto à costa, com vento do mar, a simulação faz esses troços a motor)
+  assert.doesNotMatch(JSON.stringify([r.veredicto, cands.map(k => [k.motivo, k.motivos])]), /vento do mar em parte da rota/)
 })
 
 test('a energia entra na simulação (a bateria à chegada é conhecida) e os avisos da segurança passam para a alternativa', async () => {

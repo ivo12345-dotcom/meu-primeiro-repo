@@ -126,18 +126,32 @@ test('3 MN: o vento de terra à saída não chega, conta a linha toda (costa a s
 const NOTA_DIRETO = 'salto curto entre portos vizinhos: rota direta junto à costa'
 
 test('salto curto entre portos vizinhos: UMA alternativa direta, com a distância real à terra', () => {
-  // Cascais → Algés: o largo é o mesmo, não há linha a seguir a nenhum afastamento
-  const ca = r.gerarRotas(real, { posicao: c.P(D('cascais').aproximacao.at(-1)), destino: D('alges'), twd: 0 })
+  // Cascais → Algés: o largo é o mesmo, não há linha a seguir a nenhum afastamento. Desde 06/12/2026
+  // liga-se por dentro (test/por-dentro.test.js): continua UMA direta, agora sem ir ao largo e sem
+  // distância à terra (os troços dela são aproximações, fora da regra do afastamento)
+  const deCascais = { posicao: c.P(D('cascais').aproximacao.at(-1)), destino: D('alges'), twd: 0 }
+  const ca = r.gerarRotas(real, deCascais)
   assert.equal(ca.length, 1, JSON.stringify(ca.map(a => [a.afastamento, a.direto, a.motivo])))
   const [d] = ca
   assert.equal(d.excluida, false, d.motivo)
   assert.equal(d.direto, true)
+  assert.equal(d.porDentro, true)
   assert.equal(d.afastamento, null)
-  assert.ok(d.costaMinMn > 2 && d.costaMinMn < 3, `${d.costaMinMn}`)
+  assert.equal(d.costaMinMn, null)
   assert.ok(d.avisos.includes(NOTA_DIRETO))
   assert.equal(d.pontos[0].nome, 'Cascais (partida)')
   assert.equal(d.pontos.at(-1).nome, 'Algés (CNA)')
   assert.equal(d.pontos.filter(p => p.perna === 'linha').length, 0)
+  // com a rota por dentro desligada (opcoes.dentro: null) é a de antes: UMA direta pelo largo comum,
+  // com a distância real à terra
+  const antes = r.gerarRotas(real, { ...deCascais, opcoes: { dentro: null } })
+  assert.equal(antes.length, 1, JSON.stringify(antes.map(a => [a.afastamento, a.direto, a.motivo])))
+  assert.equal(antes[0].excluida, false, antes[0].motivo)
+  assert.equal(antes[0].direto, true)
+  assert.equal(antes[0].porDentro, undefined)
+  assert.ok(antes[0].costaMinMn > 2 && antes[0].costaMinMn < 3, `${antes[0].costaMinMn}`)
+  assert.ok(antes[0].avisos.includes(NOTA_DIRETO))
+  assert.ok(antes[0].milhas > d.milhas + 4, `${antes[0].milhas} MN pelo largo, ${d.milhas} MN por dentro`)
   // Lagos → Portimão: a 3 MN segue a linha (é outra rota), a 5 e 8 MN seria a direta repetida
   // (vento de NNW: de terra em todo o troço direto; no largo de Lagos a terra mais perto é a Ponta
   // da Piedade, a oeste, por isso o norte puro fica a 71° da normal)
@@ -377,9 +391,10 @@ test('rota absurda (muito mais comprida do que a distância em linha reta): excl
 
 test('fator da "rota absurda" (4,0): nenhum par real de dados/destinos.json a 8 MN passa dele (medido: máx. 3,41 ×)', () => {
   // Todos os 210 pares ordenados de dados/destinos.json, a 8 MN (o afastamento onde a folga da
-  // "rota absurda" é menor, por ter a menor folga extra de tracar): ou a rota é normal e fica bem
-  // abaixo do fator, ou é um par "dentro do Tejo" (mesma largo — Oeiras ↔ Algés) com o motivo
-  // próprio, nunca "rota absurda". Medido sem opções (fatorAbsurdo real de produção, 4,0).
+  // "rota absurda" é menor, por ter a menor folga extra de tracar): a rota é normal e fica bem
+  // abaixo do fator. Os pares "dentro do Tejo" (mesmo largo: Cascais, Oeiras, Algés) ligam-se por
+  // dentro desde 06/12/2026: nenhum fica já com o motivo "sem rota dentro do Tejo", e muito menos
+  // "rota absurda". Medido sem opções (fatorAbsurdo real de produção, 4,0).
   let maxRatio = 0
   let maxPar = null
   for (const a of real.destinos) {
@@ -387,7 +402,7 @@ test('fator da "rota absurda" (4,0): nenhum par real de dados/destinos.json a 8 
       if (a === b) continue
       const alt = r.gerarRota(real, { partida: a, destino: b, afastamento: 8 })
       if (alt.excluida) {
-        assert.match(alt.motivo, /^(sem rota dentro do Tejo|a menos de \d MN da costa)/, `${a.id} → ${b.id}: ${alt.motivo}`)
+        assert.match(alt.motivo, /^a menos de \d MN da costa/, `${a.id} → ${b.id}: ${alt.motivo}`)
         continue
       }
       const reta = c.distanciaMn(alt.pontos[0], alt.pontos.at(-1))
@@ -400,23 +415,40 @@ test('fator da "rota absurda" (4,0): nenhum par real de dados/destinos.json a 8 
   assert.ok(maxRatio > 3.0 && maxRatio < 4.0 / 1.1, `máx. ${maxRatio.toFixed(3)} × (${maxPar})`)
 })
 
-test('Tejo: Oeiras ↔ Algés (mesmo largo, a Barra Norte) não tem atalho por dentro do rio', () => {
+test('Tejo: Oeiras ↔ Algés (mesmo largo, a Barra Norte) liga-se por dentro do rio; sem essa ligação fica o motivo próprio, nunca "rota absurda"', () => {
+  const SEM_ROTA = 'sem rota dentro do Tejo: sair pela barra ou navegar à vista'
   const oeiras = D('oeiras')
   const alges = D('alges')
-  // ambos entram pelo mesmo largo (a Barra Norte do Tejo): sem essa rota, não é "rota absurda"
+  // ambos entram pelo mesmo largo (a Barra Norte do Tejo)
   assert.deepEqual(oeiras.largo, alges.largo)
+  // desde 06/12/2026 (decisão do Ivo): por dentro, sem ir ao largo (o pormenor em test/por-dentro.test.js)
   const ida = r.gerarRota(real, { partida: oeiras, destino: alges, afastamento: 5 })
-  assert.equal(ida.excluida, true)
-  assert.equal(ida.motivo, 'sem rota dentro do Tejo: sair pela barra ou navegar à vista')
-  assert.deepEqual(ida.pontos, [])
+  assert.equal(ida.excluida, false, ida.motivo)
+  assert.equal(ida.porDentro, true)
   const volta = r.gerarRota(real, { partida: alges, destino: oeiras, afastamento: 8 })
-  assert.equal(volta.excluida, true)
-  assert.equal(volta.motivo, 'sem rota dentro do Tejo: sair pela barra ou navegar à vista')
-  // Cascais também tem o mesmo largo, mas Cascais → Algés continua uma rota direta normal (fica
-  // perto da barra, não faz a volta toda como Oeiras ↔ Algés)
+  assert.equal(volta.excluida, false, volta.motivo)
+  assert.ok(Math.abs(volta.milhas - ida.milhas) < 0.01, `${volta.milhas} vs ${ida.milhas}`)
+  // com a rota por dentro desligada (opcoes.dentro: null) é como antes: a volta toda ao largo comum
+  // não é uma rota (nem "rota absurda"): o motivo é o do Tejo
+  const desligada = r.gerarRota(real, { partida: oeiras, destino: alges, afastamento: 5, opcoes: { dentro: null } })
+  assert.equal(desligada.excluida, true)
+  assert.equal(desligada.motivo, SEM_ROTA)
+  assert.deepEqual(desligada.pontos, [])
+  assert.equal(r.gerarRota(real, { partida: alges, destino: oeiras, afastamento: 8, opcoes: { dentro: null } }).motivo, SEM_ROTA)
+  // e o mesmo quando nenhuma ligação serve (aqui: exige-se um ganho impossível). Vem DEPOIS da rota
+  // por dentro já calculada para o mesmo par: o que se guardou de uma chamada não serve a outra
+  // com outras opções
+  const semLigacao = { dentro: { folgaMn: 0.15, ganhoMinMn: 99, pesoLigacao: 0.1, corredorMn: 0.2, marAbertoAOesteDe: -9.326 } }
+  assert.equal(r.gerarRota(real, { partida: oeiras, destino: alges, afastamento: 5, opcoes: semLigacao }).motivo, SEM_ROTA)
+  assert.equal(r.gerarRota(real, { partida: oeiras, destino: alges, afastamento: 5 }).porDentro, true, 'e a seguir, sem opções, outra vez por dentro')
+  // Cascais também tem o mesmo largo: Cascais → Algés também vai por dentro; desligada, continua a
+  // rota direta de antes (fica perto da barra, não faz a volta toda como Oeiras ↔ Algés)
   const cascaisAlges = r.gerarRota(real, { partida: D('cascais'), destino: alges, afastamento: 5, twd: 0 })
   assert.equal(cascaisAlges.excluida, false, cascaisAlges.motivo)
-  assert.notEqual(cascaisAlges.motivo, 'sem rota dentro do Tejo: sair pela barra ou navegar à vista')
+  assert.equal(cascaisAlges.porDentro, true)
+  const pelaBarra = r.gerarRota(real, { partida: D('cascais'), destino: alges, afastamento: 5, twd: 0, opcoes: { dentro: null } })
+  assert.equal(pelaBarra.excluida, false, pelaBarra.motivo)
+  assert.equal(pelaBarra.porDentro, undefined)
 })
 
 // Distância (MN) de p a uma zona: 0 dentro, senão à aresta mais perto.
@@ -724,11 +756,19 @@ test('ventoDoMar: a mesma regra do vento de terra numa alternativa já traçada 
   // a 5 MN (e excluídas) não há regra do vento de terra
   const a5 = r.gerarRota(real, { partida: D('nazare'), destino: D('figueira'), afastamento: 5 })
   assert.equal(r.ventoDoMar(real, a5, { twd: 270 }), null)
-  // a rota direta perto da costa (Cascais → Algés, a < 3 MN da costa): a mesma regra da direta
-  const [dir] = r.gerarRotas(real, { posicao: c.P(D('cascais').aproximacao.at(-1)), destino: D('alges'), twd: 0 })
+  // a rota direta perto da costa (Cascais → Algés pelo largo comum, a < 3 MN da costa; com a rota
+  // por dentro desligada): a mesma regra da direta
+  const deCascais = { posicao: c.P(D('cascais').aproximacao.at(-1)), destino: D('alges') }
+  const [dir] = r.gerarRotas(real, { ...deCascais, twd: 0, opcoes: { dentro: null } })
   assert.equal(dir.excluida, false, dir.motivo)
   assert.equal(r.ventoDoMar(real, dir, { twd: 0 }), null)
   assert.match(r.ventoDoMar(real, dir, { twd: 180 }), /^vento do mar em parte da rota: a rota direta passa a \d+,\d MN de uma costa a sotavento$/)
+  // a rota por dentro não se exclui pelo vento do mar: é troço a troço, na simulação, que ele manda
+  // ligar o motor junto à costa (a marca `terra`, lib/passagem.js)
+  const [dentro] = r.gerarRotas(real, { ...deCascais, twd: 180 })
+  assert.equal(dentro.porDentro, true)
+  assert.equal(dentro.excluida, false, dentro.motivo)
+  assert.equal(r.ventoDoMar(real, dentro, { twd: 180 }), null)
 })
 
 test('M-19: o largo do destino e os motivos com o artigo dos nomes femininos ("Largo da Nazaré", "a entrada da Nazaré")', () => {

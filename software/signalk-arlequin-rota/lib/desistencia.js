@@ -181,11 +181,12 @@ function trocoReto (costa, p, d, { twd, horaPartida }) {
 //      vermelho — nunca escondida (decisão do Ivo de 30/09); ou o troço reto com o aviso;
 //   4. sem fuga: o porquê (as exclusões duras do rotas.js: terra, zonas a evitar, sem passagem).
 // → { pontos, milhas, avisoVermelho: null | texto } | { semFuga: motivo }
-function rotaAte (costa, p, d, { twd, horaPartida, log } = {}) {
+// opcoes: as do lib/rotas.js (ex.: { dentro: null } desliga a rota por dentro), as mesmas do cálculo.
+function rotaAte (costa, p, d, { twd, horaPartida, log, opcoes } = {}) {
   const motivos = []
   let motivoVento = null
   for (const af of [5, 8]) {
-    const r = rotas.gerarRota(costa, { partida: p, destino: d, afastamento: af, twd, horaPartida, log })
+    const r = rotas.gerarRota(costa, { partida: p, destino: d, afastamento: af, twd, horaPartida, log, opcoes })
     if (!r.excluida) return { pontos: r.pontos, milhas: r.milhas, avisoVermelho: null }
     if (r.porVento) motivoVento ??= r.motivo
     else motivos.push(r.motivo)
@@ -195,7 +196,7 @@ function rotaAte (costa, p, d, { twd, horaPartida, log } = {}) {
   if (motivoVento) {
     // sem a regra (afastamentoVentoTerra 0): as outras verificações do rotas.js ficam todas
     for (const af of [5, 8]) {
-      const r = rotas.gerarRota(costa, { partida: p, destino: d, afastamento: af, twd, horaPartida, log, opcoes: { afastamentoVentoTerra: 0 } })
+      const r = rotas.gerarRota(costa, { partida: p, destino: d, afastamento: af, twd, horaPartida, log, opcoes: { ...opcoes, afastamentoVentoTerra: 0 } })
       if (!r.excluida) return { pontos: r.pontos, milhas: r.milhas, avisoVermelho: avisoCosta(motivoVento) }
     }
   }
@@ -205,8 +206,8 @@ function rotaAte (costa, p, d, { twd, horaPartida, log } = {}) {
 
 // Para um ponto e hora: ir para o destino d. eta(pontos, t) → ms da chegada; twd(lat, lon, t); log.
 // → a fuga { id, nome, milhas, chegada, rumo, twa, vento, avisoVermelho } | { semFuga: motivo }
-function irPara (costa, p, t, d, { eta, twd, log }) {
-  const r = rotaAte(costa, p, d, { twd, horaPartida: t, log })
+function irPara (costa, p, t, d, { eta, twd, log, opcoes }) {
+  const r = rotaAte(costa, p, d, { twd, horaPartida: t, log, opcoes })
   if (r.semFuga) return r
   const rumo = c.vetor(p, c.P(d.aproximacao.at(-1))).rumo // direto ao porto (o largo pode ficar para trás)
   const v = ventoNaPerna(twd(p.lat, p.lon, t), rumo)
@@ -277,11 +278,11 @@ async function pontosDesistencia ({ costa, rota, linhaTempo, partida = null, des
     let abrigo = null
     const semMotivos = []
     for (const { d } of perto) {
-      const r = irPara(costa, p, s.t, d, { eta, twd, log })
+      const r = irPara(costa, p, s.t, d, { eta, twd, log, opcoes: o.rotas })
       if (r.semFuga) semMotivos.push(r.semFuga)
       else if (melhorFuga(r, abrigo)) abrigo = r
     }
-    const volta = partida ? irPara(costa, p, s.t, partida, { eta, twd, log }) : null
+    const volta = partida ? irPara(costa, p, s.t, partida, { eta, twd, log, opcoes: o.rotas }) : null
     const milhasFeitas = s.milhas ?? null
     out.push({
       t: new Date(s.t).toISOString(),

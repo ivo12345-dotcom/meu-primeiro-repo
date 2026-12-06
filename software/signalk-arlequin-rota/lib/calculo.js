@@ -68,6 +68,9 @@ const PADRAO = Object.freeze({
   passoPartidasH: 3,
   energia: {}, // lib/energia.js PADRAO (capacidadeAh, consumoDiaA, …)
   passagem: {}, // lib/passagem.js PADRAO (stwMotor, …)
+  // as opções de lib/rotas.js (gerar): valem para as alternativas e para as rotas de fuga da
+  // desistência. Ex.: { dentro: null } desliga a rota por dentro entre portos do mesmo largo
+  rotas: {},
   // os limites de segurança que o plugin pode mudar (auditoria M-13): só as chaves de lib/seguranca.js
   // LIMITES (ventoMedioMax, rajadaMax, ondasMax, ventoMaxAcompanhado, rajadaMaxAcompanhado,
   // ondasMaxAcompanhado, gasoleoMinL, bateriaMinPct, lemeMaxH) e só números; o resto fica no PADRAO
@@ -384,7 +387,7 @@ async function abrigoMaisPerto (ctx, { pos, partidaGeo, candidatos, distancia, l
     const ctxA = { ...ctx, destino: perto.d }
     let direta = false // a rota direta é a mesma a qualquer afastamento: só uma vez
     for (const af of ctx.o.afastamentos) {
-      for (const alt of rotas.gerarAlternativas(ctx.costa, { partida: partidaGeo, destino: perto.d, afastamento: af, twd: ctx.twd, horaPartida: ctx.agora, log })) {
+      for (const alt of rotas.gerarAlternativas(ctx.costa, { partida: partidaGeo, destino: perto.d, afastamento: af, twd: ctx.twd, horaPartida: ctx.agora, log, opcoes: ctx.o.rotas })) {
         if (alt.excluida) continue
         if (alt.direto) { if (direta) continue; direta = true }
         await ceder()
@@ -536,7 +539,7 @@ async function calcularSemRede (entrada = {}, deps = {}) {
   }
   const alternativasDe = (d, tp) => {
     if (fixas.has(d)) return fixas.get(d)
-    const alts = rotas.gerarAlternativas(costa, { partida: partidaGeo, destino, afastamento: d, twd, horaPartida: tp, log })
+    const alts = rotas.gerarAlternativas(costa, { partida: partidaGeo, destino, afastamento: d, twd, horaPartida: tp, log, opcoes: o.rotas })
     if (d > seguranca.PADRAO.afastamentoVentoTerra && !alts.some(a => a.direto)) fixas.set(d, alts)
     return alts
   }
@@ -609,7 +612,7 @@ async function calcularSemRede (entrada = {}, deps = {}) {
     }
     const d = await pontosDesistencia({
       costa, rota: top[0].geometria, linhaTempo: rastos.get(top[0]).pontos, partida: porto, destino, eta: etaMotor,
-      twd, log, opcoes: { fuso: o.fuso }
+      twd, log, opcoes: { fuso: o.fuso, rotas: o.rotas }
     })
     desistencia = d.pontos.map(p => ({ ...p, lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4, milhas: r1(p.milhas), abrigo: p.abrigo && { ...p.abrigo, milhas: r1(p.abrigo.milhas), rumo: Math.round(p.abrigo.rumo), twa: p.abrigo.twa == null ? null : Math.round(p.abrigo.twa) }, voltar: p.voltar && { ...p.voltar, milhas: r1(p.voltar.milhas), rumo: Math.round(p.voltar.rumo), twa: p.voltar.twa == null ? null : Math.round(p.voltar.twa) } }))
     desistenciaResumo = d.resumo

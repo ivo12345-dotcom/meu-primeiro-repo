@@ -707,10 +707,12 @@ function terraDoTroco (costa, a, b) {
 function porDentro (costa, inicio, entrada, partidaEPorto, o) {
   const n = inicio.length
   const m = entrada.length
-  if (n < 2 || m < 2 || c.distanciaMn(inicio[n - 1], entrada[0]) >= 0.05) return null
+  // opcoes.dentro: null desliga a rota por dentro (fica a de antes, pelo largo comum)
+  if (!o.dentro || n < 2 || m < 2 || c.distanciaMn(inicio[n - 1], entrada[0]) >= 0.05) return null
   let cache = cachesPorDentro.get(costa)
   if (!cache) { cache = new Map(); cachesPorDentro.set(costa, cache) }
-  const chave = JSON.stringify([partidaEPorto, inicio.map(p => [p.lat, p.lon, p.perna]), entrada.map(p => [p.lat, p.lon, p.perna])])
+  // as opções entram na chave: o que se guardou com umas não serve a quem pede com outras
+  const chave = JSON.stringify([partidaEPorto, o.dentro, inicio.map(p => [p.lat, p.lon, p.perna]), entrada.map(p => [p.lat, p.lon, p.perna])])
   if (!cache.has(chave)) {
     if (cache.size >= 200) cache.clear()
     cache.set(chave, tracarPorDentro(costa, inicio, entrada, partidaEPorto, o.dentro))

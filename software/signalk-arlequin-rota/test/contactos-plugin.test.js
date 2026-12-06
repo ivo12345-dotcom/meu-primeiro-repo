@@ -1,4 +1,7 @@
 'use strict'
+// O cenário destes ensaios é a rota de ANTES de 06/12/2026: Cascais → Algés pelo largo comum (com o gancho do
+// largo; agora excluída pelo vento do mar, a melhor sai amanhã às 09:30). Por isso o plugin arranca aqui com
+// "rotaPorDentro" desligado. A rota por dentro ensaia-se em test/por-dentro.test.js e test/por-dentro-plugin.test.js.
 // Os contactos em terra e o REST do plano ativo no plugin (desenho 3b-2): "cheguei bem" uma vez, o
 // atraso com a nova hora de alarme, "viagem terminada", a fila sem o porto, o reinício sem repetir,
 // Recalcular → Ativar com o plano enviado (o plano novo segue com "Este plano substitui o anterior"),
@@ -22,7 +25,7 @@ async function preparar ({ enviar = true, alternativa = 0, contactos = [['Mãe',
   const app = appFalso()
   const agendados = []
   const pl = plugin(app, { agendarCiclo: () => 1, pararCiclo: () => {}, agendar: (fn, ms) => { agendados.push({ fn, ms }); return agendados.length }, cancelar: () => {} })
-  pl.p.start({ pasta: path.join(app.dir, 'dados') })
+  pl.p.start({ pasta: path.join(app.dir, 'dados'), rotaPorDentro: false })
   const recebidos = []
   const nomes = contactos.map(x => x[0]); const ids = contactos.map(x => x[1])
   const porto = { resposta: (e) => ({ pedido: e.pedido, entregues: ['chat 111', ...(e.contactos || nomes)], contactos: e.contactos || nomes, chats: e.chats || ids, falhas: [] }) }
@@ -73,7 +76,7 @@ async function chegar (s) {
 test('GET /plano-ativo: 404 sem plano; com ele, o estado, o destino, o atraso, o próximo evento, a chegada agora e a do plano, os recursos e a fila dos contactos', async () => {
   const app = appFalso()
   const { p, r } = plugin(app, { agendarCiclo: () => 1, pararCiclo: () => {} })
-  p.start({ pasta: path.join(app.dir, 'dados') })
+  p.start({ pasta: path.join(app.dir, 'dados'), rotaPorDentro: false })
   assert.equal((await chamar(r.get['/plano-ativo'])).code, 404)
   p.stop()
   const s = await preparar()
@@ -126,7 +129,7 @@ test('"Cheguei bem a X qua 30/09 às HH:MM" na chegada (com o dia: decisão n.º
   s.p.stop()
   const q = plugin(s.app, { agendarCiclo: () => 1, pararCiclo: () => {} })
   q.acertar(s.agora())
-  q.p.start({ pasta: path.join(s.app.dir, 'dados') })
+  q.p.start({ pasta: path.join(s.app.dir, 'dados'), rotaPorDentro: false })
   for (let m = 0; m < 5; m++) { q.avancar(MIN); await q.p.cicloNavegar() }
   assert.equal(s.recebidos.filter(e => e.tipo === 'chegada').length, 1)
   q.p.stop()
@@ -605,7 +608,7 @@ test('Tarefa 8.3 (reinício): a API de rumo sem a rota logo a seguir ao arranque
   const href = s.app.rotaAtiva
   const q = plugin(s.app, { agendarCiclo: () => 1, pararCiclo: () => {} })
   q.acertar(s.agora())
-  q.p.start({ pasta: path.join(s.app.dir, 'dados') })
+  q.p.start({ pasta: path.join(s.app.dir, 'dados'), rotaPorDentro: false })
   s.app.rotaAtiva = null
   const n = s.app.deltas.length
   const normais = () => s.app.deltas.slice(n).flatMap(d => d.updates.flatMap(u => u.values)).filter(v => v.path === 'notifications.rota.previsao' && v.value.state === 'normal')
@@ -739,7 +742,7 @@ test('revisão final C1: parado com o "Estou bem" do Ivo → sai uma mensagem; s
 async function enviarSem ({ alternativa = 0 } = {}) {
   const app = appFalso()
   const pl = plugin(app, { agendarCiclo: () => 1, pararCiclo: () => {}, agendar: () => 1, cancelar: () => {} })
-  pl.p.start({ pasta: path.join(app.dir, 'dados') })
+  pl.p.start({ pasta: path.join(app.dir, 'dados'), rotaPorDentro: false })
   const recebidos = []
   app.on('arlequin:plano', (e) => { recebidos.push(e); app.emit('arlequin:plano-enviado', { pedido: e.pedido, entregues: ['chat 111', 'Mãe'], contactos: ['Mãe'], chats: ['222'], falhas: [] }) })
   const { id, resultado } = await calcular(pl.r, { destino: 'alges', tripulacao: 'so' })
@@ -771,7 +774,7 @@ test('revisão final I1: o envio entregue fica em ultimo-envio.json: depois de r
   s.p.stop()
   const q = plugin(s.app, { agendarCiclo: () => 1, pararCiclo: () => {}, agendar: () => 1, cancelar: () => {} })
   q.acertar(s.agora())
-  q.p.start({ pasta: path.join(s.app.dir, 'dados') })
+  q.p.start({ pasta: path.join(s.app.dir, 'dados'), rotaPorDentro: false })
   const { id } = await calcular(q.r, { destino: 'alges', tripulacao: 'so' })
   const r = await chamar(q.r.get['/resultado/:id'], { params: { id } })
   assert.equal(r.envioEmTerra.idCalculo, s.id)
@@ -1196,7 +1199,7 @@ test('F2b Menor 4 (I-02, decisão n.º 15): o plano entregue à Mãe e nunca ati
   delete s.app.self[ALARME_TERRA]
   const q = plugin(s.app, { agendarCiclo: () => 1, pararCiclo: () => {}, agendar: () => 1, cancelar: () => {} })
   q.acertar(s.agora())
-  q.p.start({ pasta: path.join(s.app.dir, 'dados') })
+  q.p.start({ pasta: path.join(s.app.dir, 'dados'), rotaPorDentro: false })
   q.avancar(MIN); await q.p.cicloNavegar()
   assert.equal(s.app.self[ALARME_TERRA].state, 'alert')
   assert.equal(s.app.self[ALARME_TERRA].message, passou(q.agora()))
