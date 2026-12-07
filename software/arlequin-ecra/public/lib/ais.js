@@ -5,11 +5,16 @@
 //     nosso SOG (o plugin alarma pela velocidade tirada do rasto, que o ecrã não tem). Em porto (contrato C12,
 //     emPorto: o plugin publica navigation.arlequin.emPorto) um alvo parado, ou ainda sem velocidade, fica
 //     "atenção" (amarelo, sem som) em vez de "perigo".
+//     Menos apitos (decisão do Ivo de 06/12/2026): vermelho só com o alarme do plugin. Com o vigia do servidor
+//     vivo (vigia: o plugin a falar), o que a regra larga de antes (CPA < 0,5 MN e TCPA < 20 min) chamava perigo
+//     fica "atenção" (amarelo, "a vigiar", sem som). Sem o vigia (plugin parado) o ecrã classifica sozinho com
+//     os limites que dão alarme (lib/cpa.js: LIMITES_ALARME, ou os da configuração do plugin), para um perigo
+//     a sério não ficar só a amarelo.
 //   tipoAis: o SignalK manda design.aisShipType = { id, name } com o nome em inglês ("Cargo ship",
 //     "Pleasure"…): o ecrã traduz pelo código da norma AIS (ITU-R M.1371), nunca mostra o nome do servidor
 //     (auditoria I-32).
 
-import { cpa, classificar, LIMITES_AIS } from './cpa.js'
+import { cpa, classificar, LIMITES_AIS, LIMITES_ALARME, limiteDoAlvo, dentroDoLimite } from './cpa.js'
 
 export const AIS_VELHO = 10 * 60 * 1000 // um alvo sem posição há mais de 10 min sai da lista
 const ORDEM = { perigo: 0, atencao: 1, seguro: 2, afasta: 3, desconhecido: 4 }
@@ -21,14 +26,37 @@ const comAlarme = (notificacoes, mmsi) => notificacoes.some(n => n?.caminho === 
 export const EM_PORTO_VELHO_MS = 30000
 export const EM_PORTO_AVISO = 'Em porto: os alvos parados aparecem a amarelo e não apitam'
 export const emPortoDe = ({ v, idade }) => v('navigation.arlequin.emPorto') === true && typeof idade === 'function' && idade('navigation.arlequin.emPorto') < EM_PORTO_VELHO_MS
+// O vigia do servidor está vivo? O plugin AIS publica o emPorto (true ou false) de 2 em 2 s; null (sem a nossa
+// posição não julga), velho, em falta, ou sem se saber a idade: não está, e o ecrã classifica sozinho.
+export const vigiaVivoDe = ({ v, idade }) => typeof v('navigation.arlequin.emPorto') === 'boolean' && typeof idade === 'function' && idade('navigation.arlequin.emPorto') < EM_PORTO_VELHO_MS
+// Amarrados ou fundeados dentro de uma zona de porto (o plugin: aí nada apita): só true e recente.
+export const AMARRADO_EM_PORTO_AVISO = 'Amarrado em porto: o AIS não apita'
+export const amarradoEmPortoDe = ({ v, idade }) => v('navigation.arlequin.amarradoEmPorto') === true && typeof idade === 'function' && idade('navigation.arlequin.amarradoEmPorto') < EM_PORTO_VELHO_MS
+// Os limites que dão alarme: os que o plugin publicou (os da configuração dele: navigation.arlequin.aisLimites),
+// se tiverem a forma certa; senão os de origem.
+const positivo = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0
+const par = (x) => !!x && typeof x === 'object' && positivo(x.cpa) && positivo(x.tcpa)
+export function limitesAisDe ({ v }) {
+  const l = v('navigation.arlequin.aisLimites')
+  const bons = !!l && typeof l === 'object' && par(l.grande) && par(l.pequeno) && par(l.parado) && positivo(l.distancia) && positivo(l.comprimentoGrande) && positivo(l.velocidadeRapido)
+  return bons ? l : LIMITES_ALARME
+}
 
-// { vessels (os alvos do store), eu { position, cog, sog }, notificacoes, agora, emPorto } → [{ ...alvo, r, classe }]
-export function alvosAis ({ vessels = [], eu = {}, notificacoes = [], agora = Date.now(), emPorto = false } = {}) {
+// { vessels (os alvos do store), eu { position, cog, sog }, notificacoes, agora, emPorto, vigia (o plugin AIS está a
+// falar: vigiaVivoDe), limites (os que dão alarme: limitesAisDe) } → [{ ...alvo, r, classe }]
+export function alvosAis ({ vessels = [], eu = {}, notificacoes = [], agora = Date.now(), emPorto = false, vigia = false, limites } = {}) {
+  const vivo = vigia === true || emPorto === true // o "em porto" verdadeiro só vem do plugin a falar
+  const lim = limites ?? LIMITES_ALARME
   const lista = []
   for (const a of vessels) {
     if (!a?.position || !(agora - a.em <= AIS_VELHO)) continue
     const r = cpa(eu, a)
-    const classe = comAlarme(notificacoes, a.mmsi) ? 'perigo' : classificar(r, LIMITES_AIS, { aproxima: false, emPorto })
+    let classe = 'perigo'
+    if (!comAlarme(notificacoes, a.mmsi)) {
+      const larga = classificar(r, LIMITES_AIS, { aproxima: false, emPorto })
+      const sozinho = !vivo && dentroDoLimite(r, limiteDoAlvo(r, a, lim))
+      classe = sozinho ? 'perigo' : larga === 'perigo' ? 'atencao' : larga
+    }
     lista.push({ ...a, r, classe })
   }
   return lista.sort((x, y) => (ORDEM[x.classe] - ORDEM[y.classe]) || ((x.r?.distancia ?? 1e9) - (y.r?.distancia ?? 1e9)))

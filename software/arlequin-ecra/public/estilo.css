@@ -108,6 +108,7 @@ body.noite .largar { color: var(--texto); outline: 2px solid var(--azul); outlin
 .unidade { font-size: 35%; font-weight: normal; color: var(--texto-2); }
 .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
 .g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: .3rem; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; }
 .linha { display: flex; justify-content: space-between; gap: .5rem; }
 .perigo { color: var(--perigo-txt); font-weight: bold; }
 .atencao { color: var(--amarelo-txt); }
@@ -253,6 +254,8 @@ body.noite .chip.alarme { outline: 2px solid var(--perigo); outline-offset: -2px
 body.noite button, body.noite .btn { color: var(--texto); }
 /* Ecrãs ao alto (telemóvel): sem a zona da carta e a barra pode partir. */
 @media (max-aspect-ratio: 1/1) {
+  /* os quatro cartões de baixo da página AIS (quando apita e os alvos à vista): dois a dois */
+  .g4 { grid-template-columns: repeat(2, 1fr); }
   .carta-demo { display: none; }
   /* a nossa carta por cima do painel */
   .carta-pag { flex-direction: column; }

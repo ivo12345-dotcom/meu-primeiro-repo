@@ -3,7 +3,7 @@
 
 import { SEM_AUTORIZACAO, SEM_LIGACAO, doServidor } from './lib/erros.js'
 
-const CAMINHOS_AIS = ['navigation.position', 'navigation.courseOverGroundTrue', 'navigation.speedOverGround', 'name', 'mmsi', 'design.aisShipType']
+const CAMINHOS_AIS = ['navigation.position', 'navigation.courseOverGroundTrue', 'navigation.speedOverGround', 'name', 'mmsi', 'design.aisShipType', 'design.length']
 // O que tem de chegar logo, sem esperar pelo segundo dos outros valores: o que os botões LIGAR e PARAR do motor
 // mostram (o "A dar ao arranque…" e o "Pegou" de uma ordem que dura um segundo ou dois).
 const CAMINHOS_JA = ['arlequin.motor.botoes']
@@ -12,7 +12,7 @@ export function criarStore () {
   return {
     selfContext: null,
     self: new Map(), // caminho -> { value, timestamp }
-    vessels: new Map(), // context -> { name, mmsi, tipo, position, cog, sog, em }
+    vessels: new Map(), // context -> { name, mmsi, tipo, comprimento, position, cog, sog, em }
     notificacoes: new Map(), // caminho -> { caminho, ...value }
     ligado: false,
     ultimaMensagem: 0
@@ -45,6 +45,13 @@ export function aplicarDelta (store, delta) {
       else if (path === 'navigation.speedOverGround') v.sog = value
       // o código e o nome do servidor (em inglês): o ecrã traduz pelo código (lib/ais.js, auditoria I-32)
       else if (path === 'design.aisShipType') v.tipo = value && typeof value === 'object' ? { id: value.id, name: value.name } : null
+      // o comprimento do alvo, em metros (design.length = { overall }): decide se conta como navio (lib/cpa.js); um
+      // valor que não presta apaga o que havia
+      else if (path === 'design.length') {
+        const c = value && typeof value === 'object' ? value.overall : undefined
+        if (typeof c === 'number' && Number.isFinite(c) && c > 0) v.comprimento = c
+        else delete v.comprimento
+      }
       store.vessels.set(ctx, v)
     }
   }

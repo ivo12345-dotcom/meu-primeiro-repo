@@ -15,6 +15,9 @@ const T0 = Date.parse('2026-10-02T10:00:00Z')
 const EU = { latitude: 39.36, longitude: -9.40 }
 const norte = (mn, de = EU) => ({ latitude: de.latitude + mn * 1852 / 111320, longitude: de.longitude })
 const CAIS_PENICHE = { latitude: 39.3522, longitude: -9.376 } // o último ponto da aproximação de Peniche (destinos.json da rota)
+// Menos apitos (06/12/2026): os alvos destes ensaios não dizem o comprimento (contam como barco pequeno: apitam com
+// o CPA abaixo de 0,1 MN e o TCPA abaixo de 6 min) — o NORDIC STAR a 7 nós contra os nossos 5 passou de 2 MN (10 min)
+// para 1 MN (5 min); o que vem a 12 nós (rápido: 12 min) passou de 3 MN para 2,5 MN.
 
 // Como o SignalK, cada valor nosso vem com a hora (timestamp): a de agora (um valor novo a cada leitura), ou
 // a posta em app.ts (um sensor que deixou de mandar).
@@ -91,7 +94,7 @@ test('o próprio barco (selfId) nunca é alvo; lê o COG e o SOG dos alvos da á
   const ts = new Date().toISOString()
   // o nosso barco também vem em vessels, na mesma posição
   app.vessels[app.selfId] = { mmsi: '263999999', navigation: { position: { value: EU, timestamp: ts } } }
-  app.alvo('263000001', 'NORDIC STAR', norte(2), { cog: Math.PI, sog: 7 * NO })
+  app.alvo('263000001', 'NORDIC STAR', norte(1), { cog: Math.PI, sog: 7 * NO })
   t.mock.timers.tick(2000)
   assert.match(app.estado, /^1 alvos AIS · 1 em perigo/)
   assert.deepEqual(app.publicado.map(x => `${x.path}:${x.state}`), ['notifications.arlequin.ais.263000001:alarm'])
@@ -108,7 +111,7 @@ test('I-21: ao parar, os alarmes ativos passam a normal', async (t) => {
   const p = criar(app)
   p.start({})
   await p.pronto
-  app.alvo('263000001', 'NORDIC STAR', norte(2), { cog: Math.PI, sog: 7 * NO })
+  app.alvo('263000001', 'NORDIC STAR', norte(1), { cog: Math.PI, sog: 7 * NO })
   t.mock.timers.tick(2000)
   p.stop()
   assert.deepEqual(app.publicado.map(x => `${x.path}:${x.state}`), ['notifications.arlequin.ais.263000001:alarm', 'notifications.arlequin.ais.263000001:normal'])
@@ -148,7 +151,7 @@ test('revisão F6 (Importante 1) pelo plugin: o nosso COG a null numa leitura si
   await p.pronto
   for (let s = 2; s <= 120; s += 2) {
     app.self['navigation.courseOverGroundTrue'] = s % 4 === 0 ? 0 : null
-    app.alvo('263000001', 'NORDIC STAR', norte(3 - 12 * NO * s / 1852), { cog: Math.PI, sog: 12 * NO })
+    app.alvo('263000001', 'NORDIC STAR', norte(2.5 - 12 * NO * s / 1852), { cog: Math.PI, sog: 12 * NO })
     t.mock.timers.tick(2000)
   }
   p.stop()
@@ -165,7 +168,7 @@ test('revisão F6 (Menor 8) pelo plugin: a nossa posição sem mudar há mais de
   await p.pronto
   app.ts['navigation.position'] = new Date().toISOString() // a posição fica com esta hora daqui para a frente
   for (let s = 0; s < 6; s++) t.mock.timers.tick(2000) // 12 s
-  app.alvo('263000001', 'NORDIC STAR', norte(2), { cog: Math.PI, sog: 7 * NO })
+  app.alvo('263000001', 'NORDIC STAR', norte(1), { cog: Math.PI, sog: 7 * NO })
   t.mock.timers.tick(2000)
   assert.deepEqual(app.publicado, [], 'com a posição congelada não se julga nada')
   assert.match(app.estado, /^Sem a nossa posição \(GPS\) há mais de 10 s/)
@@ -258,7 +261,7 @@ test('Adenda 2 (SignalK 2.33): os alarmes ativos voltam a publicar-se ao arranca
   const p = criar(app)
   p.start({})
   await p.pronto
-  app.alvo('263000001', 'NORDIC STAR', norte(2), { cog: Math.PI, sog: 7 * NO })
+  app.alvo('263000001', 'NORDIC STAR', norte(1), { cog: Math.PI, sog: 7 * NO })
   t.mock.timers.tick(2000)
   p.stop()
   // o servidor apaga a árvore do plugin; o plugin volta a arrancar (Admin UI ou reinício do Pi)
@@ -267,7 +270,7 @@ test('Adenda 2 (SignalK 2.33): os alarmes ativos voltam a publicar-se ao arranca
   p2.start({})
   assert.deepEqual(app.publicado, [{ path: 'notifications.arlequin.ais.263000001', state: 'alarm', method: ['visual', 'sound'], message: 'NORDIC STAR em rota de colisão · CPA 0 m', apito: 'continuo' }])
   await p2.pronto
-  app.alvo('263000001', 'NORDIC STAR', norte(1.9), { cog: Math.PI, sog: 7 * NO })
+  app.alvo('263000001', 'NORDIC STAR', norte(0.9), { cog: Math.PI, sog: 7 * NO })
   t.mock.timers.tick(2000)
   assert.equal(app.publicado.length, 1, 'o perigo continua: não se publica outra vez')
   p2.stop()

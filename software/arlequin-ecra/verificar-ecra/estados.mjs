@@ -252,6 +252,8 @@ export function estados () {
   ctxAis.alvos = alvosAis({ vessels: sta.vessels.values(), eu: { position: ctxAis.v('navigation.position'), cog: ctxAis.v('navigation.courseOverGroundTrue'), sog: ctxAis.v('navigation.speedOverGround') }, notificacoes: ctxAis.notificacoes, agora: Date.now() })
   junta('ais', barra({ lista: ctxAis.notificacoes }), ais.render(ctxAis))
   junta('ais-noite', barra({ lista: ctxAis.notificacoes }), ais.render(ctxAis), { noite: true })
+  // menos apitos (07/12/2026): amarrados em porto (a linha de cima) e com o vigia do plugin vivo (amarelo "a vigiar")
+  junta('ais-amarrado-em-porto', barra(), ais.render({ ...ctxAis, notificacoes: [], emPorto: true, amarradoEmPorto: true, alvos: alvosAis({ vessels: sta.vessels.values(), eu: { position: ctxAis.v('navigation.position'), cog: ctxAis.v('navigation.courseOverGroundTrue'), sog: ctxAis.v('navigation.speedOverGround') }, notificacoes: [], agora: Date.now(), emPorto: true, vigia: true }) }))
   const semCog = { ...ctxAis, alvos: alvosAis({ vessels: sta.vessels.values(), eu: { position: ctxAis.v('navigation.position'), sog: 3 }, notificacoes: ctxAis.notificacoes, agora: Date.now() }) }
   junta('ais-sem-cog', barra({ lista: ctxAis.notificacoes }), ais.render(semCog))
   // sem o nosso rumo (revisão F3, Minor 7): "sem o nosso rumo" em vez de CPA e TCPA, na AIS (com a linha que o diz) e na Carta

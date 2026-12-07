@@ -2,7 +2,13 @@
 // Plugin SignalK: alarme de colisão AIS (CPA/TCPA) no servidor, para avisar mesmo com o ecrã desligado.
 // Publica notifications.arlequin.ais.<mmsi> e navigation.arlequin.emPorto (contrato C12: true a menos de
 // 0,5 MN de um porto conhecido com o nosso SOG abaixo de 4 nós; null sem a nossa posição). As regras
-// estão em lib/vigia.js; o cálculo e a classificação são os do ecrã (arlequin-ecra/public/lib/cpa.js).
+// estão em lib/vigia.js; o cálculo e os limites são os do ecrã (arlequin-ecra/public/lib/cpa.js).
+//
+// Menos apitos (decisão do Ivo de 06/12/2026): os números das regras estão na configuração do plugin
+// (NUMEROS, em milhas, minutos, metros e nós) e publicam-se no arranque em navigation.arlequin.aisLimites
+// (em m, s e m/s: o ecrã mostra-os na página AIS). Publica também navigation.arlequin.amarradoEmPorto
+// (true amarrados ou fundeados dentro de uma zona de porto: aí nada apita; null sem a nossa posição) e
+// lê o comprimento de cada alvo (design.length.overall), que decide se conta como navio.
 //
 // As idades (revisão F6, Menor 8): a nossa posição, o SOG e o COG contam pelo relógio do Pi desde a
 // última vez que mudaram na árvore (nunca pela hora do GPS: um Pi desacertado não pode parar o vigia).
@@ -27,6 +33,18 @@ const DESTINOS_DA_ROTA = path.join(__dirname, '..', 'signalk-arlequin-rota', 'da
 // Portos e fundeadouros que não são destinos da rota (os mesmos extras da caixa negra, decisão n.º 25).
 const EXTRAS = [{ nome: 'Ericeira', lat: 38.9630, lon: -9.4180 }]
 const EU_VELHO = 10 * 1000 // a nossa posição sem mudar há mais disto: o GPS calou-se
+// Os números das regras, nas unidades de bordo, com o que cada um quer dizer (o título na configuração).
+const NUMEROS = {
+  cpaGrandeMn: { omissao: 0.25, titulo: 'Navio (40 m ou mais) ou barco rápido a andar: apita se for passar a menos de tantas milhas' },
+  tcpaGrandeMin: { omissao: 12, titulo: 'Navio ou barco rápido a andar: só apita se faltarem menos de tantos minutos para passar' },
+  cpaPequenoMn: { omissao: 0.1, titulo: 'Barco pequeno a andar: apita se for passar a menos de tantas milhas' },
+  tcpaPequenoMin: { omissao: 6, titulo: 'Barco pequeno a andar: só apita se faltarem menos de tantos minutos para passar' },
+  cpaParadoMn: { omissao: 0.05, titulo: 'Barco parado ou fundeado (fora dos portos): apita se formos passar a menos de tantas milhas dele, mais o comprimento dele' },
+  tcpaParadoMin: { omissao: 5, titulo: 'Barco parado ou fundeado: só apita se faltarem menos de tantos minutos para lá chegarmos' },
+  distanciaMn: { omissao: 0.1, titulo: 'Barco sem velocidade nem rumo conhecidos: apita se estiver a aproximar-se e a menos de tantas milhas' },
+  comprimentoGrandeM: { omissao: 40, titulo: 'Conta como navio a partir de tantos metros de comprimento' },
+  velocidadeRapidoNos: { omissao: 10, titulo: 'Conta como barco rápido a partir de tantos nós' }
+}
 const GRAVAR = 60 * 1000 // com alarmes ativos, o ficheiro deles atualiza-se (a hora em que se viu o alvo) de tanto em tanto
 
 function caminhoCpa () {
@@ -36,6 +54,27 @@ function caminhoCpa () {
 }
 
 const parValido = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
+
+// Os limites de alarme (m, s, m/s; a forma de LIMITES_ALARME do cálculo) a partir da configuração. Um
+// número que não seja acima de zero fica no valor por omissão; maus: os nomes dos que ficaram assim.
+function limitesDe (o) {
+  const maus = []
+  const n = (k) => {
+    if (o?.[k] === undefined || o[k] === null) return NUMEROS[k].omissao
+    if (typeof o[k] === 'number' && Number.isFinite(o[k]) && o[k] > 0) return o[k]
+    maus.push(k)
+    return NUMEROS[k].omissao
+  }
+  const limites = {
+    grande: { cpa: n('cpaGrandeMn') * 1852, tcpa: n('tcpaGrandeMin') * 60 },
+    pequeno: { cpa: n('cpaPequenoMn') * 1852, tcpa: n('tcpaPequenoMin') * 60 },
+    parado: { cpa: n('cpaParadoMn') * 1852, tcpa: n('tcpaParadoMin') * 60 },
+    distancia: n('distanciaMn') * 1852,
+    comprimentoGrande: n('comprimentoGrandeM'),
+    velocidadeRapido: n('velocidadeRapidoNos') * 1852 / 3600
+  }
+  return { limites, maus }
+}
 
 // [{ nome, lat, lon }] dos destinos da rota: o cais (o último ponto da aproximação); sem ela, o largo.
 // Rebenta se o ficheiro falta ou não é uma lista: quem chama avisa.
@@ -68,7 +107,7 @@ module.exports = function (app) {
   const plugin = {
     id: 'signalk-arlequin-ais',
     name: 'Arlequin · alarme AIS',
-    description: 'Alarme de colisão AIS (CPA < 0,5 MN e TCPA < 20 min) com o mesmo cálculo do ecrã'
+    description: 'Alarme de colisão AIS com o mesmo cálculo do ecrã. Apita por um navio ou barco rápido a andar que vá passar a menos de 0,25 MN nos próximos 12 min; por um barco pequeno a andar, a menos de 0,1 MN nos próximos 6 min; por um barco parado fora dos portos, se formos para cima dele nos próximos 5 min. Amarrados num porto nada apita. Os números mudam-se aqui em baixo.'
   }
   plugin.schema = {
     type: 'object',
@@ -79,7 +118,8 @@ module.exports = function (app) {
         default: EXTRAS,
         items: { type: 'object', properties: { nome: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' } } }
       },
-      destinos: { type: 'string', title: 'Ficheiro dos destinos da rota (só se lê)', default: DESTINOS_DA_ROTA }
+      destinos: { type: 'string', title: 'Ficheiro dos destinos da rota (só se lê)', default: DESTINOS_DA_ROTA },
+      ...Object.fromEntries(Object.entries(NUMEROS).map(([k, d]) => [k, { type: 'number', title: d.titulo, default: d.omissao }]))
     }
   }
 
@@ -88,6 +128,7 @@ module.exports = function (app) {
   let memoria // o rasto e a memória de cada alvo, se estamos amarrados e em porto (lib/vigia.js), de avaliação em avaliação
   let geracao = 0 // cada start/stop muda-a: o cálculo que acabe de carregar depois de um stop não arma nada
   let portos = []
+  let limites // os números das regras (lib/vigia.js), os da configuração
   let semPortosDaRota = null
   let ficheiro = null
   let gravadoEm = 0
@@ -109,8 +150,9 @@ module.exports = function (app) {
     })
   }
 
-  // Os alarmes ativos no ficheiro: { mmsi: { message, desde, vistoEm } }. Grava quando mudam e, com
-  // alarmes, de GRAVAR em GRAVAR (a hora em que se viu cada alvo); escrita atómica (tmp + rename).
+  // Os alarmes ativos no ficheiro: { mmsi: { message, desde, vistoEm, limite } } (limite: o CPA que fez
+  // nascer o alarme; ele continua até o CPA passar 1,25 vezes isso). Grava quando mudam e, com alarmes,
+  // de GRAVAR em GRAVAR (a hora em que se viu cada alvo); escrita atómica (tmp + rename).
   function lerAtivos () {
     if (!ficheiro) return {}
     try {
@@ -122,7 +164,7 @@ module.exports = function (app) {
     if (!ficheiro) return
     const conteudo = JSON.stringify(Object.fromEntries(Object.keys(ativos).map(mmsi => {
       const a = memoria?.alarmes?.[mmsi] || {}
-      return [mmsi, { message: a.message, desde: a.desde, vistoEm: a.vistoEm }]
+      return [mmsi, { message: a.message, desde: a.desde, vistoEm: a.vistoEm, limite: a.limite ?? null }]
     })))
     const mudou = JSON.stringify(Object.keys(JSON.parse(conteudo)).sort()) !== JSON.stringify(Object.keys(JSON.parse(gravado)).sort())
     if (!sempre && !mudou && !(conteudo !== '{}' && agora - gravadoEm >= GRAVAR)) return
@@ -142,7 +184,7 @@ module.exports = function (app) {
     const repor = Object.entries(lerAtivos()).filter(([, a]) => typeof a?.message === 'string' && Number.isFinite(a.vistoEm) && agora - a.vistoEm <= VELHO)
     for (const [mmsi, a] of repor) {
       ativos[mmsi] = true
-      memoria.alarmes[mmsi] = { message: a.message, desde: a.desde ?? agora, vistoEm: a.vistoEm, dMin: Infinity, seguroDesde: null }
+      memoria.alarmes[mmsi] = { message: a.message, desde: a.desde ?? agora, vistoEm: a.vistoEm, dMin: Infinity, seguroDesde: null, limite: Number.isFinite(a.limite) ? a.limite : null }
     }
     publicar(repor.map(([mmsi, a]) => ({ mmsi, state: 'alarm', method: ['visual', 'sound'], apito: 'continuo', message: a.message })))
     const arvore = app.getSelfPath?.('notifications.arlequin.ais')
@@ -167,6 +209,7 @@ module.exports = function (app) {
         cogEm: hora(v, 'navigation.courseOverGroundTrue'),
         sog: valor(v, 'navigation.speedOverGround'),
         sogEm: hora(v, 'navigation.speedOverGround'),
+        comprimento: valor(v, 'design.length')?.overall, // metros; sem ele o alvo conta como pequeno
         em: Date.parse(pos.timestamp)
       })
     }
@@ -190,23 +233,25 @@ module.exports = function (app) {
     const pos = lerNosso('navigation.position', agora)
     const temPos = pos.value && Number.isFinite(pos.value.latitude) && Number.isFinite(pos.value.longitude)
     if (!temPos || agora - pos.em > EU_VELHO) {
-      app.handleMessage(plugin.id, { updates: [{ values: [{ path: 'navigation.arlequin.emPorto', value: null }] }] })
+      app.handleMessage(plugin.id, { updates: [{ values: [{ path: 'navigation.arlequin.emPorto', value: null }, { path: 'navigation.arlequin.amarradoEmPorto', value: null }] }] })
       app.setPluginStatus(`Sem a nossa posição (GPS) há mais de 10 s: o vigia AIS não julga nada · ${Object.keys(ativos).length} alarmes ativos`)
       return
     }
     const sog = lerNosso('navigation.speedOverGround', agora)
     const cog = lerNosso('navigation.courseOverGroundTrue', agora)
     const eu = { position: pos.value, posEm: pos.em, sog: sog.value, sogEm: sog.em, cog: cog.value, cogEm: cog.em }
-    const r = avaliarAlvos(ativos, eu, alvos, agora, calc, memoria, { portos })
+    const r = avaliarAlvos(ativos, eu, alvos, agora, calc, memoria, { portos, limites })
     ativos = r.ativos
     memoria = r.memoria
     publicar(r.notificacoes)
-    app.handleMessage(plugin.id, { updates: [{ values: [{ path: 'navigation.arlequin.emPorto', value: r.emPorto }] }] })
+    app.handleMessage(plugin.id, { updates: [{ values: [{ path: 'navigation.arlequin.emPorto', value: r.emPorto }, { path: 'navigation.arlequin.amarradoEmPorto', value: r.amarradoEmPorto }] }] })
     gravarAtivos(agora)
     for (const n of r.notificacoes) app.debug(`${n.mmsi} ${n.state}: ${n.message}`)
     app.setPluginStatus(`${alvos.length} alvos AIS · ${Object.keys(ativos).length} em perigo` +
-      (r.emPorto ? ` · em porto (${memoria.porto?.nome || '?'}): os alvos parados não apitam` : '') +
-      (memoria.amarrado ? ' · amarrado: os alvos parados não dão alarme' : '') +
+      (r.amarradoEmPorto
+        ? ` · amarrado em porto (${r.zona || '?'}): nada apita`
+        : (r.zona ? ` · em porto (${r.zona}): os alvos parados e os barcos pequenos do mesmo porto não apitam` : '') +
+          (memoria.amarrado ? ' · amarrado: os alvos parados não dão alarme' : '')) +
       (semPortosDaRota ? ' · SEM OS PORTOS DA ROTA' : ''))
   }
 
@@ -225,6 +270,12 @@ module.exports = function (app) {
       app.error(`alarme AIS: ${semPortosDaRota}; o "em porto" só conta com os portos extra`)
     }
     portos = juntarPortos(daRota, Array.isArray(o.portos) ? o.portos : EXTRAS)
+    // os números das regras: os da configuração (um que não seja um número acima de zero fica no valor
+    // por omissão, e diz-se); publicam-se para o ecrã os mostrar
+    const lidos = limitesDe(o)
+    limites = lidos.limites
+    for (const k of lidos.maus) app.error(`alarme AIS: "${k}" na configuração não é um número acima de zero; fica ${NUMEROS[k].omissao}`)
+    app.handleMessage(plugin.id, { updates: [{ values: [{ path: 'navigation.arlequin.aisLimites', value: limites }] }] })
     const dir = app.getDataDirPath?.()
     ficheiro = null
     if (dir) {

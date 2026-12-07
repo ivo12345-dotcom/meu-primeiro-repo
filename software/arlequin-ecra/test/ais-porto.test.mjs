@@ -34,10 +34,17 @@ test('C12: em porto um alvo parado, ou ainda sem velocidade, no nosso caminho é
   const parado = alvo('1', 'FUNDEADO NO CAIS', 0.3, 0, { sog: 0 })
   const semVel = alvo('2', 'SEM VELOCIDADE', 0.3, 5)
   const aSair = alvo('3', 'FERRY A VIR', 0.3, 0, { sog: 8 * NO, cog: Math.PI })
-  const lista = (emPorto) => Object.fromEntries(alvosAis({ vessels: [parado, semVel, aSair], eu, notificacoes: [], agora, emPorto }).map(a => [a.name, a.classe]))
-  assert.deepEqual(lista(true), { 'FUNDEADO NO CAIS': 'atencao', 'SEM VELOCIDADE': 'atencao', 'FERRY A VIR': 'perigo' })
-  // fora do porto (ou sem saber): o parado no caminho é perigo; o sem velocidade perto, atenção (sem histórico não se sabe se vem)
-  for (const emPorto of [false, null, undefined]) assert.deepEqual(lista(emPorto), { 'FUNDEADO NO CAIS': 'perigo', 'SEM VELOCIDADE': 'atencao', 'FERRY A VIR': 'perigo' }, String(emPorto))
+  const lista = (emPorto, notificacoes = []) => Object.fromEntries(alvosAis({ vessels: [parado, semVel, aSair], eu, notificacoes, agora, emPorto }).map(a => [a.name, a.classe]))
+  // menos apitos (07/12/2026): o "em porto" verdadeiro vem do plugin a falar, e com ele vivo o vermelho é só o do
+  // alarme dele — o ferry fica a amarelo ("a vigiar") até o plugin apitar por ele
+  assert.deepEqual(lista(true), { 'FUNDEADO NO CAIS': 'atencao', 'SEM VELOCIDADE': 'atencao', 'FERRY A VIR': 'atencao' })
+  assert.deepEqual(lista(true, [alarme('3')]), { 'FUNDEADO NO CAIS': 'atencao', 'SEM VELOCIDADE': 'atencao', 'FERRY A VIR': 'perigo' })
+  // sem o plugin a falar (fora do porto não se sabe dele por aqui): o ecrã classifica sozinho com os limites que
+  // dão alarme — o ferry a 1,6 min é perigo; o parado no caminho a 6 min ainda não (parado: menos de 5 min); o sem
+  // velocidade perto, atenção (sem histórico não se sabe se vem)
+  for (const emPorto of [false, null, undefined]) assert.deepEqual(lista(emPorto), { 'FUNDEADO NO CAIS': 'atencao', 'SEM VELOCIDADE': 'atencao', 'FERRY A VIR': 'perigo' }, String(emPorto))
+  // e o parado mesmo em cima (0,1 MN à proa: 2 min) é perigo sem o plugin
+  assert.equal(alvosAis({ vessels: [alvo('4', 'BOIA', 0.1, 0, { sog: 0 })], eu, notificacoes: [], agora })[0].classe, 'perigo')
   // o mesmo cálculo do plugin: classificar(r, LIMITES_AIS, { aproxima: false, emPorto })
   const r = cpa(eu, parado)
   assert.equal(classificar(r, LIMITES_AIS, { aproxima: false, emPorto: true }), 'atencao')
@@ -69,7 +76,7 @@ test('C12: a página AIS diz porque é que os parados aparecem a amarelo ("em po
   const em = ais.render(ctx(true))
   assert.equal((em.match(/Em porto: os alvos parados aparecem a amarelo e não apitam/g) || []).length, 1, 'uma linha só')
   assert.match(em, /<tr data-mmsi="1"[^>]*class="atencao /)
-  assert.match(em, /atenção<\/td><\/tr>/)
+  assert.match(em, /a vigiar<\/td><\/tr>/)
   assert.doesNotMatch(ais.render(ctx(false)), /Em porto/)
   assert.doesNotMatch(ais.render({ ...ctx(undefined), emPorto: undefined }), /Em porto/)
   assert.doesNotMatch(em, proibido)

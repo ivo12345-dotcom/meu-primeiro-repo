@@ -575,8 +575,7 @@ a pagar em barcos de outros.
   FAR-2xx7, ONWA KRA-1009; por validar: Garmin, Koden, outros Furuno e Raymarine). Mantém-se o §2b: o
   JRC fica autónomo. Para memória: o Mayara corre em Windows, macOS e Linux e é lido pelo OpenCPN
   (`mayara_pi`) e pelo Freeboard-SK, por isso um radar de rede dessa lista entraria no nosso ecrã.
-- **O resto já existe no nosso sistema:** perigo AIS (`signalk-arlequin-ais`, CPA < 0,5 MN e TCPA
-  < 20 min), "o barco saiu do lugar" e Telegram com comandos (`signalk-arlequin-porto`), e o ecrã em
+- **O resto já existe no nosso sistema:** perigo AIS (`signalk-arlequin-ais`: ver "AIS: quando apita"), "o barco saiu do lugar" e Telegram com comandos (`signalk-arlequin-porto`), e o ecrã em
   qualquer aparelho com browser.
 - **Ideias a aproveitar:**
   1. **Ondulação medida: decidido pelo Ivo a 21/11, a caixa negra grava o sobe e desce.** O desenho
@@ -1863,7 +1862,9 @@ o Arlequin.
 | `tanks.freshWater.N.pedaladas` | contador acumulado das pedaladas da bomba de pé | o contador dos sensores reed dos pedais: um ESP32 (SensESP) ou o GPIO do Pi | plugin da água (caminho configurável) |
 | `propulsion.main.fuel.rateOrigem` | `medido` (PGN 65266 do MDI) ou `estimado` (curva da Volvo) | plugin J1939 | caixa negra (coluna `consumoMedido`) |
 | `propulsion.main.ligacao` | `a-receber`, `calado` (ignição desligada) ou `sem-ligacao` (contrato C11) | plugin J1939 | ecrã, porto, gasóleo |
-| `navigation.arlequin.emPorto` | verdadeiro a menos de 0,5 MN de um porto conhecido e abaixo de 4 nós (contrato C12) | plugin AIS | ecrã (página AIS) |
+| `navigation.arlequin.emPorto` | verdadeiro a menos de 0,5 MN de um porto conhecido e abaixo de 4 nós (contrato C12); publicado de 2 em 2 s: é também por ele que o ecrã sabe que o vigia do AIS está vivo | plugin AIS | ecrã (página AIS) |
+| `navigation.arlequin.amarradoEmPorto` | verdadeiro amarrados ou fundeados dentro de uma zona de porto: aí nada apita | plugin AIS | ecrã (página AIS) |
+| `navigation.arlequin.aisLimites` | os números que dão alarme (m, s, m/s), os da configuração do plugin; publicado no arranque | plugin AIS | ecrã (página AIS) |
 
 As notificações também têm nomes próprios (`notifications.arlequin.*`, `notifications.rota.*`), o
 que a norma permite, e dois campos a mais no valor: `apito` (`'continuo'` ou `'curto'`, contrato C1)
@@ -2414,22 +2415,41 @@ calibrável pelo fator.
 
 ### AIS: quando apita
 
-O plugin AIS usa o mesmo cálculo do ecrã: **perigo** com CPA < 0,5 MN e TCPA < 20 min, com o **apito
-contínuo**. As regras (auditoria K-01 e I-09, decisão n.º 3, Adenda 2, contrato C12):
-- **Parado** é menos de 0,5 nó, mesmo com rumo. Dois barcos parados nunca são colisão; **um alvo que
-  se mexe dá sempre alarme**.
-- **Sem velocidade** (do alvo ou a nossa): primeiro tira-a do rasto (30 s de posições; um navio a 12
-  nós de proa sem o nosso SOG dá ~14 min de aviso); sem rasto, a regra da distância: a menos de 0,5 MN
-  e a aproximar-se. **Muito perto** (menos de 0,05 MN, ~90 m), um alvo que vem para nós pelas posições
-  dele dá alarme mesmo abaixo de 0,5 nó (um barco a garrar), também amarrados e em porto.
-- **Amarrado** (o nosso barco abaixo de 0,5 nó durante 5 min): os alvos parados não apitam. Sai do
-  "amarrado" com 1 min seguido a 0,5 nó ou mais: bornear à âncora a 0,6–0,9 nó mais de 1 min também o
-  faz sair (o erro fica para o lado do alarme).
-- **Em porto** (a menos de 0,5 MN do cais de um porto conhecido — os 15 destinos da rota e os extras da
-  configuração, por omissão a Ericeira — e o nosso barco abaixo de 4 nós; muda ao fim de 30 s): os
-  alvos parados aparecem **a amarelo e não apitam** ("Em porto: os alvos parados aparecem a amarelo e
-  não apitam", na página AIS). **O custo, aceite pelo Ivo:** dentro dessa zona, um navio parado no
-  nosso caminho não apita, só fica a amarelo. Um alvo em movimento apita sempre.
+**Menos apitos (decisão do Ivo, depois da ida a Cascais de 06/12/2026):** nesse dia o AIS apitou por 17
+barcos e nenhum era perigo (o vizinho amarrado com o GPS aos saltos, os barcos a passar no rio connosco
+amarrados, os parados da marina à saída, navios fundeados ou a passar longe). A regra larga de antes
+(CPA < 0,5 MN e TCPA < 20 min) deixou de apitar: no ecrã é o amarelo, **"a vigiar"**, sem som. O
+**apito contínuo** e o vermelho ficam para isto (o plugin AIS e o ecrã usam o mesmo cálculo; os números
+mudam-se na configuração do plugin e a página AIS mostra-os em baixo):
+
+| Alvo | Apita se for passar a menos de | e faltarem menos de |
+|---|---|---|
+| Navio (40 m ou mais) ou barco rápido (10 nós ou mais), a andar | 0,25 MN | 12 min |
+| Barco pequeno a andar (ou de comprimento desconhecido) | 0,1 MN | 6 min |
+| Parado ou fundeado, fora dos portos | 0,05 MN mais o comprimento dele | 5 min |
+| Sem velocidade nem rumo conhecidos | a menos de 0,1 MN e a aproximar-se | — |
+
+- **Zona de porto:** a menos de 0,5 MN de um porto conhecido (os 15 destinos da rota e os extras da
+  configuração, por omissão a Ericeira), só pela posição, a nossa e a de cada alvo.
+- **Amarrados ou fundeados dentro de uma zona de porto: nada apita** ("Amarrado em porto: o AIS não
+  apita", na página AIS). Amarrado é o nosso barco abaixo de 0,5 nó durante 5 min; sai com 1 min
+  seguido a 0,5 nó ou mais.
+- **Parado** é menos de 0,5 nó, mesmo com rumo. Um alvo parado só apita com ele **fora** das zonas de
+  porto e connosco a andar. Dois barcos parados nunca são colisão.
+- **Barco pequeno na zona do mesmo porto que nós** (a sair ou a entrar da marina): não apita, fica a
+  amarelo. **Um navio ou um barco rápido apita sempre**, também dentro do porto.
+- **O rasto confirma o andar** (alvos com menos de 40 m ou de comprimento desconhecido): um alvo que diz
+  andar mas cujas posições não saem do sítio (o GPS dele aos saltos) conta como parado. Dentro de uma
+  zona de porto, sem 1 min e meio de posições, espera antes de apitar.
+- **Sem velocidade** (do alvo ou a nossa): primeiro tira-a do rasto (30 s de posições); sem rasto, a
+  regra da distância da tabela. **Muito perto** (menos de 0,05 MN, ~90 m), um alvo que vem para nós pelas
+  posições dele dá alarme mesmo abaixo de 0,5 nó (um barco a garrar), também connosco fundeados, mas
+  só fora das zonas de porto.
+- **O custo, aceite pelo Ivo:** dentro de uma zona de porto, um barco parado no nosso caminho ou um
+  barco pequeno a cruzar-se connosco não apita, só fica a amarelo. Lá fora, um veleiro só apita a
+  menos de 6 min e um navio a menos de 12.
+- **Sem o plugin** (parado ou sem falar há 30 s) o ecrã pinta de vermelho sozinho, com os mesmos
+  números, mas sem som: o som é do plugin.
 - Um alarme só limpa com 30 s seguidos sem perigo. Sem a nossa posição há 10 s, o vigia não julga (os
   alarmes ativos ficam). O ecrã diz de quem é o rumo que falta: "sem rumo do alvo", "sem o nosso
   rumo", "sem rumo de nenhum dos dois".
