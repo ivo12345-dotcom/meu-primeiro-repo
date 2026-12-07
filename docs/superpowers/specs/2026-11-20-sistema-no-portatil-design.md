@@ -2693,3 +2693,14 @@ caixa a fingir ou com os dados gravados da viagem):
   vento do mar, vela com aviso de costa a sotavento ou motor.
 - **Por experimentar com ele no barco:** LIGAR/PARAR do ecrã com corrente no relé (ele ao pé do
   painel, em ponto morto); o arranque a frio pelo atalho "Arlequin".
+- **Piloto (07/12, entrega prevista nesse dia):** o Ivo quer o piloto a manter o ângulo ao vento. Vem de
+  fábrica, mas o vento tem de chegar à rede dele: duas maneiras, por decidir (`PILOTO-AUTOMATICO.md`,
+  "Chegada e montagem"). Por fazer: o ecrã dizer o ângulo ao vento recomendado.
+- **Baterias (pedido do Ivo, 07/12):** uma gestão provisória e barata, para não ficar sem corrente com o
+  piloto. Recomendado: o Victron SmartShunt 500 A que já estava na lista (86 a 91 €): percentagem e amperes
+  do banco de serviço e, pelo segundo fio que traz, os volts da bateria do motor; no telemóvel no próprio
+  dia, no nosso ecrã depois (por uma das caixas, por Bluetooth ou pelo fio de dados dele). As duas de
+  serviço estão em paralelo: contam como uma. Alternativa mais barata, só volts e só no telemóvel: pinças
+  Bluetooth nos bornes (~20 a 25 € cada). **Por decidir pelo Ivo.** Por medir: o que gasta o portátil no
+  conversor (deve ser mais do que o piloto).
+- **Folha do ensaio da roda do log:** `docs/caixas/caixa1-roda-ensaio-no-barco.jpg`.

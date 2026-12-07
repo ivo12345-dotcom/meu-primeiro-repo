@@ -135,6 +135,47 @@ com ele quase sempre a trabalhar: os 2–4 A do balanço ficam do lado pessimist
 alimentação do kit R70160, num circuito do quadro com disjuntor de 3 A, do banco de serviço. O
 caderno do eletricista dizia o contrário até 01/12 (corrigido na versão 1.1).
 
+### Chegada e montagem (07/12/2026: entrega prevista para esse dia)
+
+**Pedido do Ivo (07/12):** preparar as ligações para a montagem ser rápida, e ter o piloto a **manter o
+ângulo ao vento** ("escolher o melhor ângulo de vento, mesmo que afete um bocadinho a rota, para não estar
+sempre a ajustar as velas").
+
+**O modo vento vem de fábrica** (no p70s: *Wind Vane*). Mantém o ângulo ao vento que houver ao ligar; se o
+vento roda, o barco roda com ele. Vira de bordo sozinho para o mesmo ângulo do outro lado (*AutoTack*) e tem
+um alarme de mudança de vento. Por omissão usa o vento aparente (muda-se para o real em Menu > Set-up >
+Autopilot Calibration > Sail Boat Settings > Wind Type). **Só se pode escolher com o vento a chegar à rede do
+piloto** (SeaTalkng / NMEA 2000); 32 s sem vento e dá "NO WIND DATA". O nosso vento vai hoje do mostrador
+antigo para a caixa 1 e daí para o portátil: o piloto não o vê. Duas maneiras de lho dar, **por decidir pelo
+Ivo**:
+
+| | Como | Custo | Notas |
+|---|---|---|---|
+| A (recomendada por mim) | Ponte comprada entre a saída do mostrador do vento (NMEA 0183) e a rede do piloto: a que a Raymarine aconselha é a Actisense NGW-1-ISO-STNG | cerca de 200 € (por confirmar) | Não depende do portátil nem das caixas |
+| B | Uma caixa nossa (ESP32 com um dos módulos de linha de dados que sobraram) a escrever o vento na rede do piloto | 0 € | Peça feita por nós a escrever na rede de quem governa o barco; programa por fazer |
+
+A velocidade não é obrigatória (o piloto governa sem ela; com ela governa melhor): pode vir do GPS do B330
+quando ele estiver na mesma rede.
+
+**O "melhor ângulo":** o piloto mantém o ângulo que se lhe der; quem sabe qual rende mais para o destino é o
+nosso programa (a polar). **Por fazer:** o ecrã dizer o ângulo ao vento recomendado e quando compensa virar.
+
+**O que se prepara antes de a caixa chegar** (do caderno do eletricista e do manual do EV-1, documento 87472):
+- No quadro, dois circuitos das baterias de serviço: **10 A** para a caixa de controlo (ACU-100), cabo de
+  2,5 mm², e **3 A** só para a rede (o ACU-100 não a alimenta; a Raymarine pede no máximo 5 A nesse fio).
+- **Sensor de rumo (EV-1):** superfície horizontal, nivelado até 5° (ou numa antepara com o suporte que traz);
+  a seta para a proa e paralela à linha de centro do barco; a **1 m ou mais** de bússolas, cabos elétricos e
+  ferro; sem vibração nem calor; com a luz dele à vista.
+- **Caixa de controlo (ACU-100):** sítio seco, ao alcance do cabo do motor da roda e do quadro.
+- **Comando (p70s)** junto à roda; a espinha da rede liga o EV-1, o p70s, o ACU-100 e a alimentação de 3 A.
+- Depois de montado: verificar as versões do programa das peças, o assistente do p70s no cais (tipo de barco:
+  veleiro; tipo de motor: de roda) e, a navegar, as voltas lentas para a bússola dele se acertar (servem ao
+  mesmo tempo para a bússola da caixa 1).
+- As ligações mostram-se ao Ivo marcadas na foto dele: falta a foto do que vem na caixa e dos sítios.
+
+Fontes: Raymarine, manuais 81402 (p70s) e 87472 (EV-1), docs.raymarine.com; fórum da Raymarine (ponte para o
+vento; alimentação do ACU-100).
+
 ## 3b. Histórico: as opções que estavam lado a lado (até 02/10)
 
 Ficam como registo. A 02/10 a F8a da auditoria juntou aqui os três planos que andavam em três
