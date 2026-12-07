@@ -2723,3 +2723,10 @@ caixa a fingir ou com os dados gravados da viagem):
   comandante; a TL652 com a caixa de relés por cima fica debaixo da mesa de navegação (ele acha que
   é a do guincho). O SmartShunt vai para o negativo do par TK960, com o fio auxiliar às de debaixo
   da cama.
+- **Qual é o banco de serviço: EM ABERTO (07/12, 21:56).** O Ivo reparou na foto 06 que as três de
+  debaixo da cama estão em paralelo (320 Ah) e não acredita que sejam só do motor. O "serviço = par
+  TK960" de outubro veio só das etiquetas dos cabos no PF 270, sem seguir cabos. Prova no barco:
+  motor parado e carregador desligado, medir os volts em cada grupo, ligar consumos no quadro e
+  medir outra vez; o grupo que desce é o que alimenta o quadro, e é no negativo dele que fica o
+  SmartShunt. Até lá o esquema elétrico (`docs/esquema-eletrico-eletricista.md`) não se dá por certo
+  neste ponto.
