@@ -2718,3 +2718,8 @@ caixa a fingir ou com os dados gravados da viagem):
   a ser o de 300 A (o de 500 A só chegava depois do Natal; o maior consumo é o conversor, ~185 A).
   O piloto novo vai buscar corrente ao interruptor e ao fusível do piloto antigo, no quadro: ver se
   o fusível é de 10 A e o fio de 2,5 mm², e pôr um fusível de 3 A em linha para a rede do piloto.
+- **Onde estão as seis baterias (o Ivo, 07/12, a olhar para as fotos de 08/10):** o par TK960 com a
+  cinta fica em frente ao motor; as três do compartimento branco ficam debaixo da cama do
+  comandante; a TL652 com a caixa de relés por cima fica debaixo da mesa de navegação (ele acha que
+  é a do guincho). O SmartShunt vai para o negativo do par TK960, com o fio auxiliar às de debaixo
+  da cama.
