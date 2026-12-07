@@ -85,10 +85,9 @@ test('linha da tabela em unidades de gente; vazio quando falta', () => {
   assert.equal(texto.split(',').length, tabela.COLUNAS.length)
 })
 
-test('consumoMedido (a última das 25 colunas): 1 medido pelo MDI, 0 estimado pela curva, vazio sem origem', () => {
-  assert.equal(tabela.COLUNAS.length, 25)
-  assert.equal(tabela.COLUNAS.at(-1), 'consumoMedido')
-  const col = (origem) => tabela.linha({ v: (c) => (c === 'propulsion.main.fuel.rateOrigem' ? origem : undefined), agora: 0, rajadaMs: NaN, simulado: false, estavel: false }).split(',').at(-1)
+test('consumoMedido (a 25.ª coluna; depois dela vieram a genoaRizos e a borboleta, test/genoa-rizos.test.js): 1 medido pelo MDI, 0 estimado pela curva, vazio sem origem', () => {
+  assert.equal(tabela.COLUNAS.indexOf('consumoMedido'), 24)
+  const col = (origem) => tabela.linha({ v: (c) => (c === 'propulsion.main.fuel.rateOrigem' ? origem : undefined), agora: 0, rajadaMs: NaN, simulado: false, estavel: false }).split(',')[24]
   assert.equal(col('medido'), '1')
   assert.equal(col('estimado'), '0')
   assert.equal(col(undefined), '')

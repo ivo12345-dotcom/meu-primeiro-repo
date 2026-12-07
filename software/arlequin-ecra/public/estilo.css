@@ -225,6 +225,25 @@ input[type=text] { font: inherit; font-size: 1.1rem; padding: .5rem; flex: 1; mi
 .passo { display: flex; gap: .6rem; align-items: center; padding: .45rem .3rem; border-bottom: 1px solid var(--botao); font-size: 1.15rem; }
 .passo .n { flex: 0 0 2rem; height: 2rem; border-radius: 1rem; background: var(--botao); display: flex; align-items: center; justify-content: center; font-weight: bold; }
 .passo.feito .n { background: #0f6e56; } .passo.atual { background: var(--tile); }
+/* A página Velas (06/12/2026): o estado das velas primeiro e em grande — a grande e a genoa em rizos, 5 botões por
+   linha, e a borboleta — e o guia do Recolher velas na segunda coluna. A coluna do estado não rola: os botões dela
+   estão sempre todos no ecrã (o verificar-ecra dá por um que fique cortado); a do guia rola se não couber. */
+.velas-pag { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; gap: .3rem; }
+.velas-pag > .velas-estado { flex: 1.3 1 0; }
+.velas-pag > .velas-guia { flex: 1 1 0; }
+.velas-vela { flex: 1 1 0; display: flex; flex-direction: column; gap: .2rem; }
+.velas-nome { font-size: 1.1rem; font-weight: bold; }
+.velas-opcoes { flex: 1 1 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+/* a letra encolhe com a largura do ecrã (o telemóvel deitado), para o "Enrolada" caber sempre no botão dele */
+.velas-opcoes .acao, .velas-borboleta { min-height: max(44px, 3.4rem); padding: .4rem .15rem; font-size: min(1.3rem, 1.8vw); }
+/* a borboleta: o botão e, ao lado, o que ela pede (ou o "Velas não gravadas", a vermelho) */
+.velas-borb { flex: .7 1 0; display: flex; align-items: stretch; gap: .6rem; }
+.velas-borboleta { flex: 0 0 40%; }
+.velas-nota { flex: 1 1 0; min-width: 0; align-self: center; font-size: 1rem; line-height: 1.2; }
+/* o passo atual do guia (o do rumo para aproar usa o cartão do Leme, .rumo-tile) */
+.velas-passo { flex: 1 1 auto; }
+.velas-titulo { font-weight: bold; font-size: 2.2rem; line-height: 1.1; }
+.velas-texto { font-size: 1.2rem; margin-top: .5rem; }
 /* De noite nada pode ser branco: a letra dos alarmes fica no cinzento claro das faixas. */
 body.noite .chip.alarme, body.noite .chip.aviso, body.noite .chip.sem-som, body.noite .chip.falha { color: var(--faixa-texto); }
 /* De noite o fundo do alarme e o do aviso quase não se distinguem pela luminância (1,01:1): o contorno. */
@@ -243,6 +262,14 @@ body.noite button, body.noite .btn { color: var(--texto); }
      quando os 11 não cabem na fila, os do brilho (− e +) passam para uma 2.ª fila em vez de saírem do ecrã. */
   #botoes { flex-wrap: wrap; }
   #botoes button { white-space: normal; line-height: 1.1; padding: .3rem 0; }
+  /* a página Velas numa coluna só: o estado em cima, com a altura dele (não encolhe para dar lugar ao guia), e o guia
+     por baixo, com o que sobra (rola se não couber) */
+  .velas-pag { flex-direction: column; }
+  .velas-pag > .velas-estado { flex: 0 0 auto; }
+  .velas-vela, .velas-borb { flex: 0 0 auto; }
+  .velas-opcoes .acao, .velas-borboleta { min-height: max(44px, 6.5rem); font-size: 1.35rem; }
+  .velas-nome { font-size: 1.3rem; }
+  .velas-nota { font-size: 1.25rem; }
 }
 
 /* A navegar (3b-2): a faixa do plano ativo por cima do rumo e a caixa da rota mudada. */

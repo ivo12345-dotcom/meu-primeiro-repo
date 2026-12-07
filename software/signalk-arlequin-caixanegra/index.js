@@ -21,6 +21,7 @@ const { EXTRAS, DESTINOS_DA_ROTA, portosDaRota, juntarPortos, portoMaisPerto } =
 const { proaVerdadeira, DECLINACAO_MAX_MS } = require('./lib/proa')
 
 const NOME_GRANDE = { 0: 'inteira', 1: '1 rizo', 2: '2 rizos', 3: '3 rizos', '-1': 'arriada' }
+const NOME_GENOA = { 0: 'toda', 1: 'com 1 rizo', 2: 'com 2 rizos', 3: 'com 3 rizos', '-1': 'enrolada' }
 // As notificações do plugin: notifications.arlequin.caixanegra.<id>.
 const NOTIFICACOES = ['disco', 'relogio', 'velas']
 
@@ -57,6 +58,7 @@ module.exports = function (app) {
   let janela
   let saidas
   let velas
+  let ventoAFrenteDesde = null // em borboleta: desde quando o vento aparente está à frente dos 110° (lib/velas.js)
   let temporizador = null
   let contador = 0
   let ultimaLinha = null
@@ -105,8 +107,16 @@ module.exports = function (app) {
       if (typeof state === 'string' && state !== 'normal') ativas[id] = state
     }
   }
-  const publicarVelas = () =>
-    publicar([{ path: 'sails.grande.rizos', value: velas.grandeRizos }, { path: 'sails.genoa.percentagem', value: velas.genoaPct }])
+  // Os caminhos das velas (fora da norma SignalK: NAVEGACAO, "Caminhos próprios do Arlequin"). A
+  // percentagem da genoa é a nominal dos rizos (lib/velas.js), para quem ainda a leia.
+  const valoresVelas = () => ({
+    'sails.grande.rizos': velas.grandeRizos,
+    'sails.genoa.rizos': velas.genoaRizos,
+    'sails.genoa.percentagem': velasLib.pctNominal(velas.genoaRizos),
+    'sails.borboleta': velas.borboleta
+  })
+  const publicarVelas = () => publicar(Object.entries(valoresVelas()).map(([path, value]) => ({ path, value })))
+  const estadoVelas = () => ({ grandeRizos: velas.grandeRizos, genoaRizos: velas.genoaRizos, borboleta: velas.borboleta })
 
   const ficheiroVelas = () => path.join(dirPlugin, 'velas.json')
   const ficheiroSaida = () => path.join(dirPlugin, 'saida-em-curso.json')
@@ -177,6 +187,7 @@ module.exports = function (app) {
     const agora = Date.now()
     const v = (c) => est.valor(estado, c, agora)
     estavel.juntar(janela, { t: agora, proa: proa(agora), stw: v('navigation.speedThroughWater'), tws: v('environment.wind.speedTrue') })
+    try { borboletaEVento(agora, v('environment.wind.angleApparent')) } catch (e) { erros++; app.error(`velas: ${e.message}`) }
     contador++
     if (contador % 10 === 0) {
       try { dezSegundos(agora, v) } catch (e) { erros++; app.error(`caixa negra: ${e.message}`) }
@@ -184,6 +195,18 @@ module.exports = function (app) {
     }
     if (contador % 60 === 0) {
       try { minuto() } catch (e) { erros++; app.error(`caixa negra: ${e.message}`) }
+    }
+  }
+
+  // Em borboleta, com o vento aparente à frente dos 110° 2 min seguidos, a borboleta sai sozinha
+  // (não se vai em borboleta com o vento de lado ou pela proa); sem leitura do vento não mexe.
+  function borboletaEVento (agora, awa) {
+    const m = velasLib.borboletaComVento({ borboleta: velas.borboleta, aFrenteDesde: ventoAFrenteDesde }, awa, agora)
+    ventoAFrenteDesde = m.aFrenteDesde
+    if (velas.borboleta && !m.borboleta) {
+      velas = { ...velas, borboleta: false }
+      guardar(ficheiroVelas(), velas)
+      publicarVelas()
     }
   }
 
@@ -197,10 +220,10 @@ module.exports = function (app) {
     // As velas são estado do próprio plugin (só publicadas quando mudam), não
     // um sensor: não podem caducar pela regra dos 15 s do `v` normal. A coluna
     // proa é a proa verdadeira (a mesma da janela do "estável").
-    const vLinha = (c) => c === 'sails.grande.rizos' ? velas.grandeRizos
-      : c === 'sails.genoa.percentagem' ? velas.genoaPct
-        : c === 'navigation.headingTrue' ? proa(agora)
-          : v(c)
+    const dasVelas = valoresVelas()
+    const vLinha = (c) => Object.hasOwn(dasVelas, c) ? dasVelas[c]
+      : c === 'navigation.headingTrue' ? proa(agora)
+        : v(c)
     try {
       tabela.escrever(path.join(base, 'tabela'), agora, tabela.linha({ v: vLinha, agora, rajadaMs: estavel.rajada(janela), simulado, estavel: eEstavel }))
       ultimaLinha = agora
@@ -221,8 +244,7 @@ module.exports = function (app) {
     if (velasLib.precisaLembrete(velas, agora, twsMedio())) {
       velas = { ...velas, lembradoEm: agora }
       guardar(ficheiroVelas(), velas)
-      const textoGenoa = velas.genoaPct === 0 ? 'enrolada' : `${velas.genoaPct}%`
-      notificar('velas', 'warn', `As velas continuam assim? Grande ${NOME_GRANDE[velas.grandeRizos]}, genoa ${textoGenoa}`)
+      notificar('velas', 'warn', `As velas continuam assim? Grande ${NOME_GRANDE[velas.grandeRizos]}, genoa ${NOME_GENOA[velas.genoaRizos]}${velas.borboleta ? ', em borboleta' : ''}`)
     }
   }
 
@@ -335,7 +357,8 @@ module.exports = function (app) {
     estado = est.novoEstado()
     janela = estavel.novaJanela()
     saidas = lerJson(ficheiroSaida(), saidasLib.novaSaidas())
-    velas = { ...velasLib.novoEstadoVelas(), ...lerJson(ficheiroVelas(), {}) }
+    velas = velasLib.lido(lerJson(ficheiroVelas(), {})) // um velas.json de antes (genoa em %) passa a rizos
+    ventoAFrenteDesde = null
     contador = 0
     ultimaLinha = null
     infoDisco = null
@@ -389,7 +412,7 @@ module.exports = function (app) {
         bruto: { parado: bruto.parado, ficheiros: listarBruto().length },
         ultimaLinha: ultimaLinha ? new Date(ultimaLinha).toISOString() : null,
         erros,
-        velas: { grandeRizos: velas.grandeRizos, genoaPct: velas.genoaPct },
+        velas: estadoVelas(),
         portos: portos.map(p => p.nome), // onde as saídas começam e acabam
         saidaEmCurso: saidas.emCurso
           ? { inicio: new Date(saidas.emCurso.inicio).toISOString(), de: saidas.emCurso.de, milhas: Math.round(saidas.emCurso.milhas * 10) / 10 }
@@ -407,16 +430,20 @@ module.exports = function (app) {
       }
       res.json({ ficheiros: lista })
     })
-    ler.get('/velas', (req, res) => res.json({ grandeRizos: velas.grandeRizos, genoaPct: velas.genoaPct }))
+    ler.get('/velas', (req, res) => res.json(estadoVelas()))
+    // { grandeRizos?, genoaRizos?, borboleta? }; o genoaPct de antes (uma página antiga ainda aberta
+    // no telemóvel) continua a valer, convertido em rizos (lib/velas.js).
     escrever.post('/velas', (req, res) => {
       const pedido = {}
       if (req.body?.grandeRizos !== undefined) pedido.grandeRizos = Number(req.body.grandeRizos)
+      if (req.body?.genoaRizos !== undefined) pedido.genoaRizos = Number(req.body.genoaRizos)
       if (req.body?.genoaPct !== undefined) pedido.genoaPct = Number(req.body.genoaPct)
+      if (req.body?.borboleta !== undefined) pedido.borboleta = req.body.borboleta
       try { velas = velasLib.mudar(velas, pedido, Date.now(), twsMedio()) } catch (e) { return res.status(400).json({ ok: false, erro: e.message }) }
       guardar(ficheiroVelas(), velas)
       publicarVelas()
       notificar('velas', 'normal', 'Normal')
-      res.json({ ok: true, grandeRizos: velas.grandeRizos, genoaPct: velas.genoaPct })
+      res.json({ ok: true, ...estadoVelas() })
     })
   }
 

@@ -9,14 +9,14 @@ test('mudar guarda as velas e o vento dessa altura; valores inválidos dão erro
   let e = velas.novoEstadoVelas()
   e = velas.mudar(e, { grandeRizos: 1 }, 1000, 6)
   assert.equal(e.grandeRizos, 1)
-  assert.equal(e.genoaPct, 100)
+  assert.equal(e.genoaRizos, 0) // a genoa em rizos (06/12/2026): test/genoa-rizos.test.js
   assert.equal(e.twsNaMudanca, 6)
-  e = velas.mudar(e, { genoaPct: 70 }, 2000, 7)
+  e = velas.mudar(e, { genoaRizos: 1 }, 2000, 7)
   assert.equal(e.grandeRizos, 1)
-  assert.equal(e.genoaPct, 70)
+  assert.equal(e.genoaRizos, 1)
   assert.equal(velas.mudar(e, { grandeRizos: 3 }, 0, 6).grandeRizos, 3, 'a grande tem 3 rizos')
   assert.throws(() => velas.mudar(e, { grandeRizos: 4 }, 0, 6), /0, 1, 2, 3 rizos ou -1/)
-  assert.throws(() => velas.mudar(e, { genoaPct: 80 }, 0, 6), /100, 70, 50 ou 0/)
+  assert.throws(() => velas.mudar(e, { genoaRizos: 4 }, 0, 6), /Genoa: 0 \(toda\), 1, 2, 3 rizos ou -1/)
   assert.throws(() => velas.mudar(e, { grandeRizos: NaN }, 0, 6), /rizos/)
 })
 
