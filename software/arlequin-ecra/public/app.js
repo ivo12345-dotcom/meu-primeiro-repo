@@ -2,7 +2,7 @@
 
 import { criarStore, ligar, valor, idade, pedir } from './signalk.js'
 import { barraHtml } from './lib/barra.js'
-import { alvosAis, emPortoDe } from './lib/ais.js'
+import { alvosAis, emPortoDe, vigiaVivoDe, amarradoEmPortoDe, limitesAisDe } from './lib/ais.js'
 import { lerPolar } from './lib/polar.js'
 import { registarPressao, tendencia, lerBarometro } from './lib/barometro.js'
 import { novaViagem, acumular, lerViagem } from './lib/viagem.js'
@@ -77,7 +77,10 @@ function pedirRegistado (url, o = {}) {
 function contexto () {
   if (!app.estados[app.pagina]) app.estados[app.pagina] = {}
   // em porto (contrato C12: o plugin AIS publica navigation.arlequin.emPorto): os alvos parados ficam a amarelo, sem som
-  const emPortoAgora = emPortoDe({ v: (p) => valor(store, p), idade: (p) => idade(store, p) })
+  const leitor = { v: (p) => valor(store, p), idade: (p) => idade(store, p) }
+  const emPortoAgora = emPortoDe(leitor)
+  // os limites que dão alarme (os da configuração do plugin AIS, que ele publica; sem eles, os de origem)
+  const limitesAgora = limitesAisDe(leitor)
   return {
     v: (p) => valor(store, p),
     idade: (p) => idade(store, p),
@@ -91,9 +94,14 @@ function contexto () {
       eu: { position: valor(store, 'navigation.position'), cog: valor(store, 'navigation.courseOverGroundTrue'), sog: valor(store, 'navigation.speedOverGround') },
       notificacoes: [...store.notificacoes.values()],
       agora: Date.now(),
-      emPorto: emPortoAgora
+      emPorto: emPortoAgora,
+      // vermelho só com o alarme do plugin; se ele estiver parado, o ecrã classifica sozinho (lib/ais.js)
+      vigia: vigiaVivoDe(leitor),
+      limites: limitesAgora
     }),
     emPorto: emPortoAgora,
+    amarradoEmPorto: amarradoEmPortoDe(leitor),
+    aisLimites: limitesAgora,
     notificacoes: [...store.notificacoes.values()],
     estado: app.estados[app.pagina],
     demo: parametros.has('demo'),
