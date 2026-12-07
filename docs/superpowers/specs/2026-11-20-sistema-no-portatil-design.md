@@ -2730,3 +2730,9 @@ caixa a fingir ou com os dados gravados da viagem):
   medir outra vez; o grupo que desce é o que alimenta o quadro, e é no negativo dele que fica o
   SmartShunt. Até lá o esquema elétrico (`docs/esquema-eletrico-eletricista.md`) não se dá por certo
   neste ponto.
+- **SmartShunt comprado na Mauser (500 A, decisão do Ivo, 07/12).** Liga-se pelo esquema "com medição
+  da tensão da bateria de arranque"; definições a mexer: capacidade do banco, entrada auxiliar =
+  bateria de arranque, limite de descarga 50 %. **Ideia do Ivo, por decidir:** a EFB de 100 Ah
+  sozinha para o motor e as outras num banco só (2 × 96 AGM + 2 × 110 de ácido = 412 Ah). Serve
+  como passo provisório; senões ditos: mistura de AGM com ácido, as de 110 são de arranque, e pede
+  cabo grosso com fusíveis entre os dois sítios. Primeiro mede-se que grupo alimenta o quadro.
