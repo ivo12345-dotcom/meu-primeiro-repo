@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { cpa, classificar, PARADO, LIMITES_PORTO } from '../../arlequin-ecra/public/lib/cpa.js'
+import { cpa, classificar, PARADO, LIMITES_PORTO, LIMITES_ALARME, limiteDoAlvo, dentroDoLimite } from '../../arlequin-ecra/public/lib/cpa.js'
 
 const require = createRequire(import.meta.url)
 const { avaliarAlvos, LIMPA_APOS } = require('../lib/vigia.js')
@@ -10,11 +10,12 @@ const NO = 1852 / 3600
 const rad = (g) => g * Math.PI / 180
 const EU = { position: { latitude: 39.36, longitude: -9.40 }, cog: 0, sog: 5 * NO }
 const T = 1_000_000
-const calc = { cpa, classificar, PARADO, LIMITES_PORTO }
+const calc = { cpa, classificar, PARADO, LIMITES_PORTO, LIMITES_ALARME, limiteDoAlvo, dentroDoLimite }
 
-// Alvo a d MN a norte, a vir para sul (colisão) ou a ir para norte.
+// Alvo a d MN a norte, a vir para sul (colisão) ou a ir para norte. Menos apitos (06/12/2026): é um navio
+// de 120 m (grande: apita com o CPA abaixo de 0,25 MN e o TCPA abaixo de 12 min); um barco pequeno só aos 6 min.
 function alvo (mmsi, dMn, rumoG, extra = {}) {
-  return { mmsi, nome: 'NORDIC STAR', position: { latitude: 39.36 + dMn * 1852 / 111320, longitude: -9.40 }, cog: rad(rumoG), sog: 7 * NO, em: T, ...extra }
+  return { mmsi, nome: 'NORDIC STAR', comprimento: 120, position: { latitude: 39.36 + dMn * 1852 / 111320, longitude: -9.40 }, cog: rad(rumoG), sog: 7 * NO, em: T, ...extra }
 }
 // Ponto a d MN na marcação b (graus) a partir do nosso barco.
 function ponto (dMn, bGraus) {
@@ -89,14 +90,18 @@ test('C1: o alarme de colisão leva apito contínuo', () => {
 })
 
 // Auditoria K-01: sem COG o alarme não pode desaparecer.
+// Menos apitos (06/12/2026): um alvo parado apita com o TCPA abaixo de 5 min — a 0,4 MN (a 1 MN, a 5 nós, faltam 12 min).
 test('K-01: navio fundeado sem COG à nossa proa (SOG 0): alarme', () => {
-  const r = avaliarAlvos({}, EU, [alvo('1', 1, 0, { cog: undefined, sog: 0 })], T, calc)
+  assert.deepEqual(avaliarAlvos({}, EU, [alvo('1', 1, 0, { cog: undefined, sog: 0 })], T, calc).notificacoes, [], 'a 1 MN ainda faltam 12 min')
+  const r = avaliarAlvos({}, EU, [alvo('1', 0.4, 0, { cog: undefined, sog: 0 })], T, calc)
   assert.deepEqual(r.notificacoes.map(n => n.state), ['alarm'])
 })
 
 test('K-01: nós parados sem COG e um navio a vir direito a nós: alarme', () => {
   const eu = { position: EU.position, sog: 0 }
-  const r = avaliarAlvos({}, eu, [alvo('1', 2, 180)], T, calc)
+  // menos apitos (06/12/2026): um navio apita com o TCPA abaixo de 12 min — a 7 nós, a 1 MN (a 2 MN faltam 17 min)
+  assert.deepEqual(avaliarAlvos({}, eu, [alvo('1', 2, 180)], T, calc).notificacoes, [])
+  const r = avaliarAlvos({}, eu, [alvo('1', 1, 180)], T, calc)
   assert.deepEqual(r.notificacoes.map(n => n.state), ['alarm'])
 })
 
@@ -123,8 +128,9 @@ test('K-01: alvo sem SOG nem COG a aproximar-se: a velocidade sai do rasto dele 
 
 // A regra da distância (K-01) fica para quando ainda não há rasto: um alvo que só mandou uma posição
 // (ex.: um classe B parado, de 3 em 3 min) e nós a ir para ele.
-test('K-01: sem rasto do alvo (uma só posição), a regra da distância: menos de 0,5 MN e a aproximar-se de forma sustentada (30 s)', () => {
-  const alvoFixo = { mmsi: '9', nome: 'SEM RUMO', position: ponto(0.45, 0), em: T }
+// Menos apitos (06/12/2026): a regra da distância passou de 0,5 para 0,1 MN (o alvo começa a 0,12 MN, não a 0,45).
+test('K-01: sem rasto do alvo (uma só posição), a regra da distância: menos de 0,1 MN e a aproximar-se de forma sustentada (30 s)', () => {
+  const alvoFixo = { mmsi: '9', nome: 'SEM RUMO', position: ponto(0.12, 0), em: T }
   let mem
   let ativos = {}
   const todas = []
@@ -136,7 +142,7 @@ test('K-01: sem rasto do alvo (uma só posição), a regra da distância: menos 
     todas.push(...r.notificacoes.map(n => ({ ...n, s })))
   }
   assert.deepEqual(todas.map(n => `${n.state}@${n.s}`), ['alarm@32'], '30 s de histórico e a confirmação 2 s depois')
-  assert.equal(todas[0].message, 'SEM RUMO a 0,4 MN e a aproximar-se · alvo sem rumo')
+  assert.equal(todas[0].message, 'SEM RUMO a 0,1 MN e a aproximar-se · alvo sem rumo')
 })
 
 test('K-01: alvo sem SOG nem COG parado a 0,3 MN, ou a afastar-se: nenhum alarme', () => {
@@ -227,14 +233,15 @@ test('decisão n.º 3: deixa de estar amarrado ao fim de 1 min a andar (≥ 0,5 
   assert.equal(mem.amarrado, false)
 })
 
-// Auditoria M-70: a histerese de 0,6 MN do alarme (F6b: e os 30 s seguidos acima dela para limpar).
-test('histerese: o alarme ativo só limpa com o CPA acima de 0,6 MN (e não nasce entre 0,5 e 0,6)', () => {
-  const lado = (mn, em = T) => ({ mmsi: '1', nome: 'NORDIC STAR', position: ponto(Math.hypot(2, mn), Math.atan2(mn, 2) * 180 / Math.PI), cog: rad(180), sog: 7 * NO, em })
-  assert.deepEqual(avaliarAlvos({}, EU, [lado(0.55)], T, calc).notificacoes, [])
-  assert.deepEqual(avaliarAlvos({ 1: true }, EU, [lado(0.55)], T, calc).notificacoes, [])
-  const r1 = avaliarAlvos({ 1: true }, EU, [lado(0.65)], T, calc)
+// Auditoria M-70: a histerese do alarme (F6b: e os 30 s seguidos acima dela para limpar).
+// Menos apitos (06/12/2026): 1,25 × o limite que fez nascer o alarme (um navio: 0,25 MN → 0,31 MN), em vez de 0,6 MN fixos.
+test('histerese: o alarme ativo só limpa com o CPA acima de 1,25 × o limite (um navio: 0,31 MN; e não nasce entre 0,25 e 0,31)', () => {
+  const lado = (mn, em = T) => ({ mmsi: '1', nome: 'NORDIC STAR', comprimento: 120, position: ponto(Math.hypot(2, mn), Math.atan2(mn, 2) * 180 / Math.PI), cog: rad(180), sog: 7 * NO, em })
+  assert.deepEqual(avaliarAlvos({}, EU, [lado(0.28)], T, calc).notificacoes, [])
+  assert.deepEqual(avaliarAlvos({ 1: true }, EU, [lado(0.28)], T, calc).notificacoes, [])
+  const r1 = avaliarAlvos({ 1: true }, EU, [lado(0.33)], T, calc)
   assert.deepEqual(r1.notificacoes, [])
-  assert.deepEqual(avaliarAlvos(r1.ativos, EU, [lado(0.65, T + LIMPA_APOS)], T + LIMPA_APOS, calc, r1.memoria).notificacoes.map(n => n.state), ['normal'])
+  assert.deepEqual(avaliarAlvos(r1.ativos, EU, [lado(0.33, T + LIMPA_APOS)], T + LIMPA_APOS, calc, r1.memoria).notificacoes.map(n => n.state), ['normal'])
 })
 
 // ---- F6b, revisão F6, Importante 1: o alarme não oscila quando um COG/SOG falha a meio ----
@@ -249,13 +256,15 @@ test('revisão F6 (Importante 1): o nosso COG vazio numa RMC sim e noutra não (
   assert.ok(r.embate !== null)
 })
 
-test('revisão F6 (Importante 1): o COG do alvo desaparece a 2,6 MN com o alarme de CPA ativo: o alarme continua até ao fim', () => {
+// Menos apitos (06/12/2026): o alarme de um navio a 12 nós nasce com o TCPA abaixo de 12 min — o cenário começa
+// a 2,5 MN (antes a 4 MN) e o COG desaparece aos 100 s (antes aos 400 s), já com o alarme ativo.
+test('revisão F6 (Importante 1): o COG do alvo desaparece a 2,1 MN com o alarme de CPA ativo: o alarme continua até ao fim', () => {
   const r = simular({
     dur: 1500,
     eu: (s) => ({ x: 0, y: 0.8 * NO * s, sog: 0.8 * NO, cog: 0 }),
-    alvos: (s) => [{ mmsi: '1', nome: 'NAVIO', x: 0, y: 4 * 1852 - 12 * NO * s, sog: 12 * NO, cog: s < 400 ? Math.PI : undefined }]
+    alvos: (s) => [{ mmsi: '1', nome: 'NAVIO', x: 0, y: 2.5 * 1852 - 12 * NO * s, sog: 12 * NO, cog: s < 100 ? Math.PI : undefined }]
   })
-  assert.deepEqual(estados(r.ev), ['1:alarm'], 'antes: "normal" aos 400 s e o alarme outra vez só a 915 m')
+  assert.deepEqual(estados(r.ev), ['1:alarm'], 'antes: "normal" quando o COG desaparecia e o alarme outra vez só a 915 m')
   assert.equal(r.ev[0].s, 0)
 })
 
@@ -271,14 +280,15 @@ test('revisão F6 (Importante 1): o alvo perde o SOG e o COG e deixa de mandar p
 
 // ---- F6b, revisão F6, Importante 2: sem a velocidade de um barco, a do rasto ----
 
-test('revisão F6 (Importante 2): nós parados com o GPS sem SOG nem COG e um navio a 12 nós de proa a 3 MN: alarme com quase 15 min (antes 2,4 min)', () => {
+// Menos apitos (06/12/2026): um navio apita com o TCPA abaixo de 12 min (antes 20): o aviso passa de ~15 para ~12 min.
+test('revisão F6 (Importante 2): nós parados com o GPS sem SOG nem COG e um navio a 12 nós de proa a 3 MN: alarme com quase 12 min (antes 2,4 min)', () => {
   const r = simular({
     dur: 1200,
     eu: () => ({ x: 0, y: 0 }),
     alvos: (s) => [{ mmsi: '1', nome: 'NAVIO', x: 0, y: 3 * 1852 - 12 * NO * s, sog: 12 * NO, cog: Math.PI }]
   })
   assert.deepEqual(estados(r.ev), ['1:alarm'])
-  assert.ok(minutosDeAviso(r) >= 14, `aviso ${minutosDeAviso(r).toFixed(1)} min`)
+  assert.ok(minutosDeAviso(r) >= 11.5 && minutosDeAviso(r) <= 12, `aviso ${minutosDeAviso(r).toFixed(1)} min`)
   assert.equal(r.ev[0].message, 'NAVIO em rota de colisão · CPA 0 m · o nosso rumo pelo rasto')
 })
 
@@ -292,14 +302,15 @@ test('revisão F6 (Importante 2): nós a 5 nós sem o GPS dar SOG/COG e o navio 
   assert.ok(minutosDeAviso(r) >= 9.5, `aviso ${minutosDeAviso(r).toFixed(1)} min`)
 })
 
-test('revisão F6 (Importante 2): um navio a 12 nós sem SOG nem COG no AIS (posição de 10 em 10 s): alarme com mais de 14 min (antes 2,3 min)', () => {
+// Menos apitos (06/12/2026): idem — pelo rasto o navio anda a 12 nós (rápido: 12 min de aviso, antes 20).
+test('revisão F6 (Importante 2): um navio a 12 nós sem SOG nem COG no AIS (posição de 10 em 10 s): alarme com quase 12 min (antes 2,3 min)', () => {
   const r = simular({
     dur: 1200,
     eu: () => ({ x: 0, y: 0, sog: 0, cog: 0 }),
     alvos: (s) => [{ mmsi: '1', nome: 'NAVIO', x: 0, y: 3 * 1852 - 12 * NO * (s - s % 10), em: T + (s - s % 10) * 1000 }]
   })
   assert.deepEqual(estados(r.ev), ['1:alarm'])
-  assert.ok(minutosDeAviso(r) >= 14, `aviso ${minutosDeAviso(r).toFixed(1)} min`)
+  assert.ok(minutosDeAviso(r) >= 11.5 && minutosDeAviso(r) <= 12, `aviso ${minutosDeAviso(r).toFixed(1)} min`)
   assert.equal(r.ev[0].message, 'NAVIO em rota de colisão · CPA 0 m · rumo do alvo pelo rasto')
 })
 
@@ -327,8 +338,10 @@ test('C12: a sair da marina de Peniche a 3 nós, os barcos amarrados ao longo do
   assert.ok(r.emPorto.every(Boolean), 'em porto o tempo todo')
 })
 
-test('C12: na mesma saída, um ferry a andar no canal apita (um alvo em movimento apita sempre)', () => {
-  const ferry = (s) => ({ mmsi: '80', nome: 'FERRY', x: 600 - 5 * NO * Math.max(0, s - 600), y: -400, sog: 5 * NO, cog: rad(270) })
+// Menos apitos (06/12/2026): na zona do mesmo porto um barco pequeno a andar já não apita; um grande (o ferry tem
+// 60 m) apita sempre que não estejamos amarrados (antes: "um alvo em movimento apita sempre").
+test('C12: na mesma saída, um ferry de 60 m a andar no canal apita (um alvo grande em movimento apita)', () => {
+  const ferry = (s) => ({ mmsi: '80', nome: 'FERRY', comprimento: 60, x: 600 - 5 * NO * Math.max(0, s - 600), y: -400, sog: 5 * NO, cog: rad(270) })
   const r = simular({ ...emPeniche, dur: 900, eu: saida, alvos: (s) => [...amarrados(), ferry(s)] })
   assert.ok(r.ev.some(e => e.mmsi === '80' && e.state === 'alarm'), JSON.stringify(r.ev))
   assert.ok(r.ev.every(e => e.mmsi === '80'), 'só o ferry')
@@ -340,12 +353,14 @@ test('C12: no mar (longe dos portos), um navio fundeado no nosso caminho apita c
   assert.ok(r.emPorto.every(e => e === false))
 })
 
-test('C12: junto ao porto mas a 4 nós ou mais, um alvo parado no caminho apita; a 3 nós não (amarelo no ecrã)', () => {
+// Menos apitos (06/12/2026): um alvo parado dentro de uma zona de porto nunca apita, a nenhuma velocidade nossa
+// (antes: a 4 nós ou mais já não estávamos "em porto" e apitava). O "em porto" (C12) continua a ser abaixo de 4 nós.
+test('C12: junto ao porto, um alvo parado no caminho não apita, a 3 nós nem a 5 (a 5 nós já não estamos "em porto")', () => {
   const fundeado = () => [{ mmsi: '71', nome: 'FUNDEADO', x: 0, y: 300, sog: 0 }]
   const devagar = simular({ ...emPeniche, dur: 120, eu: (s) => ({ x: 0, y: -400 + 3 * NO * s, sog: 3 * NO, cog: 0 }), alvos: fundeado })
   assert.deepEqual(devagar.ev, [])
   const depressa = simular({ ...emPeniche, dur: 120, eu: (s) => ({ x: 0, y: -400 + 5 * NO * s, sog: 5 * NO, cog: 0 }), alvos: fundeado })
-  assert.deepEqual(estados(depressa.ev), ['71:alarm'])
+  assert.deepEqual(depressa.ev, [])
   assert.ok(depressa.emPorto.every(e => e === false))
 })
 
@@ -378,11 +393,12 @@ test('revisão F6 (Menor 7): fundeados, um barco a garrar a 0,45 nó (com COG) d
   assert.match(r.ev[0].message, /^GARRA a \d+ m e a aproximar-se devagar$/)
 })
 
-test('revisão F6 (Menor 7): o mesmo barco a garrar também apita amarrados e em porto (mexe-se)', () => {
+// Menos apitos (06/12/2026): amarrados dentro de uma zona de porto nada apita, nem o "muito perto" (antes: apitava).
+test('revisão F6 (Menor 7): o mesmo barco a garrar, connosco amarrados numa zona de porto: já não apita', () => {
   const v = 0.45 * NO
   const r = simular({ ...emPeniche, dur: 1200, eu: () => ({ x: 0, y: 0, sog: 0, cog: 0 }), alvos: (s) => [{ mmsi: '11', nome: 'GARRA', x: 0, y: 150 - v * Math.max(0, s - 400), sog: s > 400 ? v : 0, cog: Math.PI }] })
   assert.ok(r.mem.amarrado && r.emPorto.at(-1))
-  assert.deepEqual(estados(r.ev), ['11:alarm'])
+  assert.deepEqual(r.ev, [])
 })
 
 test('revisão F6 (Menor 7): um vizinho parado a 60 m e nós a atracar devagar (0,3 nó) para o lado dele: nada (é o nosso movimento, não o dele)', () => {
