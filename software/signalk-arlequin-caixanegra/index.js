@@ -17,13 +17,15 @@ const saidasLib = require('./lib/saidas')
 const confirmados = require('./lib/confirmados')
 const disco = require('./lib/disco')
 const velasLib = require('./lib/velas')
+const portatil = require('./lib/portatil')
 const { EXTRAS, DESTINOS_DA_ROTA, portosDaRota, juntarPortos, portoMaisPerto } = require('./lib/geo')
 const { proaVerdadeira, DECLINACAO_MAX_MS } = require('./lib/proa')
 
 const NOME_GRANDE = { 0: 'inteira', 1: '1 rizo', 2: '2 rizos', 3: '3 rizos', '-1': 'arriada' }
 const NOME_GENOA = { 0: 'toda', 1: 'com 1 rizo', 2: 'com 2 rizos', 3: 'com 3 rizos', '-1': 'enrolada' }
 // As notificações do plugin: notifications.arlequin.caixanegra.<id>.
-const NOTIFICACOES = ['disco', 'relogio', 'velas']
+const NOTIFICACOES = ['disco', 'relogio', 'velas', 'portatil']
+const PORTATIL_CADA = 30 // de quantos em quantos segundos se pergunta ao Windows pela corrente do portátil
 
 module.exports = function (app) {
   const plugin = {
@@ -65,6 +67,9 @@ module.exports = function (app) {
   let infoDisco = null
   let avisoDisco = 'normal'
   let relogioErrado = false
+  let aLerPortatil = false // há uma pergunta ao Windows por responder
+  let chavePortatil = null // o aviso do portátil que está publicado (lib/portatil.js, aviso().chave), ou 'normal'
+  let arranque = 0 // muda a cada start() e stop(): uma resposta que chega depois não se publica
   let erros = 0
   let portos = [] // os destinos da rota e os extras (lib/geo.js)
   let semPortosDaRota = null // o motivo, quando não se leu o destinos.json da rota
@@ -193,6 +198,7 @@ module.exports = function (app) {
       try { dezSegundos(agora, v) } catch (e) { erros++; app.error(`caixa negra: ${e.message}`) }
       try { verificarRelogio(agora) } catch (e) { erros++; app.error(`relógio: ${e.message}`) }
     }
+    if (contador % PORTATIL_CADA === 1) vigiarPortatil()
     if (contador % 60 === 0) {
       try { minuto() } catch (e) { erros++; app.error(`caixa negra: ${e.message}`) }
     }
@@ -267,6 +273,29 @@ module.exports = function (app) {
       relogioErrado = false
       notificar('relogio', 'normal', 'Normal')
     }
+  }
+
+  // O portátil na corrente ou a bateria, e se o Windows o adormece a bateria (lib/portatil.js). Sem
+  // leitura (o Pi, ou o Windows não respondeu) fica tudo como estava. O aviso só se publica quando
+  // muda: cada publicação nova é um apito novo no ecrã.
+  function vigiarPortatil () {
+    if (aLerPortatil) return
+    aLerPortatil = true
+    const deste = arranque
+    Promise.resolve().then(() => portatil.ler()).then((l) => {
+      if (deste !== arranque || !l) return
+      publicar([
+        { path: 'arlequin.portatil.naCorrente', value: l.naCorrente },
+        { path: 'arlequin.portatil.carga', value: l.carga },
+        { path: 'arlequin.portatil.adormeceApos', value: l.adormeceApos }
+      ])
+      const a = portatil.aviso(l)
+      const chave = a ? a.chave : 'normal'
+      if (chave === chavePortatil) return
+      chavePortatil = chave
+      if (a) notificar('portatil', a.state, a.message, a.method, a.apito ? { apito: a.apito } : {})
+      else if (ativas.portatil) notificar('portatil', 'normal', 'Normal')
+    }).catch((e) => { if (deste === arranque) { erros++; app.error(`portátil: ${e.message}`) } }).finally(() => { aLerPortatil = false })
   }
 
   // Confirmados que mudaram depois de confirmados (o sha256 já não bate certo):
@@ -365,6 +394,8 @@ module.exports = function (app) {
     retomarAvisos()
     avisoDisco = ativas.disco ?? 'normal'
     relogioErrado = ativas.relogio !== undefined
+    chavePortatil = null
+    arranque++
     mudados = new Set()
     // Os portos das saídas: os destinos da rota (lidos agora: uma atualização do repositório
     // conta no arranque seguinte) e os extras. Sem o ficheiro da rota, só os extras, e diz-se.
@@ -386,6 +417,7 @@ module.exports = function (app) {
   plugin.stop = function () {
     if (temporizador) clearInterval(temporizador)
     temporizador = null
+    arranque++
     app.signalk?.removeListener('unfilteredDelta', aoDelta)
     // Parado, o plugin já não vigia: um aviso deixado ativo ficava preso no ecrã (que só o
     // limpa quando recebe o "normal") e no /estado. Volta a disparar ao arrancar, se ainda for verdade.

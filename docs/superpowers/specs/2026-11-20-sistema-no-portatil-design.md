@@ -2663,9 +2663,13 @@ caixa a fingir ou com os dados gravados da viagem):
   definição "Com bateria, suspender após: Nunca" resolve, e é o Ivo que a muda, em cada um dos três
   modos de energia (em dois deles o prazo é de 3 min). Conversor novo escolhido pelo Ivo: onda pura,
   12 V, 2000 W, ligado direto à bateria com fusível junto dela (o esquema do barco prevê 80 A e cabo
-  de 16 mm², que dá para uns 800 W; os 2000 W inteiros pedem 250 A e 50 mm²). **Por fazer:** o
-  programa avisar no ecrã quando o portátil passa a bateria e quando o prazo de suspensão não é
-  "Nunca".
+  de 16 mm², que dá para uns 800 W; os 2000 W inteiros pedem 250 A e 50 mm²). **Feito a 07/12:** a
+  caixa negra pergunta ao Windows de 30 em 30 s (só lê: o estado da bateria e os prazos de
+  suspender e de hibernar do esquema de energia ativo; `lib/portatil.js`). A bateria: aviso na barra
+  do ecrã com um apito curto, repetido a cada 10 % que a carga desce, e alarme aos 20 %. Na
+  corrente, enquanto o prazo a bateria não for "Nunca": aviso à vista, sem som. Lido a 07/12 às
+  15:40: o prazo a bateria continuava nos 60 min (esquema "Performance"). Por provar com o cabo
+  tirado a sério.
 - **Roda do log:** contou zero o dia todo, a 5 e a 8 nós. Não é do programa: tira-se a limpo no barco
   (volts no fio 6, ohms entre os fios 6 e 7 com a ficha fora, ponte entre os dois, girar a roda à
   mão). Entretanto o ecrã deixou de mostrar "0,0 nós": com o GPS a 3 nós ou mais durante 2 min e a

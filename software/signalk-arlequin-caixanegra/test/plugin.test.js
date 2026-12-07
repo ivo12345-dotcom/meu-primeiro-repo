@@ -9,6 +9,8 @@ const { EventEmitter } = require('node:events')
 const disco = require('../lib/disco')
 const confirmados = require('../lib/confirmados')
 const criar = require('..')
+// os ensaios não perguntam nada ao Windows deste computador (o aviso do portátil tem os seus: portatil.test.js)
+require('../lib/portatil').ler = async () => null
 
 const NO = 1852 / 3600
 const EU = 'vessels.urn:mrn:signalk:uuid:arlequin'

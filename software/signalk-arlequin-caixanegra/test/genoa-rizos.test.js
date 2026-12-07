@@ -12,6 +12,8 @@ const disco = require('../lib/disco')
 const velas = require('../lib/velas')
 const tabela = require('../lib/tabela')
 const criar = require('..')
+// os ensaios não perguntam nada ao Windows deste computador (o aviso do portátil tem os seus: portatil.test.js)
+require('../lib/portatil').ler = async () => null
 
 const GRAU = Math.PI / 180
 const EU = 'vessels.urn:mrn:signalk:uuid:arlequin'

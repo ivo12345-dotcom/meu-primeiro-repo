@@ -1865,6 +1865,7 @@ o Arlequin.
 | `navigation.arlequin.emPorto` | verdadeiro a menos de 0,5 MN de um porto conhecido e abaixo de 4 nós (contrato C12); publicado de 2 em 2 s: é também por ele que o ecrã sabe que o vigia do AIS está vivo | plugin AIS | ecrã (página AIS) |
 | `navigation.arlequin.amarradoEmPorto` | verdadeiro amarrados ou fundeados dentro de uma zona de porto: aí nada apita | plugin AIS | ecrã (página AIS) |
 | `navigation.arlequin.aisLimites` | os números que dão alarme (m, s, m/s), os da configuração do plugin; publicado no arranque | plugin AIS | ecrã (página AIS) |
+| `arlequin.portatil.naCorrente`, `.carga`, `.adormeceApos` | o portátil que corre o sistema: na corrente ou a bateria, a carga (0 a 1) e ao fim de quantos segundos sem lhe mexerem o Windows o adormece a bateria (0 = nunca; `null` = não se leu); de 30 em 30 s, só no Windows | plugin caixa negra | o aviso `notifications.arlequin.caixanegra.portatil` (barra do ecrã) |
 
 As notificações também têm nomes próprios (`notifications.arlequin.*`, `notifications.rota.*`), o
 que a norma permite, e dois campos a mais no valor: `apito` (`'continuo'` ou `'curto'`, contrato C1)

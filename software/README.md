@@ -10,7 +10,7 @@ pasta é o quê, como se testa no portátil e o que cada plugin precisa no barco
 | `arlequin-ecra/` | **Ecrã da roda**: painel web em `/arlequin-ecra/` (8 páginas + Noite) e o plugin que arruma as janelas OpenCPN/painel e leva o Diário ao `signalk-logbook`; `verificar-ecra/` mede o ecrã num Chromium | Sim |
 | `signalk-arlequin-rota/` | **Melhor rota**: o cálculo (3a), o plano para terra pelo Telegram (3b-1) e o acompanhamento a navegar (3b-2); `dados/` tem a costa, as zonas e os destinos | Sim |
 | `signalk-arlequin-porto/` | **Barco parado e Telegram**: fumo, porão, bomba, fuga de gasóleo, intrusão, deriva do ponto de amarração; comandos e alarmes pelo bot | Sim |
-| `signalk-arlequin-caixanegra/` | **Caixa negra**: grava tudo desde o 1.º dia (bruto, tabela de 10 em 10 s, saídas) para a AI | Sim |
+| `signalk-arlequin-caixanegra/` | **Caixa negra**: grava tudo desde o 1.º dia (bruto, tabela de 10 em 10 s, saídas) para a AI; avisa quando o portátil passa a bateria e enquanto o Windows estiver programado para o adormecer a bateria (só lê, nunca muda a definição) | Sim |
 | `signalk-arlequin-ia/` + `arlequin-ia/` | **AI a bordo**: o plugin (previsões guardadas, treino, o cartão do Diário) e o pacote Python que treina os modelos | Sim |
 | `signalk-arlequin-energia/` | Alarmes das baterias AGM (55 % / 85 % / 50 % / bateria do motor) e as cargas pelo motor | Sim |
 | `signalk-arlequin-ais/` | Alarme de colisão AIS no servidor (o mesmo `cpa.js` do ecrã), com limites por tipo de alvo e zonas de porto (NAVEGACAO, "AIS: quando apita"; os números mudam-se na configuração do plugin) | Sim |

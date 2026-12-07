@@ -102,6 +102,9 @@ export function estados () {
   junta('barra-falha-semsom-60letras', barra({ som: 'suspended', falhas: ['OpenCPN: as janelas não mudaram'], lista: [FUGA_60] }), vazio)
   junta('barra-falha-semsom-60letras-noite', barra({ som: 'suspended', falhas: ['OpenCPN: as janelas não mudaram'], lista: [FUGA_60] }), vazio, { noite: true })
   junta('barra-falha-terra', barra({ falhas: ['OpenCPN: o modo noite não mudou'], lista: [TERRA] }), vazio)
+  // o portátil (07/12/2026, caixa negra): a bateria (aviso com apito e o botão de o calar) e, na corrente, o Windows programado para o adormecer
+  junta('barra-portatil-bateria', barra({ lista: [doServidor('notifications.arlequin.caixanegra.portatil', { state: 'warn', method: SOM, apito: 'curto', message: 'Portátil a bateria (100 %): adormece ao fim de 180 min sem lhe mexerem' })] }), vazio)
+  junta('barra-portatil-adormece', barra({ falhas: ['OpenCPN: o modo noite não mudou'], lista: [doServidor('notifications.arlequin.caixanegra.portatil', { state: 'alert', method: ['visual'], message: 'O Windows adormece o portátil ao fim de 180 min a bateria: põe "Nunca"' })] }), vazio)
   junta('barra-falhaCalar-ais', barra({ falhas: [null, 'não silenciou: um alarme de emergência não se silencia: só se reconhece'], lista: [AIS_NORMAL] }), vazio)
   junta('barra-pior-caso', barra({ som: 'suspended', falhas: ['OpenCPN: o modo noite não mudou', 'não silenciou: sem ligação ao SignalK'], lista: [FUMO], ligado: false }), vazio)
   junta('barra-fumo-reconhecido-porao', barra({ lista: [FUMO_RECONHECIDO, PORAO] }), vazio)
