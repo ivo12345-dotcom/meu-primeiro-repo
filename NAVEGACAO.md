@@ -2337,7 +2337,7 @@ o resto com som dá o **apito curto** (um bip quando o alarme chega).
 
 | Som | Alarmes |
 |---|---|
-| **Contínuo** — só o perigo imediato | colisão AIS; fumo; água no porão; bomba de porão (mais de 3 min seguidos, ou o 5.º arranque numa hora); fuga de gasóleo (o líquido debaixo do depósito, ou o depósito a descer mais de 5 L em 12 h com o motor parado); motor a sobreaquecer (95 °C ou mais) |
+| **Contínuo** — só o perigo imediato | colisão AIS; fumo; água no porão; bomba de porão (mais de 3 min seguidos, ou o 5.º arranque numa hora); fuga de gasóleo (o líquido debaixo do depósito, ou o depósito a descer mais de 5 L em 12 h com o motor parado); motor a sobreaquecer (95 °C ou mais durante 15 s seguidos: ao carregar no STOP a leitura salta uns segundos para os 110 °C e volta, e isso não é alarme) |
 | **Curto** | serviço abaixo de 50 %, bateria do motor fraca, disco a 95 %, "o barco saiu do lugar", intrusão, todos os avisos da rota, gasóleo na reserva, consumo anormal, alternador que não carrega, água a acabar, "Sem leitura do motor (J1939)", e os avisos de 55 % e 85 % da bateria (de noite e com o barco parado, estes só no ecrã) |
 | **Sem som** (só no ecrã) | sonda do gasóleo perdida, SmartShunt calado, relógio da caixa negra, lembrete das velas, disco a 80 % |
 

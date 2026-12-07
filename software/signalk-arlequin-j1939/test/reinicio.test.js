@@ -35,6 +35,8 @@ function appFalso () {
 }
 const enviar = (app, pgn, dados) => app.emit('arlequin-j1939', linhaCandump({ t: Date.now(), pgn, dados: hex(dados) }))
 const segundos = (t, n) => { for (let s = 0; s < n; s++) t.mock.timers.tick(1000) }
+// O sobreaquecimento só é alarme com 15 s seguidos a 95 °C ou mais (lib/motor.js): a trama segundo a segundo.
+const aquecer = (t, app, outras = []) => { for (let s = 0; s < 16; s++) { enviar(app, 61444, 'FFFFFF004BFFFFFF'); enviar(app, 65262, '87FFFFFFFFFFFFFF'); for (const [pgn, dados] of outras) enviar(app, pgn, dados); segundos(t, 1) } }
 const curto = (ns) => ns.map(n => `${n.path.split('.').pop()}:${n.state}`)
 const MAPA = [{ byte: 0, bit: 0, id: 'lowOilPressure', mensagem: 'Pressão de óleo baixa' }]
 
@@ -43,10 +45,7 @@ test('Adenda 2 (SignalK 2.33): o sobreaquecimento e o alarme do mapa do MDI ativ
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador', mapaAlarmes: MAPA })
-  enviar(app, 61444, 'FFFFFF004BFFFFFF') // 2400 rpm
-  enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
-  enviar(app, 65417, '0100000000000000') // o MDI diz a pressão do óleo
-  segundos(t, 1)
+  aquecer(t, app, [[65417, '0100000000000000']]) // 2400 rpm, 95 °C, e o MDI diz a pressão do óleo
   p.stop() // o reinício pelo Admin UI: o stop() põe a árvore a normal (I-21) e o servidor apaga os valores
   segundos(t, 3)
   const antes = app.notificacoes.length
@@ -77,9 +76,7 @@ test('Adenda 2 (SignalK 2.33): um alarme reposto cujo motivo passou durante o re
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador' })
-  enviar(app, 61444, 'FFFFFF004BFFFFFF')
-  enviar(app, 65262, '87FFFFFFFFFFFFFF')
-  segundos(t, 1)
+  aquecer(t, app)
   p.stop()
   const antes = app.notificacoes.length
   const p2 = criar(app)

@@ -164,9 +164,11 @@ test('C11: o aviso .semLigacao não oscila — com a interface de volta e sem tr
 
 test('C11: sem ligação, o sobreaquecimento ativo fica (não se sabe) e o consumo estimado é desconhecido (null, não 0)', (t) => {
   const { app, c, i, p } = comCandump(t)
-  c.trama(61444, 'FFFFFF004BFFFFFF') // 2400 rpm
-  c.trama(65262, '87FFFFFFFFFFFFFF') // 95 °C
-  segundos(t, 1)
+  for (let s = 0; s < 16; s++) { // 15 s seguidos a 95 °C: só então é alarme (lib/motor.js)
+    c.trama(61444, 'FFFFFF004BFFFFFF') // 2400 rpm
+    c.trama(65262, '87FFFFFFFFFFFFFF') // 95 °C
+    segundos(t, 1)
+  }
   i.estado = { existe: false, ativa: false }
   segundos(t, 7)
   const sobre = app.notificacoes.filter(n => n.path.endsWith('.overTemperature')).map(n => n.state)
@@ -181,8 +183,11 @@ test('C11: com o MDI calado (ignição desligada) o consumo estimado é 0 e o so
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador' })
-  enviar(app, 61444, 'FFFFFF004BFFFFFF')
-  enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
+  for (let s = 0; s < 16; s++) { // 15 s seguidos a 95 °C: só então é alarme (lib/motor.js)
+    enviar(app, 61444, 'FFFFFF004BFFFFFF')
+    enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
+    segundos(t, 1)
+  }
   segundos(t, 8)
   const sobre = app.notificacoes.filter(n => n.path.endsWith('.overTemperature')).map(n => n.state)
   p.stop()

@@ -42,23 +42,64 @@ test('estado ligado/parado com histerese (300/200 rpm)', () => {
   assert.deepEqual(estados, ['started', 'stopped'])
 })
 
-test('sobreaquecimento: alarme a 95 °C, limpa abaixo de 92 °C', () => {
-  const { todas } = correr([
-    [T0, { rpm: 2400, temp: 94 + K }], [T0 + 1000, { rpm: 2400, temp: 95 + K }],
-    [T0 + 2000, { rpm: 2400, temp: 93 + K }], [T0 + 3000, { rpm: 2400, temp: 91 + K }]
-  ])
-  const t = todas.filter(n => n.id === 'overTemperature')
-  assert.deepEqual(t.map(n => n.state), ['alarm', 'normal'])
+// Uma leitura por segundo, como o plugin faz: [rotações, °C] (°C null = sem leitura nesse segundo).
+const porSegundo = (lista) => lista.map(([rpm, c], i) => [T0 + i * 1000, { rpm, temp: c === null ? null : c + K }])
+const vezes = (n, x) => Array.from({ length: n }, () => x)
+const sobre = (passos) => correr(passos).todas.filter(n => n.id === 'overTemperature')
+const quando = (t) => t.map(n => [n.state, (n.agora - T0) / 1000])
+
+// O sobreaquecimento só é alarme com 15 s seguidos a 95 °C ou mais (ida a Cascais de 06/12/2026: carregar
+// no STOP fez a leitura saltar de 90 para 110 °C durante 4 s, e o apito contínuo tocou por nada). Os 15 s
+// passam o máximo que o relé de parar da caixa 2 pode ficar fechado (10 s). Um motor a aquecer a sério
+// sobe graus por minuto e fica lá: esperar 15 s não lhe faz diferença.
+test('sobreaquecimento: alarme com 15 s seguidos a 95 °C ou mais, limpa abaixo de 92 °C', () => {
+  const t = sobre(porSegundo([[2400, 94], ...vezes(16, [2400, 95]), [2400, 93], [2400, 91]]))
+  assert.deepEqual(quando(t), [['alarm', 16], ['normal', 18]])
   assert.deepEqual(t[0].method, ['visual', 'sound'])
   assert.match(t[0].message, /95 °C/)
+  // 14 s seguidos não chegam
+  assert.deepEqual(sobre(porSegundo([[2400, 94], ...vezes(15, [2400, 95]), [2400, 94]])), [])
+})
+
+test('06/12, 15:24: carregar no STOP faz a leitura saltar de 90 para 110 °C durante 4 s e voltar — não é alarme', () => {
+  // o que a caixa negra gravou, segundo a segundo, das 15:24:17 às 15:24:28
+  const passos = porSegundo([
+    [973, 90], [973, 90], [762, 90], [245, 110], [229, 110], [0, 110], [0, 111], [0, 90], [0, 90], [0, 90], [0, 90], [0, 89]
+  ])
+  assert.deepEqual(sobre(passos), [])
+  assert.deepEqual(correr(passos).estados, ['started', 'stopped'])
+})
+
+test('o relé de parar da caixa 2 pode ficar fechado 10 s: a leitura falsa esse tempo todo, e mais 2 s, não é alarme', () => {
+  assert.deepEqual(sobre(porSegundo([[973, 90], ...vezes(13, [0, 110]), [0, 90]])), [])
+})
+
+test('uma leitura abaixo dos 95 °C a meio: a contagem recomeça', () => {
+  const t = sobre(porSegundo([...vezes(10, [2400, 96]), [2400, 94], ...vezes(16, [2400, 96])]))
+  assert.deepEqual(quando(t), [['alarm', 26]])
+})
+
+// O que NÃO pode deixar de dar alarme.
+test('a correia partida (as rotações a zero e a bomba de água parada): o sobreaquecimento é alarme mesmo com o motor dado como parado', () => {
+  const t = sobre(porSegundo([[2400, 90], ...vezes(17, [0, 98])]))
+  assert.deepEqual(quando(t), [['alarm', 16]])
+  assert.match(t[0].message, /98 °C/)
+})
+
+test('com leituras a falhar (uma de 6 em 6 s), o sobreaquecimento a sério dá alarme na mesma', () => {
+  const t = sobre(porSegundo(Array.from({ length: 19 }, (_, i) => [2400, i % 6 === 0 ? 97 : null])))
+  assert.deepEqual(quando(t), [['alarm', 18]])
+})
+
+test('um buraco de mais de 30 s sem leitura: a contagem recomeça (outra vez 15 s seguidos)', () => {
+  const t = sobre(porSegundo([[2400, 97], ...vezes(40, [2400, null]), ...vezes(17, [2400, 97])]))
+  assert.deepEqual(quando(t), [['alarm', 56]])
 })
 
 // Auditoria I-07 (decisão n.º 2, contrato C1): o motor a sobreaquecer é perigo imediato → apito
 // contínuo; os outros alarmes do MDI levam apito curto; os avisos não precisam do campo.
 test('C1: o sobreaquecimento leva apito contínuo; o aviso do alternador não leva o campo', () => {
-  const { todas } = correr([
-    [T0, { rpm: 2000, temp: 96 + K, volt: 12.4 }], [T0 + 2 * MIN, { rpm: 2000, temp: 96 + K, volt: 12.4 }]
-  ])
+  const { todas } = correr(Array.from({ length: 121 }, (_, i) => [T0 + i * 1000, { rpm: 2000, temp: 96 + K, volt: 12.4 }]))
   assert.equal(todas.find(n => n.id === 'overTemperature').apito, 'continuo')
   assert.equal(todas.find(n => n.id === 'alternadorNaoCarrega').apito, undefined)
 })
@@ -135,8 +176,8 @@ test('mapa de bits → alarmes do MDI', () => {
 // ativo se dá por resolvido, nem um novo se acende.
 test('C11: com o MDI calado o sobreaquecimento e o alternador voltam a normal; sem ligação (ou sem saber) ficam', () => {
   let e = novoEstadoMotor()
-  let r = avaliarMotor(e, { rpm: 2000, temp: 96 + K, volt: 12.4, ligacao: 'a-receber' }, T0)
-  r = avaliarMotor(r.estado, { rpm: 2000, temp: 96 + K, volt: 12.4, ligacao: 'a-receber' }, T0 + 2 * MIN)
+  let r = { estado: e }
+  for (let s = 0; s <= 120; s++) r = avaliarMotor(r.estado, { rpm: 2000, temp: 96 + K, volt: 12.4, ligacao: 'a-receber' }, T0 + s * 1000)
   assert.deepEqual(Object.keys(r.estado.ativos).sort(), ['alternadorNaoCarrega', 'overTemperature'])
   e = r.estado
   for (const ligacao of ['sem-ligacao', null]) {

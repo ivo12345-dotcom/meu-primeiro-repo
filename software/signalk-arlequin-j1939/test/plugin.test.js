@@ -32,6 +32,8 @@ function appFalso () {
 }
 
 const enviar = (app, pgn, dados) => app.emit('arlequin-j1939', linhaCandump({ t: Date.now(), pgn, dados: hex(dados) }))
+// O sobreaquecimento só é alarme com 15 s seguidos a 95 °C ou mais (lib/motor.js): a trama segundo a segundo.
+const aquecer = (t, app, outras = []) => { for (let s = 0; s < 16; s++) { enviar(app, 65262, '87FFFFFFFFFFFFFF'); for (const [pgn, dados] of outras) enviar(app, pgn, dados); t.mock.timers.tick(1000) } }
 
 // Auditoria K-11 (contrato C2): com a segurança do SignalK ligada (2.33), uma rota sem router.access só
 // aceita admin; o ecrã (página Motor) entra com uma conta "read/write". Os GET pedem "readonly".
@@ -206,9 +208,7 @@ test('K-07: os alarmes do mapa do MDI (65417) limpam quando a PGN deixa de chega
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador', mapaAlarmes: [{ byte: 0, bit: 0, id: 'lowOilPressure', mensagem: 'Pressão de óleo baixa' }] })
-  enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
-  enviar(app, 65417, '0100000000000000')
-  t.mock.timers.tick(1000)
+  aquecer(t, app, [[65417, '0100000000000000']]) // 95 °C
   for (let s = 0; s < 7; s++) t.mock.timers.tick(1000) // ignição desligada: o MDI cala-se
   const seq = (id) => app.notificacoes.filter(n => n.path === `notifications.propulsion.main.${id}`).map(n => n.state)
   assert.deepEqual(seq('lowOilPressure'), ['alarm', 'normal'])
@@ -223,9 +223,7 @@ test('I-21: ao parar, os alarmes ativos (calculados e do mapa do MDI) passam a n
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador', mapaAlarmes: [{ byte: 0, bit: 0, id: 'lowOilPressure', mensagem: 'Pressão de óleo baixa' }] })
-  enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
-  enviar(app, 65417, '0100000000000000')
-  t.mock.timers.tick(1000)
+  aquecer(t, app, [[65417, '0100000000000000']]) // 95 °C
   p.stop()
   const ultimo = Object.fromEntries(app.notificacoes.map(n => [n.path.split('.').pop(), n.state]))
   assert.deepEqual(ultimo, { overTemperature: 'normal', lowOilPressure: 'normal' })
@@ -261,9 +259,7 @@ test('sobreaquecimento vira notificação; o mapa do MDI também', (t) => {
   const app = appFalso()
   const p = criar(app)
   p.start({ fonte: 'simulador', mapaAlarmes: [{ byte: 0, bit: 0, id: 'lowOilPressure', mensagem: 'Pressão de óleo baixa' }] })
-  enviar(app, 65262, '87FFFFFFFFFFFFFF') // 95 °C
-  enviar(app, 65417, '0100000000000000')
-  t.mock.timers.tick(1000)
+  aquecer(t, app, [[65417, '0100000000000000']]) // 95 °C
   p.stop()
   const caminhos = app.notificacoes.map(n => `${n.path}:${n.state}`)
   assert.ok(caminhos.includes('notifications.propulsion.main.overTemperature:alarm'), caminhos.join(' '))
@@ -271,6 +267,28 @@ test('sobreaquecimento vira notificação; o mapa do MDI também', (t) => {
   // contrato C1: o apito vai no valor publicado (dos alarmes; o "normal" do fim não o leva)
   const apito = Object.fromEntries(app.notificacoes.filter(n => n.state === 'alarm').map(n => [n.path.split('.').pop(), n.apito]))
   assert.deepEqual(apito, { overTemperature: 'continuo', lowOilPressure: 'curto' })
+})
+
+// Ida a Cascais de 06/12/2026, 15:24: ao carregar no STOP a leitura do MDI saltou de 90 para 110 °C durante
+// 4 s e voltou; o apito contínuo tocou por nada. As tramas como a caixa negra as deixou, segundo a segundo.
+test('06/12, 15:24: a paragem do motor como o MDI a disse (110 °C durante 4 s) não dá alarme; a leitura mostra-se como veio', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 1_727_600_000_000 })
+  const app = appFalso()
+  const p = criar(app)
+  p.start({ fonte: 'simulador' })
+  // [rotações × 8 (os dois bytes, o baixo primeiro), °C + 40]: 973, 973, 762, 245, 229 e 0 rpm; 90, 110, 111, 90 e 89 °C
+  const passos = [['681E', '82'], ['681E', '82'], ['D017', '82'], ['A807', '96'], ['2807', '96'], ['0000', '96'], ['0000', '97'], ['0000', '82'], ['0000', '82'], ['0000', '82'], ['0000', '82'], ['0000', '81']]
+  const mostrada = []
+  for (const [rpm, temp] of passos) {
+    enviar(app, 61444, `FFFFFF${rpm}FFFFFF`)
+    enviar(app, 65262, `${temp}FFFFFFFFFFFFFF`)
+    t.mock.timers.tick(1000)
+    mostrada.push(Math.round(app.valores['propulsion.main.temperature'] - 273.15))
+  }
+  p.stop()
+  assert.deepEqual(app.notificacoes.filter(n => n.state !== 'normal'), [])
+  assert.deepEqual(mostrada, [90, 90, 90, 110, 110, 110, 111, 90, 90, 90, 90, 89])
+  assert.equal(app.valores['propulsion.main.state'], 'stopped')
 })
 
 test('diagnóstico: PGN vistas e mudanças da 65417 gravadas', async (t) => {
