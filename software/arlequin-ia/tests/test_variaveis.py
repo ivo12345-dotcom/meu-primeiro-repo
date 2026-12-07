@@ -153,8 +153,7 @@ def test_ler_tabela_antiga_sem_uma_coluna_da_nan(tmp_path):
 
 def test_ler_tabela_no_dia_da_atualizacao_as_linhas_com_a_coluna_nova_ficam_certas(tmp_path):
     # o ficheiro do dia começou com o cabeçalho antigo (24 colunas) e a caixa negra nova acrescenta a 25.ª
-    antigas = ['t'] + NUMERICAS[:-1]
-    assert NUMERICAS[-1] == 'consumoMedido'
+    antigas = ['t'] + NUMERICAS[:NUMERICAS.index('consumoMedido')]
     velha = ['2026-06-01T10:00:00.000Z'] + [''] * (len(antigas) - 1)
     nova = ['2026-06-01T10:00:10.000Z'] + [''] * (len(antigas) - 1) + ['1']
     velha[antigas.index('stw')], nova[antigas.index('stw')] = '4', '5'
@@ -162,6 +161,23 @@ def test_ler_tabela_no_dia_da_atualizacao_as_linhas_com_a_coluna_nova_ficam_cert
     df = ler_tabela(tmp_path)
     assert list(df['stw']) == [4, 5]
     assert np.isnan(df['consumoMedido'].iloc[0]) and df['consumoMedido'].iloc[1] == 1
+
+
+def test_ler_tabela_a_genoa_em_rizos_e_a_borboleta_sao_as_duas_ultimas_colunas(tmp_path):
+    # 07/12/2026: a caixa negra passou a escrever genoaRizos e borboleta no fim; no dia da mudança o ficheiro
+    # já tinha o cabeçalho de antes (até consumoMedido) e as linhas novas trazem mais dois campos
+    assert NUMERICAS[-2:] == ['genoaRizos', 'borboleta']
+    antigas = ['t'] + NUMERICAS[:-2]
+    velha = ['2026-12-07T10:00:00.000Z'] + [''] * (len(antigas) - 1)
+    nova = ['2026-12-07T10:00:10.000Z'] + [''] * (len(antigas) - 1) + ['2', '1']
+    velha[antigas.index('stw')], nova[antigas.index('stw')] = '4', '5'
+    nova[antigas.index('genoaPct')] = '50'
+    escrever_tabela(tmp_path, '2026-12-07.csv.gz', [','.join(velha), ','.join(nova)], cab=','.join(antigas))
+    df = ler_tabela(tmp_path)
+    assert list(df['stw']) == [4, 5]
+    assert np.isnan(df['genoaRizos'].iloc[0]) and df['genoaRizos'].iloc[1] == 2
+    assert np.isnan(df['borboleta'].iloc[0]) and df['borboleta'].iloc[1] == 1
+    assert df['genoaPct'].iloc[1] == 50
 
 
 def test_ler_tabela_so_os_dias_pedidos(tmp_path):

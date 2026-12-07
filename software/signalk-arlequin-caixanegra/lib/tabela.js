@@ -12,10 +12,14 @@ const GRAU = 180 / Math.PI
 
 const COLUNAS = ['t', 'lat', 'lon', 'proa', 'cog', 'sog', 'stw', 'tws', 'twa', 'twd', 'aws', 'awa', 'rajada',
   'adorno', 'caimento', 'pressao', 'rpm', 'litrosHora', 'grandeRizos', 'genoaPct', 'profundidade', 'soc',
-  'simulado', 'estavel', 'consumoMedido']
-// consumoMedido (acrescentada no fim, 30/09): 1 se o litrosHora foi medido pelo MDI
-// (PGN 65266), 0 se é a estimativa do plugin J1939 pela curva da Volvo, vazio sem
-// origem. Os ficheiros antigos não a têm: a AI lê-a como em branco.
+  'simulado', 'estavel', 'consumoMedido', 'genoaRizos', 'borboleta']
+// As colunas novas acrescentam-se sempre NO FIM (os ficheiros antigos não as têm: a AI lê-as como
+// em branco; a mesma ordem está em arlequin-ia/arlequin_ia/dados.py):
+// consumoMedido (30/09): 1 se o litrosHora foi medido pelo MDI (PGN 65266), 0 se é a estimativa do
+// plugin J1939 pela curva da Volvo, vazio sem origem.
+// genoaRizos e borboleta (07/12): a genoa em rizos (0 toda, 1, 2, 3, −1 enrolada: as 3 bolinhas da
+// genoa) e 1 se ia em borboleta (0 se não). A genoaPct fica: é a percentagem NOMINAL de genoa aberta
+// que corresponde aos rizos (100, 70, 50, 30, 0: lib/velas.js), a variável que os modelos da AI usam.
 const CONSUMO_MEDIDO = { medido: '1', estimado: '0' }
 
 const num = (x, casas) => Number.isFinite(x) ? x.toFixed(casas) : ''
@@ -53,7 +57,9 @@ function linha ({ v: valor, agora, rajadaMs, simulado, estavel }) {
     soc: num(v('electrical.batteries.servico.capacity.stateOfCharge') * 100, 0),
     simulado: simulado ? '1' : '0',
     estavel: estavel ? '1' : '0',
-    consumoMedido: Object.hasOwn(CONSUMO_MEDIDO, v('propulsion.main.fuel.rateOrigem') ?? '') ? CONSUMO_MEDIDO[v('propulsion.main.fuel.rateOrigem')] : ''
+    consumoMedido: Object.hasOwn(CONSUMO_MEDIDO, v('propulsion.main.fuel.rateOrigem') ?? '') ? CONSUMO_MEDIDO[v('propulsion.main.fuel.rateOrigem')] : '',
+    genoaRizos: num(v('sails.genoa.rizos'), 0),
+    borboleta: v('sails.borboleta') === true ? '1' : v('sails.borboleta') === false ? '0' : ''
   }
   return COLUNAS.map(c => campos[c]).join(',')
 }

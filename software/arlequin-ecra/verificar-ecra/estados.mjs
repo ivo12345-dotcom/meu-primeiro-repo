@@ -305,7 +305,15 @@ export function estados () {
   junta('instr-bussola-acertada', barra(), instr.render({ ...contexto(st, { bussola: { texto: 'Acerto da bússola guardado na caixa: já não se perde ao desligar o cabo', erro: false } }), v: (caminho) => (Object.hasOwn(BUSSOLA, caminho) ? BUSSOLA[caminho] : contexto(st).v(caminho)) }))
   junta('instr-bussola-por-acertar', barra(), instr.render({ ...contexto(st), v: (caminho) => (caminho === 'arlequin.caixas.atitude.estado' ? 0 : contexto(st).v(caminho)) }))
   junta('viagem', barra(), viagem.render(contexto(st, { confirmarNova: true })))
-  for (const passo of [-1, 0, 1, 2]) junta(`velas-passo-${passo}`, barra(), velas.render(contexto(st, { passo, msg: 'Diário: Início de recolher velas', msgErro: false })))
+  // a página Velas: o estado das velas (a grande e a genoa em rizos e a borboleta) primeiro e o guia do Recolher velas depois;
+  // os botões do estado têm de caber sempre todos, com o guia parado e em cada passo dele (06/12/2026)
+  const comVelas = (valores, estado = {}) => { const base = contexto(st, estado); return velas.render({ ...base, v: (caminho) => (caminho in valores ? valores[caminho] : base.v(caminho)) }) }
+  const EM_CIMA = { 'sails.grande.rizos': 1, 'sails.genoa.rizos': 2, 'sails.borboleta': false }
+  for (const passo of [-1, 0, 1, 2, 3]) junta(`velas-passo-${passo}`, barra(), comVelas(EM_CIMA, { passo, msg: 'Diário: Início de recolher velas', msgErro: false }))
+  junta('velas-borboleta', barra(), comVelas({ ...EM_CIMA, 'sails.borboleta': true }))
+  junta('velas-recolhida', barra(), comVelas({ 'sails.grande.rizos': 0, 'sails.genoa.rizos': -1, 'sails.borboleta': false }, { passo: 2 }))
+  junta('velas-erro', barra(), comVelas(EM_CIMA, { passo: 1, msg: 'Velas não gravadas: a caixa negra não está a gravar (disco cheio)', msgErro: true, msgDe: 'velas' }))
+  junta('velas-noite', barra(), comVelas({ ...EM_CIMA, 'sails.borboleta': true }, { passo: 1 }), { noite: true })
   const entradas = Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(Date.now() - i * 600e3).toISOString(), text: `Entrada ${i}: rumo 020°, vento 14 nós, mar 1 m`, category: 'navigation', origin: 'manual' }))
   const ia = { modelos: { velocidade: { versao: 'v0002', versoes: ['v0001', 'v0002'], podeVoltar: true, horas: 6, frases: ['a 60° com 12 nós andas 5,6 nós (a polar dizia 6,2)'] }, ventoForca: { versao: null, versoes: [] }, ventoDirecao: { versao: 'v0001', versoes: ['v0001'], horas: 3, frases: [] }, consumo: { versao: 'v0001', versoes: ['v0001'], horas: 2, frases: [] } }, ultimoTreino: { em: new Date().toISOString(), resultados: [{ aceite: true }] }, previsao: { okEm: Date.now() } }
   junta('diario', barra(), diario.render(contexto(st, { entradas, em: Date.now(), ia, iaEm: Date.now(), msg: 'Gravado: Rizei', msgErro: false })))

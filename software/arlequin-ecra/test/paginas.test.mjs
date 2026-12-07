@@ -184,19 +184,19 @@ test('Velas: estado atual marcado e os toques mandam para a caixa negra', async 
   const st = storeSimulado(60)
   aplicarDelta(st, { updates: [{ timestamp: new Date().toISOString(), values: [
     { path: 'sails.grande.rizos', value: 1 },
-    { path: 'sails.genoa.percentagem', value: 70 }
+    { path: 'sails.genoa.rizos', value: 1 } // a genoa em rizos (06/12/2026): test/velas-rizos.test.mjs
   ] }] })
   const html = velas.render(contexto(st, {}))
   assert.match(html, /class="acao go" data-acao="grande" data-valor="1"/)
-  assert.match(html, /class="acao go" data-acao="genoa" data-valor="70"/)
+  assert.match(html, /class="acao go" data-acao="genoa" data-valor="1"/)
   assert.match(html, /class="acao" data-acao="grande" data-valor="-1">Arriada/)
   const pedidos = []
   const ctx = { ...contexto(st, {}), pedir: async (url, op) => { pedidos.push({ url, ...op }); return { ok: true } } }
   await velas.acao('grande', { valor: '2' }, ctx)
-  await velas.acao('genoa', { valor: '0' }, ctx)
+  await velas.acao('genoa', { valor: '-1' }, ctx)
   assert.deepEqual(pedidos, [
     { url: '/plugins/signalk-arlequin-caixanegra/velas', method: 'POST', body: { grandeRizos: 2 } },
-    { url: '/plugins/signalk-arlequin-caixanegra/velas', method: 'POST', body: { genoaPct: 0 } }
+    { url: '/plugins/signalk-arlequin-caixanegra/velas', method: 'POST', body: { genoaRizos: -1 } }
   ])
   // auditoria K-11/I-32: sem resposta (sem código) não se mostra o erro técnico; com o motivo do plugin, o motivo
   const falha = { ...contexto(st, {}), pedir: async () => { throw new Error('Failed to fetch') } }
