@@ -297,6 +297,9 @@ export function estados () {
     junta('carta-nossa-sem-gps', barra(), nossa({ centro: null }, { v: (caminho) => (caminho === 'navigation.position' ? undefined : contexto(st).v(caminho)) }))
   }
   junta('instr', barra(), instr.render(contexto(st)))
+  // a roda do log sem sinal e o vento real pelo GPS (a ida a Cascais de 06/12/2026): as linhas mais compridas da página
+  const SEM_RODA = { 'navigation.speedThroughWater': null, 'arlequin.caixas.log.estado': 'sem-sinal', 'arlequin.caixas.vento.realPor': 'gps', 'arlequin.caixas.vento.direcaoPor': 'gps' }
+  junta('instr-roda-sem-sinal', barra(), instr.render({ ...contexto(st), v: (caminho) => (Object.hasOwn(SEM_RODA, caminho) ? SEM_RODA[caminho] : contexto(st).v(caminho)) }))
   junta('viagem', barra(), viagem.render(contexto(st, { confirmarNova: true })))
   for (const passo of [-1, 0, 1, 2]) junta(`velas-passo-${passo}`, barra(), velas.render(contexto(st, { passo, msg: 'Diário: Início de recolher velas', msgErro: false })))
   const entradas = Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(Date.now() - i * 600e3).toISOString(), text: `Entrada ${i}: rumo 020°, vento 14 nós, mar 1 m`, category: 'navigation', origin: 'manual' }))

@@ -107,13 +107,13 @@ test('o motor lê pela caixa; a rota sem modo de teste; a caixa negra com os lim
 })
 
 // O signalk-derived-data (id "derived-data") faz só as contas que os nossos plugins não fazem: a
-// declinação pela posição, a proa verdadeira e o vento real pela água. O resto fica desligado.
-test('o derived-data só com as contas da proa verdadeira e do vento real', () => {
+// declinação pela posição e a proa verdadeira. O vento real (a força, o ângulo e a direção) era dele até
+// 06/12/2026 e passou para o plugin das caixas, que o faz pela roda do log ou, sem ela, pelo GPS.
+test('o derived-data só com as contas da declinação e da proa verdadeira', () => {
   const c = plugin('derived-data').configuration
   assert.deepEqual(c.heading, { magneticVariation: true, heading: true })
-  assert.deepEqual(c.wind, { angleTrueWater: true, directionTrue: true })
   const grupos = Object.keys(c).filter(k => c[k] && typeof c[k] === 'object')
-  assert.deepEqual(grupos.sort(), ['heading', 'wind'], 'nenhum outro grupo de contas ligado')
+  assert.deepEqual(grupos.sort(), ['heading'], 'nenhum outro grupo de contas ligado (o vento real é do plugin das caixas)')
 })
 
 // Visto no ensaio geral de 22/11/2026: o GPS manda a declinação magnética vazia (null) de segundo a

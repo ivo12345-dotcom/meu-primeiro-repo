@@ -52,6 +52,17 @@
 //     environment.inside.relativeHumidity (o sensor está dentro da caixa). Enquanto a caixa não mandar
 //     leituras, pede-se-lhe de 10 em 10 s que ligue o barómetro (ela esquece-o quando perde a corrente).
 //
+//   - A velocidade na água é a da roda do log. Parada com o barco a andar pelo GPS (3 nós ou mais, 2 min
+//     seguidos) é roda sem sinal: a velocidade na água sai a null e arlequin.caixas.log.estado diz
+//     'sem-sinal', até ao primeiro impulso (lib/contas.js, avaliarRoda). O GPS não é das caixas (vem do
+//     B330): lê-se da árvore, e vale enquanto a hora dele mudou há 10 s ou menos.
+//   - O vento real faz-se aqui (era do signalk-derived-data, que o fazia sempre com a velocidade na
+//     água: com a roda a zero saía igual ao aparente). Com a roda a contar, pela roda; se não, pela
+//     velocidade do GPS; sem GPS e com a roda parada sem estar dada por avariada, barco parado.
+//     arlequin.caixas.vento.realPor diz qual: 'roda' ou 'gps'. A direção (environment.wind.directionTrue)
+//     é pela bússola quando o sensor confia nela e há declinação na árvore; se não, pelo rumo do GPS a
+//     partir de 1,5 nós (arlequin.caixas.vento.direcaoPor: 'bussola' ou 'gps').
+//
 // A proa e a atitude saem 2 vezes por segundo; o resto, 1 vez. O bloco do movimento (as leituras do
 // sensor de um segundo, tal como chegaram) sai num caminho só, para a caixa negra o gravar.
 
@@ -73,6 +84,8 @@ const BOTOES = 'arlequin.motor.botoes' // o que os botões LIGAR e PARAR do ecr�
 const CHAVE_VALE = 2000 // ms: a chave do motor relê-se do ficheiro, no máximo, de 2 em 2 s
 const PEDIR_BAROMETRO = 10000 // ms: com o barómetro calado, de quanto em quanto tempo se pede à caixa 1 que o ligue
 const BAROMETRO = 'arlequin.caixas.barometro' // 'a-medir', 'a-ligar', 'sem-sensor', 'programa-antigo' ou 'sem-resposta'
+const GPS_VELHO = 10000 // ms: a velocidade e o rumo do GPS valem enquanto a hora deles mudou há isto ou menos
+const RUMO_GPS_DESDE = 1.5 * contas.NO // m/s: abaixo disto o rumo do GPS não serve para a direção do vento
 const PARADO = { ligar: false, parar: false, estado: 'O programa das caixas está parado', ultima: null, ma: false, seco: false }
 const GRAU = Math.PI / 180
 const EIXOS = ['+x', '-x', '+y', '-y', '+z', '-z']
@@ -173,6 +186,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let montagem = null // os eixos do barco no referencial do sensor
   let porta, estadoCaixas, avaliado, info
   let log, logVisto, impulsos
+  let roda, gps
   let vento, ventoVisto
   let mov, movVisto
   let bloco, nAnterior
@@ -192,6 +206,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     log = contas.novoLog()
     logVisto = -Infinity
     impulsos = null
+    roda = contas.novaRoda() // a roda conta, está parada ou não dá sinal (lib/contas.js)
+    gps = {} // de cada caminho do GPS: a última hora que ele trouxe e quando a vimos mudar
     vento = null
     ventoVisto = -Infinity
     mov = null // a última leitura do sensor de movimento
@@ -342,6 +358,18 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     }
   }
 
+  // Um número que outro pôs na árvore (o GPS do B330, a declinação): o valor, ou null se não há. Com
+  // "fresco", só enquanto a hora dele mudou há GPS_VELHO ou menos pelo relógio do portátil (o GPS fala de
+  // segundo a segundo; calado, o último valor fica na árvore para sempre).
+  function daArvore (caminho, agora, { fresco: pedeFresco = false } = {}) {
+    const no = typeof app.getSelfPath === 'function' ? app.getSelfPath(caminho) : null
+    if (!no || !Number.isFinite(no.value)) return null
+    if (!pedeFresco) return no.value
+    if (!gps[caminho] || gps[caminho].hora !== no.timestamp) gps[caminho] = { hora: no.timestamp, em: agora }
+    const idade = agora - gps[caminho].em
+    return idade >= 0 && idade <= GPS_VELHO ? no.value : null
+  }
+
   // A orientação que o chip calcula → adornamento, caimento e proa do barco, já com os desvios.
   function atitudeDe (q) {
     const a = contas.atitude(q, montagem)
@@ -384,12 +412,38 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     const hz = logVivo ? contas.hzLog(log) : null
     const v = viva1 && vento && fresco(ventoVisto, agora) ? vento : null
     const aparente = v ? contas.ventoAparente(v, o) : null
+    // a roda: a contar, parada, ou sem sinal (parada com o barco a andar pelo GPS)
+    const sog = daArvore('navigation.speedOverGround', agora, { fresco: true })
+    roda = contas.avaliarRoda(roda, { hz, sog, agora })
+    const naAgua = hz === null || roda.semSinal ? null : numero(contas.velocidadeNaAgua(hz, o.nosPorHz))
+    // o vento real: pela roda se ela conta; se não, pelo GPS; sem GPS, a roda parada é o barco parado
+    let doBarco = null
+    let realPor = null
+    if (aparente && Number.isFinite(aparente.angleApparent) && Number.isFinite(aparente.speedApparent)) {
+      if (naAgua !== null && hz > 0) { doBarco = naAgua; realPor = 'roda' } else if (sog !== null) { doBarco = sog; realPor = 'gps' } else if (naAgua !== null) { doBarco = naAgua; realPor = 'roda' }
+    }
+    const real = doBarco === null ? null : contas.ventoReal(aparente, doBarco)
+    // a direção de onde ele vem: pela bússola; sem ela, pelo rumo do GPS (só com o barco a andar)
+    let direcao = null
+    let direcaoPor = null
+    if (real) {
+      const declinacao = daArvore('navigation.magneticVariation', agora)
+      const rumoGps = daArvore('navigation.courseOverGroundTrue', agora, { fresco: true })
+      if (proa !== null && declinacao !== null) { direcao = proa + declinacao + real.angleTrue; direcaoPor = 'bussola' } else if (sog !== null && sog >= RUMO_GPS_DESDE && rumoGps !== null) { direcao = rumoGps + real.angleTrue; direcaoPor = 'gps' }
+      if (direcao !== null) direcao = ((direcao % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+    }
     const valores = [
-      { path: 'navigation.speedThroughWater', value: hz === null ? null : numero(contas.velocidadeNaAgua(hz, o.nosPorHz)) },
+      { path: 'navigation.speedThroughWater', value: naAgua },
       { path: 'environment.wind.angleApparent', value: aparente ? numero(aparente.angleApparent) : null },
       { path: 'environment.wind.speedApparent', value: aparente ? numero(aparente.speedApparent) : null },
+      { path: 'environment.wind.speedTrue', value: real ? numero(real.speedTrue) : null },
+      { path: 'environment.wind.angleTrueWater', value: real ? numero(real.angleTrue) : null },
+      { path: 'environment.wind.directionTrue', value: numero(direcao) },
+      { path: 'arlequin.caixas.vento.realPor', value: real ? realPor : null },
+      { path: 'arlequin.caixas.vento.direcaoPor', value: direcao === null ? null : direcaoPor },
       { path: 'arlequin.caixas.log.impulsos', value: logVivo ? impulsos : null },
       { path: 'arlequin.caixas.log.hz', value: numero(hz) },
+      { path: 'arlequin.caixas.log.estado', value: roda.diz },
       { path: 'arlequin.caixas.vento.angulo', value: v ? v.angulo : null },
       { path: 'arlequin.caixas.vento.velocidade', value: v ? v.velocidade : null },
       { path: 'arlequin.caixas.atitude.precisao', value: m ? m.precisao / 10000 : null },
@@ -447,7 +501,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       app.setPluginError(`Sem a caixa dos instrumentos: ${c1.motivo}${dizerB330()}`)
     } else {
       app.setPluginStatus(`${porta.nome || o.porta} · caixa 1 ${DIZER[c1.estado]} · caixa 2 ${DIZER[c2.estado]} · ${nLinhas} linhas · ` +
-        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${dizBarometro}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
+        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${roda.diz === 'sem-sinal' ? ' · roda do log sem sinal (parada com o barco a andar pelo GPS)' : ''}${realPor === 'gps' ? ' · vento real pelo GPS' : ''}${dizBarometro}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
     }
   }
 

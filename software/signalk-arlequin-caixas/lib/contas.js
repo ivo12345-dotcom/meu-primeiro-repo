@@ -50,12 +50,43 @@ function velocidadeNaAgua (hz, nosPorHz = 0.2) {
   return hz * nosPorHz * NO
 }
 
+// A roda conta? Parada com o barco parado é normal; parada com o GPS a dizer 3 nós ou mais, 2 min
+// seguidos, é roda sem sinal (presa, suja, ou o fio dela solto), e fica assim até ao primeiro impulso:
+// um zero que não é medida não se pode mostrar como velocidade. Abaixo dos 3 nós não se conclui nada (à
+// deriva numa corrente o barco anda no fundo sem andar na água), e com o GPS calado o tempo recomeça.
+// A 06/12/2026 a roda contou zero voltas uma tarde inteira, a 5 e a 8 nós, e o ecrã dizia "0,0 nós".
+const SEM_SINAL_SOG = 3 * NO // m/s
+const SEM_SINAL_APOS = 2 * 60 * 1000 // ms
+
+function novaRoda () {
+  return { andarDesde: null, semSinal: false, diz: null }
+}
+
+// hz: impulsos por segundo (null sem linhas da roda); sog: a velocidade do GPS em m/s (null sem ela).
+// → { andarDesde, semSinal, diz: 'a-contar' | 'parada' | 'sem-sinal' | null }
+function avaliarRoda (estado, { hz, sog, agora }) {
+  if (hz === null) return { andarDesde: null, semSinal: estado.semSinal, diz: null }
+  if (hz > 0) return { andarDesde: null, semSinal: false, diz: 'a-contar' }
+  const aAndar = sog !== null && sog >= SEM_SINAL_SOG
+  const andarDesde = aAndar ? (estado.andarDesde ?? agora) : null
+  const semSinal = estado.semSinal || (andarDesde !== null && agora - andarDesde >= SEM_SINAL_APOS)
+  return { andarDesde, semSinal, diz: semSinal ? 'sem-sinal' : 'parada' }
+}
+
 // --- Vento -----------------------------------------------------------------------------------------
 // O mostrador dá o ângulo de 0 a 360° a contar da proa; no SignalK vai de −π a π, positivo a estibordo.
 function ventoAparente ({ angulo, velocidade }, { desvioVento = 0, fatorVento = 1 } = {}) {
   let graus = (((angulo + desvioVento) % 360) + 360) % 360
   if (graus > 180) graus -= 360
   return { angleApparent: graus * GRAU, speedApparent: velocidade * fatorVento }
+}
+
+// O vento real em relação à proa: ao aparente tira-se o vento que o próprio barco faz ao andar para a
+// frente (velocidadeBarco, m/s). → { speedTrue (m/s), angleTrue (−π a π, positivo a estibordo) }
+function ventoReal ({ angleApparent, speedApparent }, velocidadeBarco) {
+  const deProa = speedApparent * Math.cos(angleApparent) - velocidadeBarco
+  const deLado = speedApparent * Math.sin(angleApparent)
+  return { speedTrue: Math.hypot(deProa, deLado), angleTrue: Math.atan2(deLado, deProa) }
 }
 
 // --- Atitude ---------------------------------------------------------------------------------------
@@ -131,4 +162,4 @@ function corrigirInclinacao ({ roll, pitch }, { desvioAdorno = 0, desvioCaimento
   return { roll: roll - desvioAdorno * GRAU, pitch: pitch - desvioCaimento * GRAU }
 }
 
-module.exports = { NO, novoLog, juntarLog, hzLog, velocidadeNaAgua, ventoAparente, eixos, atitude, corrigirProa, corrigirInclinacao }
+module.exports = { NO, novoLog, juntarLog, hzLog, velocidadeNaAgua, novaRoda, avaliarRoda, ventoAparente, ventoReal, eixos, atitude, corrigirProa, corrigirInclinacao }

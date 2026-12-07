@@ -5,10 +5,6 @@
     "heading": {
       "magneticVariation": true,
       "heading": true
-    },
-    "wind": {
-      "angleTrueWater": true,
-      "directionTrue": true
     }
   }
 }
