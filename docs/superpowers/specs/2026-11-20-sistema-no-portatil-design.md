@@ -2710,9 +2710,11 @@ caixa a fingir ou com os dados gravados da viagem):
 - **Folha do ensaio da roda do log:** `docs/caixas/caixa1-roda-ensaio-no-barco.jpg`.
 - **Baterias, dito pelo Ivo a 07/12 à noite (de memória, por confirmar no barco):** são seis e não três:
   3 debaixo da cama do comandante, 2 ao pé do motor e 1 debaixo da mesa de navegação, ao pé do
-  carregador (talvez só do guincho da âncora, que se partiu e está por substituir). As fotos de 08/10
-  só mostram três: o esquema das baterias está incompleto e não se assume qual grupo alimenta o
-  quadro. Faltam três fotos, uma por sítio, com os cabos grossos e as etiquetas. O SmartShunt passa
+  carregador (talvez só do guincho da âncora, que se partiu e está por substituir). Bate com o inventário
+  de 08/10 (`docs/esquema-eletrico-eletricista.md`, §2, fotos em `docs/img-eletrico`): 2 TK960 AGM
+  96 Ah em paralelo (serviço), 2 TG1101 110 Ah e 1 EFB ~100 Ah no compartimento branco, 1 TL652
+  65 Ah ao pé dos relés do guincho. Por confirmar no barco: que grupo alimenta o quadro e como
+  estão ligadas entre si as três do compartimento branco. O SmartShunt passa
   a ser o de 300 A (o de 500 A só chegava depois do Natal; o maior consumo é o conversor, ~185 A).
   O piloto novo vai buscar corrente ao interruptor e ao fusível do piloto antigo, no quadro: ver se
   o fusível é de 10 A e o fio de 2,5 mm², e pôr um fusível de 3 A em linha para a rede do piloto.
