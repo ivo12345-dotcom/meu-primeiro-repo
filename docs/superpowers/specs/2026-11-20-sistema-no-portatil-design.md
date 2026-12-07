@@ -2650,3 +2650,46 @@ dados e, mais tarde, dá as ordens. Condições:
 - **O que conta agora é o portátil (Ivo).** O Raspberry Pi, a MacArthur, o disco e a alimentação do
   computador definitivo ficam em espera até o piloto automático chegar; nada disso se compra nem se
   desenha entretanto. O que já se apurou fica anotado no `NAVEGACAO.md`, §4.
+
+## Ida a Cascais de 06/12 e decisões de 06 e 07/12
+
+A primeira saída com o sistema a bordo (Oeiras → Cascais → Oeiras, 06/12/2026). O que se viu e o que
+se decidiu a seguir (tudo no programa do barco desde 07/12; o que diz "por provar" só correu com a
+caixa a fingir ou com os dados gravados da viagem):
+
+- **Gravação:** a caixa negra gravou até às 15:27. Às 14:31 o conversor de corrente deixou de dar; às
+  15:21 o portátil adormeceu por estar 60 min a bateria sem ninguém lhe tocar. O programa não
+  consegue segurar o portátil acordado a bateria (regra do Windows para este tipo de portátil): só a
+  definição "Com bateria, suspender após: Nunca" resolve, e é o Ivo que a muda, em cada um dos três
+  modos de energia (em dois deles o prazo é de 3 min). Conversor novo escolhido pelo Ivo: onda pura,
+  12 V, 2000 W, ligado direto à bateria com fusível junto dela (o esquema do barco prevê 80 A e cabo
+  de 16 mm², que dá para uns 800 W; os 2000 W inteiros pedem 250 A e 50 mm²). **Por fazer:** o
+  programa avisar no ecrã quando o portátil passa a bateria e quando o prazo de suspensão não é
+  "Nunca".
+- **Roda do log:** contou zero o dia todo, a 5 e a 8 nós. Não é do programa: tira-se a limpo no barco
+  (volts no fio 6, ohms entre os fios 6 e 7 com a ficha fora, ponte entre os dois, girar a roda à
+  mão). Entretanto o ecrã deixou de mostrar "0,0 nós": com o GPS a 3 nós ou mais durante 2 min e a
+  roda a zero, diz "roda sem sinal" e mostra um traço.
+- **Instrumentos (pedido do Ivo):** a velocidade do GPS em grande; o vento real feito pelo programa
+  das caixas, pela roda e, sem ela, pelo GPS (o ecrã diz "pelo GPS"). A conta antiga do vento real
+  (derived-data) fica desligada pelo `preparar.js`.
+- **Bússola:** o sensor esquece o acerto quando se lhe tira a corrente. Botão "Guardar o acerto" na
+  página Instr. (só aparece com a bússola acertada: 2 de 3 ou mais). **Por provar no barco:** duas
+  voltas lentas, guardar, desligar e voltar a ligar.
+- **Motor a 110 °C (falso):** ao carregar no STOP a leitura salta de 90 para 110 °C durante 4 s e
+  volta. O alarme passa a exigir 15 s seguidos a 95 °C ou mais (não depende das rotações: com a
+  correia partida o alternador dá zero rotações e é aí que aquece a sério).
+- **Velas (pedido do Ivo):** a genoa marca-se em rizos, como a grande (toda, 1, 2, 3, enrolada: as 3
+  bolinhas dela); botão Borboleta (sai sozinha ao recolher uma vela, ou com o vento aparente à frente
+  dos 110° durante 2 min); a bolina não se marca. O estado das velas vem primeiro na página e fica
+  sempre à vista; o guia de recolher fica ao lado. Na tabela da AI a `genoaPct` fica como percentagem
+  nominal dos rizos (100, 70, 50, 30, 0) e há duas colunas novas no fim, `genoaRizos` e `borboleta`.
+- **AIS (pedido do Ivo: "até metia nojo"):** apitou por 17 barcos e nenhum era perigo. As regras
+  novas estão no NAVEGACAO, "AIS: quando apita". O custo, dito ao Ivo: dentro de uma zona de porto um
+  barco pequeno ou parado no caminho não apita, só fica a amarelo.
+- **Rota:** o salto curto vai "por dentro", a direito (Oeiras ↔ Cascais 5,4 MN em vez de 10,8). Ele
+  vai à vela nos saltos curtos; a rota não o deve mandar a motor. **Por fazer:** a marina da Expo,
+  ida e volta, o nível do gasóleo e da bateria escritos à mão; **por perguntar:** junto à costa com
+  vento do mar, vela com aviso de costa a sotavento ou motor.
+- **Por experimentar com ele no barco:** LIGAR/PARAR do ecrã com corrente no relé (ele ao pé do
+  painel, em ponto morto); o arranque a frio pelo atalho "Arlequin".

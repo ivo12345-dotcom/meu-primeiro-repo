@@ -13,7 +13,7 @@ pasta é o quê, como se testa no portátil e o que cada plugin precisa no barco
 | `signalk-arlequin-caixanegra/` | **Caixa negra**: grava tudo desde o 1.º dia (bruto, tabela de 10 em 10 s, saídas) para a AI | Sim |
 | `signalk-arlequin-ia/` + `arlequin-ia/` | **AI a bordo**: o plugin (previsões guardadas, treino, o cartão do Diário) e o pacote Python que treina os modelos | Sim |
 | `signalk-arlequin-energia/` | Alarmes das baterias AGM (55 % / 85 % / 50 % / bateria do motor) e as cargas pelo motor | Sim |
-| `signalk-arlequin-ais/` | Alarme de colisão AIS no servidor (o mesmo `cpa.js` do ecrã) e o "em porto" | Sim |
+| `signalk-arlequin-ais/` | Alarme de colisão AIS no servidor (o mesmo `cpa.js` do ecrã), com limites por tipo de alvo e zonas de porto (NAVEGACAO, "AIS: quando apita"; os números mudam-se na configuração do plugin) | Sim |
 | `signalk-arlequin-gasoleo/` | Gasóleo pela sonda original (ADS1115): calibração, reserva ≤ 40 L, fuga, consumo anormal, abastecimentos | Sim |
 | `signalk-arlequin-agua/` | Água doce pelas pedaladas das bombas de pé: Enchi, calibrar a bomba, aviso ≤ 20 %, dias que faltam | Sim |
 | `signalk-arlequin-j1939/` | Motor D1-20B pelo J1939 do MDI: rotações, horas, temperaturas, tensão, consumo, alarmes, estado da ligação, descoberta da PGN 65417. Três fontes: `candump` (adaptador CAN no Pi), `caixa` (as caixas ESP32, no portátil) e `simulador` | Sim |
@@ -123,7 +123,7 @@ Chrome ou o Edge; no Pi o `chromium`. Corre-se também no Pi, porque a letra de 
 | Viagem | próximo WP, chegada, XTE, VMG + resumo (distância, tempos à vela e a motor, gasóleo, vento máximo, pressão); "Nova viagem" |
 | Diário | entradas do dia (hora de Lisboa) do signalk-logbook, pelo plugin do ecrã; 8 botões de um toque (com "Orcas"); notas; o cartão da AI |
 | Melhor rota | Pedir (o destino e a tripulação: Só eu, Eu e mais 1, Eu e mais 2), A calcular, Resultado (3 cartões, veredicto, a maré em Cascais e na barra, avisos, precauções, desistência), Mapa, e o Leme a navegar (rumo, bordos, VIRA AGORA, a faixa do acompanhamento, "Contactos em terra") |
-| Velas | o estado da grande e da genoa (a AI precisa dele) e o Recolher velas sem piloto: liga o motor → aproa ao vento → recolhe → terminado, tudo no diário |
+| Velas | primeiro o estado das velas (a AI precisa dele): a grande e a genoa em rizos e o botão Borboleta; ao lado, o Recolher velas sem piloto: liga o motor → aproa ao vento → recolhe → terminado, tudo no diário |
 | Noite | as cores do dia muito escurecidas, sem vermelho, com − e + (5 níveis de brilho, o 2 por omissão); no Pi pede também o modo noite do OpenCPN |
 
 As horas do ecrã são sempre as de Lisboa. A letra nunca fica abaixo de 14 px e os alvos de toque
@@ -277,9 +277,11 @@ tem de ter um `baseDeltas.json` com o número AIS (MMSI) dele:
 Antes de haver as frases de GPS, sem este ficheiro o ecrã mostrava os alvos mas ficava sem posição,
 rumo, velocidade e distâncias. O número não se escreve no repositório.
 
-**A proa verdadeira e o vento real** não são dos nossos plugins: faz-os o `signalk-derived-data` (o único
-plugin de fora que este perfil acrescenta), ligado só para quatro contas: a declinação magnética pela
-posição, a proa verdadeira, o vento real pela água e a direção do vento. O ficheiro
+**A proa verdadeira** não é dos nossos plugins: faz-a o `signalk-derived-data` (o único plugin de fora que
+este perfil acrescenta), ligado só para a declinação magnética pela posição e a proa verdadeira. **O vento
+real** é do plugin das caixas desde 07/12/2026 (pela roda do log e, quando ela não dá sinal, pela velocidade
+do GPS; o ecrã diz "pelo GPS"): o `preparar.js` desliga as contas do vento do `derived-data` e guarda o
+ficheiro antigo ao lado. O ficheiro
 `priorities.json` (na pasta de configuração) diz ao servidor que, para a declinação, essa conta vale mais do que a do GPS: o
 GPS manda-a vazia de segundo a segundo e, sem a prioridade, a proa verdadeira só se atualizava de 10 em
 10 s (visto no ensaio geral de 22/11/2026).
