@@ -2,11 +2,39 @@
 // no fundo e a velocidade na água), proa, fundo, adorno, abatimento, barómetro com tendência, corrente e
 // cabine. A velocidade na água é a da roda do log: sem sinal dela fica um traço e o porquê
 // (arlequin.caixas.log.estado), e o vento real e o VMG dizem quando são feitos pelo GPS.
+// A bússola: o sensor de movimento acerta-a sozinho, com o barco a rodar. O bloco da proa diz em que ponto
+// vai (a confiança do sensor, de 0 a 3) e, a partir de 2, dá o botão para guardar o acerto na caixa (o
+// plugin das caixas só responde "guardado" quando o sensor confirma): sem o guardar, perde-se ao desligar
+// o cabo.
 
 import { mostradorVento, polarSvg } from '../lib/desenho.js'
 import { percentagem, velocidadeAlvo } from '../lib/polar.js'
-import { ventoTexto, proa, marcaMag, velocidade, num, rumo, anguloBordo, graus, nos, ok } from './comum.js'
-import { hpa, celsius } from '../lib/formato.js'
+import { ventoTexto, proa, marcaMag, velocidade, num, rumo, anguloBordo, graus, nos, ok, esc } from './comum.js'
+import { hpa, celsius, hora } from '../lib/formato.js'
+import { motivo } from '../lib/erros.js'
+
+const URL_BUSSOLA = '/plugins/signalk-arlequin-caixas/bussola/guardar'
+
+// A bússola do sensor: em que ponto vai o acerto, o botão de o guardar e o que o último pedido deu.
+function bussola (ctx) {
+  const e = ctx.estado || {}
+  const n = ctx.v('arlequin.caixas.atitude.estado')
+  const guardado = ctx.v('arlequin.caixas.bussola.guardadoEm')
+  const dito = !ok(n)
+    ? 'bússola: sem leitura do sensor'
+    : n < 1
+      ? `bússola por acertar (${n} de 3): dá duas voltas lentas com o barco`
+      : n < 2
+        ? `bússola a acertar (${n} de 3): continua a rodar devagar`
+        : `bússola acertada (${n} de 3)${typeof guardado === 'string' ? ` · acerto guardado às ${hora(guardado)}` : ''}`
+  const botao = !(ok(n) && n >= 2)
+    ? ''
+    : e.aGuardarBussola
+      ? '<div class="acoes"><button class="acao" data-acao="guardar-bussola" disabled>A guardar…</button></div>'
+      : '<div class="acoes"><button class="acao" data-acao="guardar-bussola">Guardar o acerto</button></div>'
+  const dado = e.bussola ? `<div class="${e.bussola.erro ? 'perigo' : 'ok'}">${esc(e.bussola.texto)}</div>` : ''
+  return `<div class="lab">${dito}</div>${botao}${dado}`
+}
 
 export default {
   render (ctx) {
@@ -49,10 +77,28 @@ export default {
   <div class="tile"><div class="lab">Velocidade no fundo (GPS)</div><div class="vvv amarelo">${velocidade(sog)}<span class="unidade"> nós</span></div>
     <div class="lab">rumo no fundo ${rumo(cog)} · na água ${semSinal ? '— · <span class="atencao">roda sem sinal</span>' : velocidade(stw) + ' nós'}</div></div>
   <div class="tile"><div class="lab">Proa${marcaMag(pr)} · fundo</div><div class="vv">${rumo(pr?.valor)} · ${num(ctx.v('environment.depth.belowTransducer'), 0)} m</div>
-    <div class="lab">adorno ${ok(roll) ? anguloBordo(roll) : '—'} · abatimento ${anguloBordo(ctx.v('navigation.leewayAngle'))}</div></div>
+    <div class="lab">adorno ${ok(roll) ? anguloBordo(roll) : '—'} · abatimento ${anguloBordo(ctx.v('navigation.leewayAngle'))}</div>
+    ${bussola(ctx)}</div>
   <div class="tile"><div class="lab">Barómetro · corrente</div><div class="vv" style="font-size:1.6rem;">${p ? num(hpa(p), 0) : '—'} hPa</div><div>${tend}</div>
     <div class="azul">corrente ${ok(cur?.drift) ? velocidade(cur.drift) + ' nós → ' + rumo(cur.setTrue) : '—'}</div>
     <div class="lab">cabine ${ok(tIn) ? num(celsius(tIn), 0) + ' °C' : '—'} · ${ok(hIn) ? num(hIn * 100, 0) + ' %' : '—'}</div></div>
 </div>`
+  },
+  async acao (nome, dados, ctx) {
+    if (nome !== 'guardar-bussola') return
+    const e = ctx.estado
+    if (e.aGuardarBussola) return
+    e.aGuardarBussola = true
+    e.bussola = null
+    try {
+      const r = await ctx.pedir(URL_BUSSOLA, { method: 'POST' })
+      e.bussola = { texto: r?.texto || 'Acerto da bússola guardado na caixa', erro: false }
+    } catch (err) {
+      // o plugin diz o porquê (409: a bússola por acertar, o sensor não gravou…); o resto é não ter chegado lá
+      const m = motivo(err, 'o programa das caixas')
+      e.bussola = { texto: err?.status === 409 ? m : `O acerto não ficou guardado: ${m}`, erro: true }
+    } finally {
+      e.aGuardarBussola = false
+    }
   }
 }

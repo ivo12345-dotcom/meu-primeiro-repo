@@ -35,8 +35,9 @@ function appFalso () {
 }
 
 // O plugin a correr com a porta aberta. → { app, f (aoLinha, enviadas), p }
-function arrancar (t, opcoes = {}) {
-  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: AGORA })
+// comEsperas: o relógio do teste manda também nos setTimeout (os prazos das perguntas à caixa)
+function arrancar (t, opcoes = {}, { comEsperas = false } = {}) {
+  t.mock.timers.enable({ apis: comEsperas ? ['setInterval', 'setTimeout', 'Date'] : ['setInterval', 'Date'], now: AGORA })
   const app = appFalso()
   const f = { aoLinha: null, aoEstado: null, enviadas: [] }
   const abrirFonte = ({ aoLinha, aoEstado }) => {

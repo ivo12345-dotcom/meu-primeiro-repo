@@ -510,7 +510,8 @@ test('K-11: as leituras registam-se readonly e as ordens do motor readwrite', ()
     { m: 'GET', k: '/estado', nivel: 'readonly', h: 'function' },
     { m: 'GET', k: '/motor', nivel: 'readonly', h: 'function' },
     { m: 'POST', k: '/motor/ligar', nivel: 'readwrite', h: 'function' },
-    { m: 'POST', k: '/motor/parar', nivel: 'readwrite', h: 'function' }
+    { m: 'POST', k: '/motor/parar', nivel: 'readwrite', h: 'function' },
+    { m: 'POST', k: '/bussola/guardar', nivel: 'readwrite', h: 'function' } // guardar o acerto da bússola (06/12/2026)
   ])
 })
 

@@ -63,6 +63,13 @@
 //     é pela bússola quando o sensor confia nela e há declinação na árvore; se não, pelo rumo do GPS a
 //     partir de 1,5 nós (arlequin.caixas.vento.direcaoPor: 'bussola' ou 'gps').
 //
+//   - O acerto da bússola: o sensor de movimento acerta-a sozinho, com o barco a rodar, mas só grava
+//     esse acerto a pedido (a gravação periódica está desligada na caixa), e sem o gravar perde-o quando
+//     fica sem corrente. O POST /bussola/guardar (o botão do ecrã) pergunta ao sensor quantas gravações
+//     já fez, manda-lhe guardar e só responde "guardado" quando ele confirma mais uma; com a confiança
+//     da bússola abaixo de 2 (de 0 a 3) recusa, para não se gravar um acerto mau.
+//     arlequin.caixas.bussola.guardadoEm diz quando foi a última, desde que o programa arrancou.
+//
 // A proa e a atitude saem 2 vezes por segundo; o resto, 1 vez. O bloco do movimento (as leituras do
 // sensor de um segundo, tal como chegaram) sai num caminho só, para a caixa negra o gravar.
 
@@ -86,6 +93,11 @@ const PEDIR_BAROMETRO = 10000 // ms: com o barómetro calado, de quanto em quant
 const BAROMETRO = 'arlequin.caixas.barometro' // 'a-medir', 'a-ligar', 'sem-sensor', 'programa-antigo' ou 'sem-resposta'
 const GPS_VELHO = 10000 // ms: a velocidade e o rumo do GPS valem enquanto a hora deles mudou há isto ou menos
 const RUMO_GPS_DESDE = 1.5 * contas.NO // m/s: abaixo disto o rumo do GPS não serve para a direção do vento
+const PRAZO_DA_CAIXA = 2000 // ms: quanto se espera pela resposta da caixa 1 a uma pergunta
+const CONFIRMAR_DE = 1000 // ms: depois de mandar guardar, de quanto em quanto tempo se pergunta ao sensor se gravou
+const CONFIRMAR_VEZES = 5 // e quantas vezes, antes de desistir
+const CONFIANCA_PARA_GUARDAR = 2 // a confiança do sensor na bússola dele (0 a 3) a partir da qual o acerto se guarda
+const GUARDADO = 'arlequin.caixas.bussola.guardadoEm' // quando se guardou o acerto da bússola pela última vez (null: ainda não)
 const PARADO = { ligar: false, parar: false, estado: 'O programa das caixas está parado', ultima: null, ma: false, seco: false }
 const GRAU = Math.PI / 180
 const EIXOS = ['+x', '-x', '+y', '-y', '+z', '-z']
@@ -197,6 +209,9 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let ordens = null // as ordens do motor (lib/ordens.js), enquanto o plugin corre
   let chaveLida, chaveEm, botoesDitos
   let baro, baroVisto, baroPedido, baroResposta
+  let perguntas = new Map() // de cada comando: quem está à espera da resposta da caixa 1, por ordem
+  let aGuardar = false // está um pedido de guardar o acerto da bússola a decorrer
+  let guardadoEm = null
 
   function zerar (agora) {
     porta = { aberta: false, nome: '' }
@@ -233,6 +248,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     baroVisto = -Infinity
     baroPedido = -Infinity // quando se pediu à caixa 1, pela última vez, que ligasse o barómetro
     baroResposta = null // o que ela respondeu a esse pedido
+    guardadoEm = null
   }
   zerar(0)
 
@@ -348,6 +364,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
         baroVisto = agora
       } else if (l.tipo === 'resposta') {
         if (l.comando === 'barometro') baroResposta = l.resultado
+        const fila = perguntas.get(l.comando)
+        if (fila && fila.length) fila.shift().responder(l.resultado)
         ordens.aoResposta(l)
         publicarBotoes()
       }
@@ -368,6 +386,57 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     if (!gps[caminho] || gps[caminho].hora !== no.timestamp) gps[caminho] = { hora: no.timestamp, em: agora }
     const idade = agora - gps[caminho].em
     return idade >= 0 && idade <= GPS_VELHO ? no.value : null
+  }
+
+  // Uma pergunta à caixa 1 (um comando sem argumentos). → o que ela respondeu, ou null se não respondeu a
+  // tempo (ou não se conseguiu mandar).
+  function perguntar (comando) {
+    return new Promise((resolve) => {
+      if (!aCorrer || !fonte || fonte.enviar(escrever('C', [comando])) !== true) return resolve(null)
+      const fila = perguntas.get(comando) || []
+      perguntas.set(comando, fila)
+      const espera = {}
+      espera.temporizador = setTimeout(() => {
+        const i = fila.indexOf(espera)
+        if (i >= 0) fila.splice(i, 1)
+        resolve(null)
+      }, PRAZO_DA_CAIXA)
+      espera.responder = (resultado) => { clearTimeout(espera.temporizador); resolve(resultado) }
+      fila.push(espera)
+    })
+  }
+
+  // Do que a caixa responde ao comando "sensor": quantas gravações do acerto o sensor confirmou e quantas falhou.
+  function gravacoes (texto) {
+    const guardadas = /(?:^|;)guardadas=(\d+)/.exec(texto || '')
+    const porGuardar = /(?:^|;)por-guardar=(\d+)/.exec(texto || '')
+    return guardadas && porGuardar ? { guardadas: Number(guardadas[1]), porGuardar: Number(porGuardar[1]) } : null
+  }
+
+  // Guarda o acerto da bússola no sensor. → { ok, texto }
+  async function guardarBussola () {
+    const agora = Date.now()
+    if ((avaliado || avaliarCaixas(estadoCaixas, agora)).caixas[1].estado !== 'a-receber') return { ok: false, texto: 'Sem a caixa dos instrumentos (o cabo USB da caixa 1)' }
+    const semMedir = 'O sensor de movimento não está a medir: não há acerto para guardar'
+    const confianca = mov && fresco(movVisto, agora) ? mov.estado : null
+    if (confianca === null) return { ok: false, texto: semMedir }
+    if (confianca < CONFIANCA_PARA_GUARDAR) return { ok: false, texto: `A bússola ainda não está acertada (confiança ${confianca} de 3): dá duas voltas lentas com o barco e tenta outra vez` }
+    const antes = gravacoes(await perguntar('sensor'))
+    if (!antes) return { ok: false, texto: 'A caixa dos instrumentos não respondeu: o acerto não ficou guardado' }
+    const resposta = await perguntar('guardar')
+    if (resposta === null) return { ok: false, texto: 'A caixa dos instrumentos não respondeu ao pedido de guardar: o acerto não ficou guardado' }
+    if (resposta !== 'ok') return { ok: false, texto: semMedir }
+    for (let i = 0; i < CONFIRMAR_VEZES && aCorrer; i++) {
+      await new Promise(resolve => setTimeout(resolve, CONFIRMAR_DE))
+      const depois = gravacoes(await perguntar('sensor'))
+      if (depois && depois.guardadas > antes.guardadas) {
+        guardadoEm = new Date(Date.now()).toISOString()
+        enviar([{ path: GUARDADO, value: guardadoEm }])
+        return { ok: true, texto: 'Acerto da bússola guardado na caixa: já não se perde ao desligar o cabo' }
+      }
+      if (depois && depois.porGuardar > antes.porGuardar) return { ok: false, texto: 'O sensor não conseguiu guardar o acerto: tenta outra vez' }
+    }
+    return { ok: false, texto: 'Não consegui confirmar que o acerto ficou guardado: tenta outra vez' }
   }
 
   // A orientação que o chip calcula → adornamento, caimento e proa do barco, já com os desvios.
@@ -447,7 +516,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       { path: 'arlequin.caixas.vento.angulo', value: v ? v.angulo : null },
       { path: 'arlequin.caixas.vento.velocidade', value: v ? v.velocidade : null },
       { path: 'arlequin.caixas.atitude.precisao', value: m ? m.precisao / 10000 : null },
-      { path: 'arlequin.caixas.atitude.estado', value: m ? m.estado : null }
+      { path: 'arlequin.caixas.atitude.estado', value: m ? m.estado : null },
+      { path: GUARDADO, value: guardadoEm }
     ]
     for (const n of [1, 2]) {
       const c = avaliado.caixas[n]
@@ -537,6 +607,9 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     // os botões do motor saem do ecrã, e uma ordem a caminho acaba já (quem a pediu fica a saber porquê)
     if (aCorrer) enviar([{ path: BOTOES, value: null }])
     aCorrer = false
+    // quem estava à espera de uma resposta da caixa 1 fica já a saber que ela não vem
+    for (const fila of perguntas.values()) for (const espera of fila.splice(0)) espera.responder(null)
+    perguntas = new Map()
     if (ordens) ordens.fechar()
     ordens = null
   }
@@ -581,6 +654,24 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     leitura.get('/motor', (req, res) => res.json(botoesAgora()))
     escrita.post('/motor/ligar', ordem(LIGAR))
     escrita.post('/motor/parar', ordem(PARAR))
+    // Guardar o acerto da bússola no sensor (o botão do ecrã): 200 { ok, texto } se o sensor confirmou a
+    // gravação; 409 { erro } com o porquê, se não.
+    escrita.post('/bussola/guardar', async (req, res) => {
+      if (!mesmaOrigem(req)) return res.status(403).json({ erro: 'Pedido vindo de outra página: recusado' })
+      if (!aCorrer) return res.status(503).json({ erro: PARADO.estado })
+      if (aGuardar) return res.status(409).json({ erro: 'Já está a guardar o acerto da bússola: espera uns segundos' })
+      aGuardar = true
+      let r
+      try {
+        r = await guardarBussola()
+      } catch (erro) {
+        r = { ok: false, texto: `O acerto não ficou guardado: ${erro.message}` }
+      } finally {
+        aGuardar = false
+      }
+      if (r.ok) res.json({ ok: true, texto: r.texto })
+      else res.status(409).json({ erro: r.texto })
+    })
   }
 
   return plugin

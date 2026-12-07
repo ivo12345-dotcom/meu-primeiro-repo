@@ -300,6 +300,10 @@ export function estados () {
   // a roda do log sem sinal e o vento real pelo GPS (a ida a Cascais de 06/12/2026): as linhas mais compridas da página
   const SEM_RODA = { 'navigation.speedThroughWater': null, 'arlequin.caixas.log.estado': 'sem-sinal', 'arlequin.caixas.vento.realPor': 'gps', 'arlequin.caixas.vento.direcaoPor': 'gps' }
   junta('instr-roda-sem-sinal', barra(), instr.render({ ...contexto(st), v: (caminho) => (Object.hasOwn(SEM_RODA, caminho) ? SEM_RODA[caminho] : contexto(st).v(caminho)) }))
+  // a bússola acertada, com o botão de guardar e a resposta mais comprida do plugin: o bloco da proa no mais alto que fica
+  const BUSSOLA = { 'arlequin.caixas.atitude.estado': 3, 'arlequin.caixas.bussola.guardadoEm': new Date().toISOString() }
+  junta('instr-bussola-acertada', barra(), instr.render({ ...contexto(st, { bussola: { texto: 'Acerto da bússola guardado na caixa: já não se perde ao desligar o cabo', erro: false } }), v: (caminho) => (Object.hasOwn(BUSSOLA, caminho) ? BUSSOLA[caminho] : contexto(st).v(caminho)) }))
+  junta('instr-bussola-por-acertar', barra(), instr.render({ ...contexto(st), v: (caminho) => (caminho === 'arlequin.caixas.atitude.estado' ? 0 : contexto(st).v(caminho)) }))
   junta('viagem', barra(), viagem.render(contexto(st, { confirmarNova: true })))
   for (const passo of [-1, 0, 1, 2]) junta(`velas-passo-${passo}`, barra(), velas.render(contexto(st, { passo, msg: 'Diário: Início de recolher velas', msgErro: false })))
   const entradas = Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(Date.now() - i * 600e3).toISOString(), text: `Entrada ${i}: rumo 020°, vento 14 nós, mar 1 m`, category: 'navigation', origin: 'manual' }))
