@@ -1317,7 +1317,7 @@ e é essa que conta. Trocar a da raiz não muda nada.
 | Viagem | Rota em track, XTE, VMG ao WP + **resumo da viagem** (distância, tempo, médias, vela/motor, polar, gasóleo, vento, pressão, abatimento, corrente, GPX) |
 | Diário | signalk-logbook: hora a hora, motor, **velas**, **rota**, **alarmes (e se foram por Mesh)**, entradas de um toque, cópia Wi-Fi |
 | Melhor rota | (28/09: GRIB + polar + Weather Routing, isócronas, ativar no piloto: **substituído**.) Hoje é o plugin `signalk-arlequin-rota` (secção 11): o destino e a tripulação, as 3 melhores alternativas com o veredicto, o mini-mapa, o plano para terra pelo Telegram, Ativar e o Leme a navegar |
-| Velas (era "Rec. velas") | O estado da grande e da genoa (a AI precisa dele) e o Recolher velas **sem piloto**, passo a passo: liga o motor, aproa ao vento com o rumo indicado, recolhe, terminado; tudo no diário. (Em 28/09 aproava com o EV-100: decidido a 02/10, ainda por instalar) |
+| Velas (era "Rec. velas") | Primeiro e em grande, o estado das velas (a AI precisa dele): a grande e a genoa em rizos e o botão Borboleta (desde 07/12/2026; antes a genoa era em percentagem e o guia vinha à frente). Depois o Recolher velas **sem piloto**, passo a passo: liga o motor, aproa ao vento com o rumo indicado, recolhe, terminado; tudo no diário. (Em 28/09 aproava com o EV-100: decidido a 02/10, ainda por instalar) |
 | Noite | As cores do dia muito escurecidas, com − e + para o brilho (ver abaixo) |
 
 **Modo noite (decisão do Ivo de 01/10; substitui o modo noite a vermelho de 29/09):** o Ivo não
@@ -1855,7 +1855,9 @@ o Arlequin.
 | Caminho | Valor | Quem publica | Quem lê |
 |---|---|---|---|
 | `sails.grande.rizos` | 0 inteira, 1, 2 ou 3 rizos, −1 arriada | caixa negra (botões da página Velas) | ecrã (Velas), caixa negra (tabela da AI) |
-| `sails.genoa.percentagem` | percentagem, 0–100 (a norma usaria uma razão 0–1) | caixa negra (página Velas) | ecrã (Velas), caixa negra (tabela da AI) |
+| `sails.genoa.rizos` | 0 toda, 1, 2 ou 3 rizos (as 3 bolinhas da genoa), −1 enrolada | caixa negra (botões da página Velas) | ecrã (Velas), caixa negra (tabela da AI) |
+| `sails.genoa.percentagem` | percentagem nominal dos rizos: 100, 70, 50, 30 ou 0 (a norma usaria uma razão 0–1) | caixa negra (feita a partir dos rizos) | caixa negra (tabela da AI) |
+| `sails.borboleta` | verdadeiro ou falso: a grande num bordo e a genoa no outro | caixa negra (botão da página Velas; sai sozinha ao recolher uma vela ou com o vento aparente à frente dos 110° durante 2 min) | ecrã (Velas), caixa negra (tabela da AI) |
 | `sensors.porao.agua`, `sensors.porao.bomba`, `sensors.fumo`, `sensors.gasoleo.liquido`, `sensors.gaiuta.aberta`, `sensors.movimento` | 0/1 (ou falso/verdadeiro) | os sensores do barco parado: um ESP32 (SensESP) ou o GPIO do Pi | plugin porto (caminhos configuráveis) |
 | `tanks.fuel.0.senderVoltage`, `tanks.fuel.0.supplyVoltage` | V (a sonda e a alimentação do medidor) | a app I2C do OpenPlotter (ADS1115, A0 e A1) | plugin do gasóleo (caminhos configuráveis) |
 | `tanks.freshWater.N.pedaladas` | contador acumulado das pedaladas da bomba de pé | o contador dos sensores reed dos pedais: um ESP32 (SensESP) ou o GPIO do Pi | plugin da água (caminho configurável) |
@@ -1950,7 +1952,7 @@ node software/ferramentas/sincronizar/sincronizar.mjs --host pi@arlequin
 - **Treinar no portátil** (decisão n.º 26): na pasta `software/arlequin-ia`, `python -m arlequin_ia treinar --dados <a pasta dos dados>` faz versões **`pNNNN`** (as do Pi são `vNNNN`), que nunca ficam em uso sozinhas. Para pôr uma no barco: `node software/ferramentas/sincronizar/sincronizar.mjs --por-no-barco velocidade/p0001` — mostra o modelo e só copia se escreveres o nome da versão; só pelo ssh (Tailscale), nunca pela pen, e recusa enquanto a AI estiver a treinar no Pi. No ecrã fica o "Voltar atrás".
 - **Previsões antigas** (auditoria K-05): até 02/10 a previsão pedia a célula de terra (junto à costa, ~40 % menos vento). Os modelos do vento e da velocidade treinados com essas previsões ficam desviados: se o Pi já tiver algum, o mais seguro é tirar o `atual` desse modelo (`~/arlequin-dados/modelos/<nome>/atual`; volta a polar e a previsão em bruto) até haver saídas com a previsão nova (por decidir pelo Ivo).
 
-**Velas:** na página **Velas** do ecrã, toca no estado da grande e da genoa sempre que mudares. A AI precisa disto para aprender, e o ecrã lembra-te se o vento mudar muito.
+**Velas:** na página **Velas** do ecrã, toca no estado da grande e da genoa (as duas em rizos: inteira/toda, 1, 2, 3 rizos, arriada/enrolada) sempre que mudares, e em **Borboleta** quando fores com a grande num bordo e a genoa no outro. A bolina não se marca: o vento diz-a. A AI precisa disto para aprender, e o ecrã lembra-te se o vento mudar muito.
 
 ### Melhor rota (cálculo) (plugin `signalk-arlequin-rota`)
 

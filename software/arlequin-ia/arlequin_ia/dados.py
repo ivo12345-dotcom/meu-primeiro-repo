@@ -14,9 +14,12 @@ import pandas as pd
 
 NUMERICAS = ['lat', 'lon', 'proa', 'cog', 'sog', 'stw', 'tws', 'twa', 'twd', 'aws', 'awa', 'rajada',
              'adorno', 'caimento', 'pressao', 'rpm', 'litrosHora', 'grandeRizos', 'genoaPct',
-             'profundidade', 'soc', 'simulado', 'estavel', 'consumoMedido']
+             'profundidade', 'soc', 'simulado', 'estavel', 'consumoMedido', 'genoaRizos', 'borboleta']
 # A ordem é a das colunas da caixa negra (lib/tabela.js); as colunas novas acrescentam-se sempre no fim.
 # consumoMedido: 1 = litrosHora medido pelo MDI, 0 = estimado pelo plugin J1939, vazio = sem origem.
+# genoaRizos e borboleta (07/12/2026): a genoa em rizos (0 toda, 1, 2, 3, -1 enrolada) e 1 se ia em borboleta.
+# A genoaPct continua a ser a variável dos modelos: é a percentagem nominal dos rizos (100, 70, 50, 30, 0),
+# escrita pela caixa negra (signalk-arlequin-caixanegra/lib/velas.js).
 COLUNAS = ['t'] + NUMERICAS
 LISTAS_PREVISAO = ('tws', 'rajada', 'twd', 'ondas', 'periodo', 'ondasDir')
 
