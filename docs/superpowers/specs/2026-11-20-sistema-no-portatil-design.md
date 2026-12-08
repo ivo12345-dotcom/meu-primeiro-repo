@@ -2736,3 +2736,7 @@ caixa a fingir ou com os dados gravados da viagem):
   sozinha para o motor e as outras num banco só (2 × 96 AGM + 2 × 110 de ácido = 412 Ah). Serve
   como passo provisório; senões ditos: mistura de AGM com ácido, as de 110 são de arranque, e pede
   cabo grosso com fusíveis entre os dois sítios. Primeiro mede-se que grupo alimenta o quadro.
+- **Aviso do portátil provado no barco (08/12, 21:33).** O Ivo tirou o cabo da corrente: em 10 s a
+  barra deu "Portátil a bateria (100 %): vê o conversor", com o apito; ligado outra vez, o aviso saiu.
+  O Windows já está com o prazo a bateria em "Nunca" (lido pelo programa: 0). No mesmo dia, no barco,
+  as duas caixas a receber sem falhas e o vento do mostrador a chegar (3,8 nós a 141°).
