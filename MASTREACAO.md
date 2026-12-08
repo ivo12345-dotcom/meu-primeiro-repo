@@ -330,3 +330,13 @@ de popa é um cabo só** do topo à popa (não se divide; corrige o "por confirm
 Plano dado: espreitar pela calha; interior de EB até aos 6,5 %; depois os dois por igual, meia volta de
 cada vez, até aos 10 %, com o mastro direito de lado; voltar a medir exteriores e babystay. A seguir, a
 prova à bolina com 10 a 15 nós (o exterior de sotavento sem abanar). Valores finais: por registar.
+
+**Correção do mesmo dia (16:05).** O Ivo viu pela calha: o mastro está direito de lado. Guia seguido: Seldén
+"Hints and advice" 595-540-E (o PDF é dele, não vai para o repositório), páginas 35 e 36, a configuração
+do Arlequin: mastro de topo, um par de cruzetas direitas, um brandal interior à ré por bordo e babystay
+(vale para mastro pousado no convés); a régua de 2 m está na página 32. O manual pede 15 % nos exteriores
+e no estai de popa e **não dá número para os interiores**: servem para pôr o mastro direito. Os "10 a 12 %"
+da tabela acima eram regra minha e ficam sem efeito: com o mastro direito, os interiores não se apertam no
+cais. Afinam-se à vela: os exteriores só afrouxam por volta dos 20° de adornamento; se o meio do mastro
+fugir para sotavento mais de 5 mm, apertam-se os interiores por igual; repetir com a vela rizada. Para já
+só o estai de popa de 13 % para 15 %.
