@@ -340,3 +340,8 @@ da tabela acima eram regra minha e ficam sem efeito: com o mastro direito, os in
 cais. Afinam-se à vela: os exteriores só afrouxam por volta dos 20° de adornamento; se o meio do mastro
 fugir para sotavento mais de 5 mm, apertam-se os interiores por igual; repetir com a vela rizada. Para já
 só o estai de popa de 13 % para 15 %.
+
+**Valores finais de cais (08/12/2026, 16:30).** O estai de popa foi a 15 % (o esticador dele é o de
+manivelas rebatíveis: é preciso segurar o parafuso de cima com uma chave, senão roda com o corpo e torce
+o cabo). Medido depois: exterior BB 16,5 %, exterior EB 16 %, interiores sem mudança (6,5 % BB, 4,5 % EB),
+babystay 9 a 9,5 % (dois aparelhos). Mastro direito de lado. Falta a prova à vela (página 36 do guia).
