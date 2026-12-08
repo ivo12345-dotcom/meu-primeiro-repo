@@ -32,6 +32,14 @@ export function anguloBordo (rad) {
 }
 
 export const velocidade = (ms, casas = 1) => ok(ms) ? num(nos(ms), casas) : '—'
+
+// O rumo no fundo (o do GPS) só existe com o barco a andar: abaixo de meio nó o GPS treme e o rumo roda ao
+// acaso (08/12/2026, amarrado ao cais), por isso é um traço. Sem velocidade conhecida, mostra-se o que houver.
+const RUMO_FUNDO_MIN_NOS = 0.5
+export const rumoNoFundo = (cogRad, sogMs) => ok(sogMs) && nos(sogMs) < RUMO_FUNDO_MIN_NOS ? '—' : rumo(cogRad)
+
+// A percentagem da polar (0…1) por extenso. Amarrado em porto não há desempenho a medir: "parado", não "0 %".
+export const percPolar = (perc, amarrado = false) => amarrado ? 'parado' : ok(perc) ? `${num(perc * 100, 0)} %` : '—'
 export const distancia = (m, casas = 1) => ok(m) ? num(mn(m), casas) : '—'
 
 // "34 min", "3 h 05". Os minutos totais arredondam-se primeiro (auditoria M-36: dava "60 min" e "1 h 60").

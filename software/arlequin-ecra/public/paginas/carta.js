@@ -11,7 +11,7 @@
 import { mostradorVento } from '../lib/desenho.js'
 import { percentagem } from '../lib/polar.js'
 import { ZOOMS, ZOOM_PADRAO, CASA, zoomValido, mudarZoom, pedido, precisaPedir, endereco, desenharCarta } from '../lib/carta.js'
-import { tile, ventoTexto, tileGasoleo, motorResumo, linhaAlvo, proximoWp, proa, marcaMag, velocidade, distancia, duracao, num, rumo, anguloBordo, ok, esc } from './comum.js'
+import { tile, ventoTexto, tileGasoleo, motorResumo, linhaAlvo, proximoWp, proa, marcaMag, velocidade, distancia, duracao, num, rumo, rumoNoFundo, percPolar, anguloBordo, ok, esc } from './comum.js'
 
 const CHAVE_ZOOM = 'arlequin.carta.zoom'
 const TENTAR_MS = 10000 // depois de uma falha, a carta pede-se outra vez daqui a 10 s
@@ -90,10 +90,10 @@ export default {
 </div>
 <div class="g3">
   ${tile(`Proa${marcaMag(pr)}`, rumo(pr?.valor))}
-  ${tile('COG · SOG', `${rumo(ctx.v('navigation.courseOverGroundTrue'))} · ${velocidade(ctx.v('navigation.speedOverGround'))}`)}
+  ${tile('COG · SOG', `${rumoNoFundo(ctx.v('navigation.courseOverGroundTrue'), ctx.v('navigation.speedOverGround'))} · ${velocidade(ctx.v('navigation.speedOverGround'))}`)}
   ${tile('Fundo', `${num(ctx.v('environment.depth.belowTransducer'), 0)} m`)}
   ${tile('Vel. água', `${velocidade(stw)} nós`)}
-  ${tile('Polar', `<span class="amarelo">${ok(perc) ? num(perc * 100, 0) + ' %' : '—'}</span>`)}
+  ${tile('Polar', `<span class="amarelo">${percPolar(perc, ctx.amarradoEmPorto === true)}</span>`)}
   ${tile('Abatim.', `<span class="amarelo">${anguloBordo(ctx.v('navigation.leewayAngle'))}</span>`)}
 </div>
 <div class="tile"><div class="linha"><span class="lab">${wp.ativo ? esc(wp.nome) : 'Sem rota ativa'}</span><span>${wp.ativo ? `${distancia(wp.dist)} MN · ${duracao(wp.ttg)}` : ''}</span></div><div class="lab">${xteTxt}</div></div>

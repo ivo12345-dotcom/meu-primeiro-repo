@@ -75,3 +75,25 @@ test('litros por milha no ecrã', () => {
   assert.ok(Math.abs(litrosPorMilha(2.0, 5 * 1852 / 3600) - 0.4) < 1e-9)
   assert.equal(litrosPorMilha(2.0, 0.1), null)
 })
+
+// 08/12/2026, amarrado ao cais: o GPS treme (0,1 a 0,6 nós) e o "rumo no fundo" rodava ao acaso; e a polar
+// dizia "0 %" a um barco amarrado.
+test('rumo no fundo: abaixo de meio nó de GPS é um traço (o barco parado não tem rumo); sem velocidade, o que houver', () => {
+  const NO = 1852 / 3600
+  const R = 278 * Math.PI / 180
+  assert.equal(f.rumoNoFundo(R, 0.3 * NO), '—')
+  assert.equal(f.rumoNoFundo(R, 0), '—')
+  assert.equal(f.rumoNoFundo(R, 0.5 * NO), '278°')
+  assert.equal(f.rumoNoFundo(R, 5.2 * NO), '278°')
+  assert.equal(f.rumoNoFundo(R, null), '278°')
+  assert.equal(f.rumoNoFundo(null, 5.2 * NO), '—')
+})
+
+test('percentagem da polar: amarrado em porto diz "parado"; a navegar, a percentagem; sem contas, um traço', () => {
+  assert.equal(f.percPolar(0, true), 'parado')
+  assert.equal(f.percPolar(null, true), 'parado')
+  assert.equal(f.percPolar(0.92, false), '92 %')
+  assert.equal(f.percPolar(0, false), '0 %')
+  assert.equal(f.percPolar(null, false), '—')
+  assert.equal(f.percPolar(0.92), '92 %')
+})

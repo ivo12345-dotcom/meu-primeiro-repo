@@ -2301,7 +2301,9 @@ disso, os contactos ficam com a hora de alarme e ligam ao MRCC. Com pressa, carr
   partidas. Um cálculo antigo é recusado e o plano antigo fica. A rota do plano substituído apaga-se
   do SignalK (a de um plano terminado ou chegado fica até ao Ativar seguinte).
 - **Terminar** (pede confirmação: "Terminar o plano? Os contactos em terra recebem 'viagem
-  terminada, estou bem'"): fecha o plano e os avisos.
+  terminada, estou bem'"): fecha o plano e os avisos, e limpa o "próximo ponto" do ecrã (o rumo
+  que o SignalK guarda), se a rota ativa ainda for a do plano. A chegada faz o mesmo. A rota
+  gravada fica, como dito acima.
 - Com o plano ativo, o Leme fica limpo: só o **Recalcular** (sai o "Novo cálculo" e o texto do OpenCPN).
 - **Rota mudada no OpenCPN** (outra rota ativa, ou nenhuma, durante pelo menos 2 min: logo a seguir a
   um reinício a API de rumo pode ainda não ter a rota): o plano fica em pausa e o Leme mostra

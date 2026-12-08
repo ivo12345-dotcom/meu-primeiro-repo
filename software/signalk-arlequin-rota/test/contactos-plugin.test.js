@@ -1758,3 +1758,52 @@ test('F2b nota (decisão n.º 13): o 422 de "cálculo antigo" conta POR ALTERNAT
   assert.equal(plano(s).indice, 1)
   s.p.stop()
 })
+
+// 08/12/2026, no cais: o plano de Cascais estava "terminado" há dois dias e o ecrã ainda dizia "próximo ponto
+// WP6": o Terminar fechava o plano e deixava o rumo (a rota ativa) no servidor, que o guarda entre arranques.
+test('Terminar limpa o rumo do servidor (o "próximo ponto" não fica no ecrã); a rota gravada fica', async () => {
+  const s = await preparar()
+  await sair(s)
+  const href = plano(s).href
+  assert.equal(s.app.rotaAtiva, href)
+  assert.equal((await chamar(s.r.post['/plano-ativo/terminar'])).code, 200)
+  await s.p.rumoLimpo()
+  assert.equal(s.app.rotaAtiva, null)
+  assert.equal(s.app.limpezas, 1)
+  assert.ok(s.app.recursos.has(`routes/${href.split('/').pop()}`), 'a rota gravada fica (pode estar ativa no OpenCPN)')
+  s.p.stop()
+})
+
+test('Terminar não toca no rumo se a rota ativa já for outra (posta à mão noutro programa)', async () => {
+  const s = await preparar()
+  await sair(s)
+  s.app.rotaAtiva = '/resources/routes/outra-posta-a-mao'
+  assert.equal((await chamar(s.r.post['/plano-ativo/terminar'])).code, 200)
+  await s.p.rumoLimpo()
+  assert.equal(s.app.rotaAtiva, '/resources/routes/outra-posta-a-mao')
+  assert.equal(s.app.limpezas, 0)
+  s.p.stop()
+})
+
+test('a chegada ao destino também limpa o rumo', async () => {
+  const s = await preparar()
+  await sair(s)
+  await chegar(s)
+  assert.equal(s.p.planoAtivo().estado, 'chegado')
+  await s.p.rumoLimpo()
+  assert.equal(s.app.rotaAtiva, null)
+  assert.equal(s.app.limpezas, 1)
+  s.p.stop()
+})
+
+test('limpar o rumo falha (o servidor não responde): o Terminar fecha o plano na mesma e o erro vai ao registo', async () => {
+  const s = await preparar()
+  await sair(s)
+  s.app.clearDestination = async () => { throw new Error('sem resposta') }
+  const t = await chamar(s.r.post['/plano-ativo/terminar'])
+  assert.equal(t.code, 200)
+  await s.p.rumoLimpo()
+  assert.equal(plano(s).estado, 'terminado')
+  assert.ok(s.app.erros.some(e => /não limpei o rumo/.test(String(e))), s.app.erros.join(' | '))
+  s.p.stop()
+})

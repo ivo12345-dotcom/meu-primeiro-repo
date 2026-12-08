@@ -74,6 +74,8 @@ function appFalso ({ em = 'cascais' } = {}) {
   }
   app.activateRoute = async (dest) => { app.ativacoes.push(dest); app.rotaAtiva = dest.href }
   app.getCourse = async () => ({ activeRoute: app.rotaAtiva ? { href: app.rotaAtiva } : null })
+  app.limpezas = 0 // quantas vezes se limpou o rumo (o "próximo ponto" do servidor)
+  app.clearDestination = async () => { app.limpezas++; app.rotaAtiva = null }
   const p = caisDe(em)
   app.self['navigation.position'] = { latitude: p.lat, longitude: p.lon }
   app.self['electrical.batteries.servico.capacity.stateOfCharge'] = 0.9

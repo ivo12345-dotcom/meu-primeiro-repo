@@ -1034,7 +1034,10 @@ module.exports = function (app, deps = {}) {
     const afast = planoAtivo.afastamentoMaxMn
     if (!r.mudou && Number.isFinite(afast) && (afastGravado == null || afast - afastGravado >= SEGUIMENTO_MN)) gravarPlanoAtivo()
     // a chegada: "cheguei bem" aos contactos (uma vez: o plano fica fechado)
-    if (r.mudou === 'chegou') porMensagem('chegada', ct.textoChegada({ destino: planoAtivo.destino?.nome, chegou: Date.parse(planoAtivo.chegou), agora }), agora)
+    if (r.mudou === 'chegou') {
+      porMensagem('chegada', ct.textoChegada({ destino: planoAtivo.destino?.nome, chegou: Date.parse(planoAtivo.chegou), agora }), agora)
+      limparRumo(planoAtivo.href)
+    }
     if (r.mudou) gravarPlanoAtivo()
     if (!pa.aberto(planoAtivo) || planoAtivo.estado === 'pausado') {
       ultimo = null
@@ -1176,6 +1179,24 @@ module.exports = function (app, deps = {}) {
     if (typeof app.activateRoute === 'function') return comLimite(() => app.activateRoute({ href, pointIndex }))
     const r = await fetchFn(`http://localhost:${o.porta || 3000}/signalk/v2/api/vessels/self/navigation/course/activeRoute`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ href, pointIndex }), signal: AbortSignal.timeout(10000) })
     if (!r.ok) throw erroPt(`a API de rumo do SignalK respondeu ${r.status}`)
+  }
+  // Limpar o rumo do servidor quando o plano fecha (Terminar, chegada). 08/12/2026: o plano de Cascais estava
+  // terminado há dois dias e o ecrã ainda dizia "próximo ponto WP6" — o servidor guarda o rumo entre arranques.
+  // Só se a rota ativa ainda for a do plano (outra, posta à mão, não é nossa). A rota gravada fica, como antes
+  // (ver apagarRota). Não atrasa a resposta ao ecrã; um erro só vai ao registo.
+  let limpezaRumo = Promise.resolve()
+  function limparRumo (href) {
+    if (typeof href !== 'string' || !href) return
+    limpezaRumo = limpezaRumo.then(async () => {
+      try {
+        if (await hrefAtivo() !== href) return
+        if (typeof app.clearDestination === 'function') await comLimite(() => app.clearDestination())
+        else {
+          const r = await fetchFn(`http://localhost:${o?.porta || 3000}/signalk/v2/api/vessels/self/navigation/course`, { method: 'DELETE', signal: AbortSignal.timeout(10000) })
+          if (!r.ok) throw new Error(`o SignalK respondeu ${r.status}`)
+        }
+      } catch (e) { app.error(`não limpei o rumo do plano fechado: ${e?.message ?? e}`) }
+    })
   }
   // O ponto da rota a seguir à posição na rota (seguimento); sem ela, o 1.
   function pontoSeguinte (p) {
@@ -1692,6 +1713,7 @@ module.exports = function (app, deps = {}) {
       const agoraPos = leituraPosicao(agora)
       const posicao = agoraPos || ultimaPosicao
       planoAtivo = pa.terminar(planoAtivo, agora)
+      limparRumo(planoAtivo.href)
       const contactos = porMensagem('terminado', ct.textoTerminado({ posicao, posicaoEm: agoraPos ? null : ultimaPosicao?.t ?? null, agora }), agora)
       estAvisos = av.novoEstado()
       ultimo = null
@@ -1747,6 +1769,7 @@ module.exports = function (app, deps = {}) {
       if (!sug || typeof b.destino !== 'string' || b.destino !== sug.id) return res.status(409).json({ ok: false, erro: 'não há a sugestão de chegada a esse porto (o barco parado 30 min perto dele, com o plano em pausa)' })
       const agora = relogio()
       planoAtivo = pa.chegarA(planoAtivo, { id: sug.id, nome: sug.nome }, sug.desde, agora)
+      limparRumo(planoAtivo.href)
       memPlano = pa.novaMemoria()
       const contactos = porMensagem('chegada', ct.textoChegada({ destino: sug.nome, chegou: sug.desde, agora }), agora)
       estAvisos = av.novoEstado()
@@ -1771,6 +1794,7 @@ module.exports = function (app, deps = {}) {
   plugin.planoAtivo = () => planoAtivo
   plugin.acompanhamento = () => ultimo
   plugin.cicloNavegar = cicloNavegar
+  plugin.rumoLimpo = () => limpezaRumo // a limpeza do rumo em curso (testes)
 
   return plugin
 }

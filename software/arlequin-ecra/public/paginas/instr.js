@@ -9,7 +9,7 @@
 
 import { mostradorVento, polarSvg } from '../lib/desenho.js'
 import { percentagem, velocidadeAlvo } from '../lib/polar.js'
-import { ventoTexto, proa, marcaMag, velocidade, num, rumo, anguloBordo, graus, nos, ok, esc } from './comum.js'
+import { ventoTexto, proa, marcaMag, velocidade, num, rumo, rumoNoFundo, percPolar, anguloBordo, graus, nos, ok, esc } from './comum.js'
 import { hpa, celsius, hora } from '../lib/formato.js'
 import { motivo } from '../lib/erros.js'
 
@@ -71,11 +71,11 @@ export default {
 <div class="tile" style="flex:1;display:flex;flex-direction:column;">
   <div class="lab">Polar do Arlequin · vento real ${velocidade(tws, 0)} nós (estimada)</div>
   <div style="flex:1;min-height:0;">${polarSvg(ctx.polar, ok(tws) ? nos(tws) : 10, { twa, v: ok(alvo) ? nos(alvo) : null }, { twa, v: ok(stw) ? nos(stw) : null })}</div>
-  <div class="lab"><span class="amarelo">●</span> alvo ${velocidade(alvo)} nós · ○ real ${velocidade(stw)} nós · ${ok(perc) ? num(perc * 100, 0) + ' %' : '—'} da polar</div>
+  <div class="lab"><span class="amarelo">●</span> alvo ${velocidade(alvo)} nós · ○ real ${velocidade(stw)} nós · ${ctx.amarradoEmPorto === true ? percPolar(perc, true) : percPolar(perc) + ' da polar'}</div>
 </div>
 <div class="col estica" style="flex:1;">
   <div class="tile"><div class="lab">Velocidade no fundo (GPS)</div><div class="vvv amarelo">${velocidade(sog)}<span class="unidade"> nós</span></div>
-    <div class="lab">rumo no fundo ${rumo(cog)} · na água ${semSinal ? '— · <span class="atencao">roda sem sinal</span>' : velocidade(stw) + ' nós'}</div></div>
+    <div class="lab">rumo no fundo ${rumoNoFundo(cog, sog)} · na água ${semSinal ? '— · <span class="atencao">roda sem sinal</span>' : velocidade(stw) + ' nós'}</div></div>
   <div class="tile"><div class="lab">Proa${marcaMag(pr)} · fundo</div><div class="vv">${rumo(pr?.valor)} · ${num(ctx.v('environment.depth.belowTransducer'), 0)} m</div>
     <div class="lab">adorno ${ok(roll) ? anguloBordo(roll) : '—'} · abatimento ${anguloBordo(ctx.v('navigation.leewayAngle'))}</div>
     ${bussola(ctx)}</div>

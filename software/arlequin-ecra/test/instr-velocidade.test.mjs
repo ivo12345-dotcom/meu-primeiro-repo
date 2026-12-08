@@ -64,3 +64,17 @@ test('o desempenho (a percentagem da polar) passa para o bloco da polar', () => 
   assert.doesNotMatch(html, /<div class="lab">Desempenho<\/div>/)
   assert.match(html, /○ real 4,8 nós · — da polar/)
 })
+
+test('08/12, no cais: com o GPS a tremer (0,3 nós) o rumo no fundo é um traço; a velocidade continua a ver-se', () => {
+  const html = instr.render(ctx({ ...A_NAVEGAR, 'navigation.speedOverGround': 0.3 * NO, 'navigation.speedThroughWater': 0, 'arlequin.caixas.log.estado': 'parada' }))
+  assert.match(html, /<div class="vvv amarelo">0,3<span class="unidade"> nós<\/span>/)
+  assert.match(html, /rumo no fundo — · na água 0,0 nós/)
+  assert.doesNotMatch(html, /278°/)
+})
+
+test('08/12, amarrado em porto: a polar diz "parado" em vez de uma percentagem', () => {
+  const amarrado = { ...ctx({ ...A_NAVEGAR, 'navigation.speedOverGround': 0.2 * NO, 'navigation.speedThroughWater': 0, 'arlequin.caixas.log.estado': 'parada' }), amarradoEmPorto: true }
+  const html = instr.render(amarrado)
+  assert.match(html, /○ real 0,0 nós · parado<\/div>/)
+  assert.doesNotMatch(html, /da polar/)
+})

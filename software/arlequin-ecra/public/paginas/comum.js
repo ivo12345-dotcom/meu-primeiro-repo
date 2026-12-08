@@ -1,6 +1,6 @@
 // Blocos repetidos entre páginas.
 
-import { velocidade, distancia, duracao, num, rumo, anguloBordo, graus, nos } from '../lib/formato.js'
+import { velocidade, distancia, duracao, num, rumo, rumoNoFundo, percPolar, anguloBordo, graus, nos } from '../lib/formato.js'
 import { barra } from '../lib/desenho.js'
 import { esc, idade as haTempo } from '../lib/rota-texto.js'
 import { leituraCpa, semRumoTexto } from '../lib/ais.js'
@@ -147,4 +147,4 @@ export function proximoWp (ctx) {
   return { ativo: ok(dist), dist, rumoWp, xte, ttg, vmg, nome }
 }
 
-export { velocidade, distancia, duracao, num, rumo, anguloBordo, graus, nos, ok, esc }
+export { velocidade, distancia, duracao, num, rumo, rumoNoFundo, percPolar, anguloBordo, graus, nos, ok, esc }

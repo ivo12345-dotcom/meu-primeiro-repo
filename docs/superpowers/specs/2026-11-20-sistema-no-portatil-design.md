@@ -2740,3 +2740,9 @@ caixa a fingir ou com os dados gravados da viagem):
   barra deu "Portátil a bateria (100 %): vê o conversor", com o apito; ligado outra vez, o aviso saiu.
   O Windows já está com o prazo a bateria em "Nunca" (lido pelo programa: 0). No mesmo dia, no barco,
   as duas caixas a receber sem falhas e o vento do mostrador a chegar (3,8 nós a 141°).
+- **Três acertos do ecrã, do cais (08/12, noite).** (1) O "Terminar" e a chegada fechavam o plano e
+  deixavam o rumo no SignalK, que o guarda entre arranques: dois dias depois de Cascais o ecrã ainda
+  dizia "próximo ponto WP6". Agora limpam-no, se a rota ativa ainda for a do plano (a rota gravada
+  fica). (2) Abaixo de meio nó de GPS o "rumo no fundo" (Instrumentos) e o COG (Carta) são um traço:
+  no cais o GPS treme entre 0,1 e 0,6 nós e o rumo rodava ao acaso. (3) Amarrado em porto, a polar
+  diz "parado" em vez de "0 %".

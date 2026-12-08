@@ -281,3 +281,12 @@ test('página Carta: sem posição do GPS a carta fica centrada em Oeiras e di-l
   assert.equal(falha.pedidos.length, 1, 'não insiste de segundo a segundo')
   assert.match(h2, /Vento aparente/)
 })
+
+test('08/12, página Carta no cais: abaixo de meio nó o COG é um traço, e amarrado em porto a Polar diz "parado"', () => {
+  const { ctx } = contexto({ valores: { 'navigation.speedOverGround': 0.15 }, ctx: { amarradoEmPorto: true } })
+  const html = carta.render(ctx)
+  assert.match(html, /COG · SOG<\/div><div class="[^"]*">— · 0,3</)
+  assert.match(html, /Polar<\/div><div class="[^"]*"><span class="amarelo">parado<\/span>/)
+  const andar = carta.render(contexto().ctx)
+  assert.match(andar, /COG · SOG<\/div><div class="[^"]*">063° · 4,9</)
+})
