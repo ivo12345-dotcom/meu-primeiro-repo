@@ -312,3 +312,21 @@ enrola-se, e um estai de Dyneema que se solta ou cai não fere ninguém.
   na dela, sem ângulo nem roço. À frente, a caixa da driza da genoa tem também duas roldanas: uma para a
   genoa e outra para o foque de temporal (estai interior).
 - Registo completo por área: `OBRAS.md`.
+
+## Afinação de 08/12/2026 (medida pelo Ivo com tensiómetro, no cais)
+
+Configuração confirmada por ele: **um brandal exterior e um interior por bordo**, babystay, e o **estai
+de popa é um cabo só** do topo à popa (não se divide; corrige o "por confirmar" do início do ficheiro).
+
+| Cabo | Lido (% da rotura) | Alvo | O que se disse |
+|---|---|---|---|
+| Brandal exterior BB, 8 mm | 17 % | 15 a 20 %, iguais | bom, não mexer |
+| Brandal exterior EB, 8 mm | 18 % | idem | bom |
+| Brandal interior BB, 8 mm | 6,5 % | 10 a 12 %, iguais | frouxo |
+| Brandal interior EB, 8 mm | 4,5 % | idem | frouxo e desigual |
+| Babystay, 7 mm | 10 % | 8 a 12 % | bom |
+| Estai de popa, 8 mm | 13 % | ~15 % | bom; só mais uma volta se o estai de proa fizer barriga |
+
+Plano dado: espreitar pela calha; interior de EB até aos 6,5 %; depois os dois por igual, meia volta de
+cada vez, até aos 10 %, com o mastro direito de lado; voltar a medir exteriores e babystay. A seguir, a
+prova à bolina com 10 a 15 nós (o exterior de sotavento sem abanar). Valores finais: por registar.
