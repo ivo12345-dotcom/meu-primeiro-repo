@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { lerPolar, velocidadeAlvo, percentagem, angulosOtimos } from '../public/lib/polar.js'
+import { lerPolar, velocidadeAlvo, percentagem, angulosOtimos, anguloAparente, melhoresAngulos } from '../public/lib/polar.js'
 
 const csv = readFileSync(new URL('../public/polar-arlequin.csv', import.meta.url), 'utf8')
 const NO = 1852 / 3600
@@ -47,4 +47,30 @@ test('ângulos ótimos de VMG para 14 nós', () => {
   assert.ok(bolina >= 42 && bolina <= 55, `bolina ${bolina}`)
   assert.ok(popa >= 140 && popa <= 180, `popa ${popa}`)
   assert.ok(a.vmgBolina > 4 * NO)
+})
+
+// 09/12/2026, com o piloto a chegar: o piloto segura o ângulo ao vento que o mostrador dá (o aparente); a polar
+// fala em vento real. O ecrã diz os dois: o melhor ângulo real e o que o mostrador mostra nesse ângulo.
+test('ângulo aparente: o vento que o barco faz ao andar puxa o vento para a proa', () => {
+  // 10 nós a 90° com o barco a 10 nós: o aparente vem a 45°
+  assert.ok(Math.abs(anguloAparente(rad(90), 10 * NO, 10 * NO) - rad(45)) < 1e-9)
+  // parado, o aparente é o real; por bombordo o sinal mantém-se
+  assert.ok(Math.abs(anguloAparente(rad(60), 10 * NO, 0) - rad(60)) < 1e-9)
+  assert.ok(Math.abs(anguloAparente(rad(-90), 10 * NO, 10 * NO) + rad(45)) < 1e-9)
+  assert.equal(anguloAparente(null, 10 * NO, 1), null)
+})
+
+test('melhores ângulos com 10 nós: bolina 42° real (28° no mostrador), popa 168° real (160° no mostrador)', () => {
+  const p = lerPolar(csv)
+  const m = melhoresAngulos(p, 10 * NO)
+  const g = (r) => Math.round(r * 180 / Math.PI)
+  assert.deepEqual([g(m.bolina.real), g(m.bolina.aparente), g(m.popa.real), g(m.popa.aparente)], [42, 28, 168, 160])
+})
+
+test('melhores ângulos: com vento abaixo da tabela (menos de 6 nós) a polar não sabe: null; sem polar ou sem vento, null', () => {
+  const p = lerPolar(csv)
+  assert.equal(melhoresAngulos(p, 4 * NO), null)
+  assert.equal(melhoresAngulos(p, null), null)
+  assert.equal(melhoresAngulos(null, 10 * NO), null)
+  assert.notEqual(melhoresAngulos(p, 6 * NO), null)
 })

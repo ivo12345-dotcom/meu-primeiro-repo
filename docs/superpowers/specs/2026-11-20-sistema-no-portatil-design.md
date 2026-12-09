@@ -2746,3 +2746,8 @@ caixa a fingir ou com os dados gravados da viagem):
   fica). (2) Abaixo de meio nó de GPS o "rumo no fundo" (Instrumentos) e o COG (Carta) são um traço:
   no cais o GPS treme entre 0,1 e 0,6 nós e o rumo rodava ao acaso. (3) Amarrado em porto, a polar
   diz "parado" em vez de "0 %".
+- **Melhor ângulo ao vento no ecrã (09/12).** Instrumentos: por baixo da polar, o melhor ângulo de bolina
+  e de popa, em vento real e "no mostrador" (o aparente à velocidade da polar, o que o piloto segura).
+  Leme: a bolina ótima diz também o ângulo do mostrador. Abaixo de 6 nós de vento real a polar não dá
+  número. Pormenores em `PILOTO-AUTOMATICO.md`, "Chegada e montagem". No barco nesse dia: caixas a
+  receber, vento a chegar, GPS do AIS sem chegar ao portátil (nem o cabo USB nem a rede dele à vista).

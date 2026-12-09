@@ -158,7 +158,13 @@ A velocidade não é obrigatória (o piloto governa sem ela; com ela governa mel
 quando ele estiver na mesma rede.
 
 **O "melhor ângulo":** o piloto mantém o ângulo que se lhe der; quem sabe qual rende mais para o destino é o
-nosso programa (a polar). **Por fazer:** o ecrã dizer o ângulo ao vento recomendado e quando compensa virar.
+nosso programa (a polar). **Feito a 09/12:** nos Instrumentos, por baixo da polar, "melhor bolina 42° ao
+vento real · 28° no mostrador" e o mesmo para a popa. O número "no mostrador" é o ângulo aparente à velocidade
+da polar: é o que o mostrador do vento mostra e o que o piloto segura (por omissão usa o aparente). Com menos
+de 6 nós de vento real a polar não chega lá e o ecrã diz isso em vez de dar um número. Quando virar já estava
+no Leme (com uma rota ativa e o ponto contra o vento: os dois bordos e "VIRA AGORA"); passou a dizer também
+o ângulo do mostrador. De popa a polar (estimada) dá menos de 5 % de ganho em andar aos bordos: não se
+aconselha cambar. A polar é estimada: os ângulos acertam-se quando houver polar medida.
 
 **O que se prepara antes de a caixa chegar** (do caderno do eletricista e do manual do EV-1, documento 87472):
 - No quadro, dois circuitos das baterias de serviço: **10 A** para a caixa de controlo (ACU-100), cabo de

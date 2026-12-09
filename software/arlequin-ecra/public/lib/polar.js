@@ -75,3 +75,21 @@ export function angulosOtimos (p, twsMs) {
     vmgPopa: popa.vmg * NO
   }
 }
+
+// O ângulo do vento aparente (rad, com o sinal do real) para um ângulo de vento real, a velocidade do vento
+// real e a do barco: ao real soma-se o vento que o barco faz ao andar para a frente.
+export function anguloAparente (twaRad, twsMs, vMs) {
+  if (![twaRad, twsMs, vMs].every(x => typeof x === 'number' && Number.isFinite(x))) return null
+  return Math.atan2(twsMs * Math.sin(twaRad), twsMs * Math.cos(twaRad) + vMs)
+}
+
+// Os melhores ângulos ao vento para este vento real, de bolina e de popa: o real (o da polar) e o aparente
+// à velocidade da polar (o que o mostrador do vento mostra, e o que o piloto segura no modo de vento).
+// null sem polar, sem vento, ou com o vento abaixo da primeira coluna da tabela (aí a polar não sabe: a
+// conta prende-se à coluna dos 6 nós e daria um barco a andar mais do que o vento).
+export function melhoresAngulos (p, twsMs) {
+  if (!p || typeof twsMs !== 'number' || !Number.isFinite(twsMs) || twsMs / NO < p.tws[0] - 1e-9) return null
+  const a = angulosOtimos(p, twsMs)
+  const com = (real) => ({ real, aparente: anguloAparente(real, twsMs, velocidadeAlvo(p, real, twsMs)) })
+  return { bolina: com(a.bolina), popa: com(a.popa), minimoNos: p.tws[0] }
+}

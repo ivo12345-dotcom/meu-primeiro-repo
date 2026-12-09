@@ -8,7 +8,7 @@
 // o cabo.
 
 import { mostradorVento, polarSvg } from '../lib/desenho.js'
-import { percentagem, velocidadeAlvo } from '../lib/polar.js'
+import { percentagem, velocidadeAlvo, melhoresAngulos } from '../lib/polar.js'
 import { ventoTexto, proa, marcaMag, velocidade, num, rumo, rumoNoFundo, percPolar, anguloBordo, graus, nos, ok, esc } from './comum.js'
 import { hpa, celsius, hora } from '../lib/formato.js'
 import { motivo } from '../lib/erros.js'
@@ -54,6 +54,13 @@ export default {
     const doBarco = ok(stw) ? stw : ok(sog) ? sog : null
     const vmg = ok(doBarco) && ok(twa) ? doBarco * Math.cos(twa) : null
     const marcaGps = vmgPeloGps && ok(vmg) ? ' (pelo GPS)' : ''
+    // os melhores ângulos ao vento (09/12, com o piloto): o real e o que o mostrador mostra nesse ângulo
+    const melhor = ctx.polar && ok(tws) ? melhoresAngulos(ctx.polar, tws) : null
+    const g0 = (r) => num(Math.abs(graus(r)), 0) + '°'
+    const linhaMelhor = !ctx.polar || !ok(tws) ? ''
+      : !melhor ? `<div class="lab">vento fraco (menos de ${num(ctx.polar.tws[0], 0)} nós): a polar não dá o melhor ângulo</div>`
+        : `<div class="lab">melhor bolina <b>${g0(melhor.bolina.real)}</b> ao vento real · <b>${g0(melhor.bolina.aparente)}</b> no mostrador</div>
+  <div class="lab">melhor popa <b>${g0(melhor.popa.real)}</b> ao vento real · <b>${g0(melhor.popa.aparente)}</b> no mostrador</div>`
     const roll = ctx.v('navigation.attitude')?.roll
     const cur = ctx.v('environment.current')
     const p = ctx.v('environment.outside.pressure')
@@ -72,6 +79,7 @@ export default {
   <div class="lab">Polar do Arlequin · vento real ${velocidade(tws, 0)} nós (estimada)</div>
   <div style="flex:1;min-height:0;">${polarSvg(ctx.polar, ok(tws) ? nos(tws) : 10, { twa, v: ok(alvo) ? nos(alvo) : null }, { twa, v: ok(stw) ? nos(stw) : null })}</div>
   <div class="lab"><span class="amarelo">●</span> alvo ${velocidade(alvo)} nós · ○ real ${velocidade(stw)} nós · ${ctx.amarradoEmPorto === true ? percPolar(perc, true) : percPolar(perc) + ' da polar'}</div>
+  ${linhaMelhor}
 </div>
 <div class="col estica" style="flex:1;">
   <div class="tile"><div class="lab">Velocidade no fundo (GPS)</div><div class="vvv amarelo">${velocidade(sog)}<span class="unidade"> nós</span></div>

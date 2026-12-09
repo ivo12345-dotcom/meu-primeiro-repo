@@ -6,7 +6,7 @@
 // OpenCPN" saiu, auditoria M-40: a página calcula a rota.) Pausado sem
 // rota ativa: "a rota do plano já não está ativa" (não a espera pelo rumo).
 
-import { angulosOtimos } from '../../lib/polar.js'
+import { angulosOtimos, melhoresAngulos } from '../../lib/polar.js'
 import { correcaoLeme, bordejo } from '../../lib/rumo.js'
 import { barraXte } from '../../lib/desenho.js'
 import { proximoWp, proa as proaDe, marcaMag, velocidade, distancia, duracao, rumo, num, graus, ok } from '../comum.js'
@@ -50,13 +50,15 @@ ${comPlano ? '' : `<div class="acoes">${NOVO}</div>`}</div></div>`
     let bordos = ''
     if (ctx.polar && ok(twd) && ok(tws) && ok(wp.rumoWp)) {
       const ang = angulosOtimos(ctx.polar, tws)
+      // o que o mostrador do vento mostra na bolina ótima (o que o piloto segura); com vento fraco a polar não sabe
+      const noMostrador = melhoresAngulos(ctx.polar, tws)?.bolina.aparente
       const b = bordejo({ rumoWp: wp.rumoWp, direcaoVento: twd, anguloBolina: ang.bolina, proa })
       if (b.contraVento) {
         const atual = b.bordoAtual === 'BB' ? b.amuraBB : b.amuraEB
         const outro = b.bordoAtual === 'BB' ? b.amuraEB : b.amuraBB
         alvo = b.virar ? outro : atual
         bordos = `<div class="tile ${b.virar ? 'perigo' : ''}" style="font-size:1.3rem;">
-<div class="lab">WP contra o vento · bolina ótima ${num(graus(ang.bolina), 0)}° do vento real</div>
+<div class="lab">WP contra o vento · bolina ótima ${num(graus(ang.bolina), 0)}° do vento real${ok(noMostrador) ? ` · ${num(graus(noMostrador), 0)}° no mostrador` : ''}</div>
 <div class="linha"><span>Amurado a EB: <b>${rumo(b.amuraEB)}</b></span><span>Amurado a BB: <b>${rumo(b.amuraBB)}</b></span></div>
 <div class="vv" style="margin-top:.3rem;">${b.virar ? 'VIRA AGORA — chegaste à layline' : `Continua amurado a ${b.bordoAtual}; vira na layline`}</div></div>`
       }

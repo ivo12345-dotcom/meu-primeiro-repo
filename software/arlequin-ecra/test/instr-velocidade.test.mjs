@@ -4,6 +4,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import instr from '../public/paginas/instr.js'
+import { readFileSync } from 'node:fs'
+import { lerPolar } from '../public/lib/polar.js'
 
 const NO = 1852 / 3600
 const GRAU = Math.PI / 180
@@ -77,4 +79,23 @@ test('08/12, amarrado em porto: a polar diz "parado" em vez de uma percentagem',
   const html = instr.render(amarrado)
   assert.match(html, /○ real 0,0 nós · parado<\/div>/)
   assert.doesNotMatch(html, /da polar/)
+})
+
+const POLAR = lerPolar(readFileSync(new URL('../public/polar-arlequin.csv', import.meta.url), 'utf8'))
+
+test('09/12: a polar diz o melhor ângulo de bolina e de popa, em vento real e como o mostrador o mostra (o que o piloto segura)', () => {
+  const html = instr.render({ ...ctx({ ...A_NAVEGAR, 'environment.wind.speedTrue': 10 * NO }), polar: POLAR })
+  assert.match(html, /melhor bolina <b>42°<\/b> ao vento real · <b>28°<\/b> no mostrador/)
+  assert.match(html, /melhor popa <b>168°<\/b> ao vento real · <b>160°<\/b> no mostrador/)
+})
+
+test('09/12: com menos de 6 nós de vento real a polar não chega lá: diz-se, sem números inventados', () => {
+  const html = instr.render({ ...ctx({ ...A_NAVEGAR, 'environment.wind.speedTrue': 3 * NO }), polar: POLAR })
+  assert.match(html, /vento fraco \(menos de 6 nós\): a polar não dá o melhor ângulo/)
+  assert.doesNotMatch(html, /no mostrador/)
+})
+
+test('09/12: sem vento real (ou sem polar) a linha dos melhores ângulos não aparece', () => {
+  assert.doesNotMatch(instr.render(ctx(A_NAVEGAR)), /melhor bolina|vento fraco/)
+  assert.doesNotMatch(instr.render({ ...ctx({ ...A_NAVEGAR, 'environment.wind.speedTrue': null }), polar: POLAR }), /melhor bolina|vento fraco/)
 })
