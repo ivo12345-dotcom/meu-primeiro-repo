@@ -199,6 +199,36 @@ ela e não existe). O leme vira mais para bombordo do que para estibordo (dito p
 dá, o piloto não vê o GPS); experimentar o Auto a motor em mar aberto. O modo de vento diz "No Wind
 Data" até haver ponte do vento.
 
+### Primeira saída com o piloto (09/12/2026, fim da tarde, no Tejo)
+
+- **Bússola do piloto:** acertou-se sozinha com as voltas (apitou e deu o acerto por feito), mesmo sem
+  receber GPS. Contra a bússola da roda: 107 no comando, 110 na roda, num rumo; a oeste a diferença é
+  outra (dito pelo Ivo). Como muda com o rumo, **não se mexe no "Desvio bússola"**. Repetir com calma
+  noutra saída, em três ou quatro rumos.
+- **A nossa bússola (caixa 1):** ficou em confiança 0 ao fim de umas cinco voltas. Provado: a caixa
+  recebe e o sensor mede o movimento. Por provar: se precisa de ser rodada à mão para todos os lados.
+- **Roda do log:** zero com o GPS a dar 3,4 nós (o problema que já se conhecia).
+
+### Ligar o nosso sistema ao piloto (proposta de 09/12, por decidir pelo Ivo)
+
+Uma só peça nova, uma **ponte** entre o portátil e a rede do piloto, a ler e a escrever.
+
+- **Vai para o piloto:** vento (modo de vento), GPS, e o próximo ponto da rota ativa (modo de rota).
+- **Vem do piloto:** a proa da bússola dele (passa a ser a proa do sistema; a nossa fica de reserva),
+  o estado (Standby, Auto, Vento, Rota) e os alarmes.
+- **Regra:** o nosso sistema só dá dados ao piloto. Nunca engata, desengata nem muda o rumo: isso é
+  sempre à mão, no comando.
+- **Duas maneiras de fazer a ponte:** comprada (adaptador USB para a rede do piloto, uns 200 a 250 €,
+  preço por confirmar; recomendada, porque separa a eletricidade do portátil da rede de quem governa
+  e é peça ensaiada) ou feita por nós (o módulo de linha que sobrou da caixa 2 metido na caixa 1, com
+  três fios de um cabo do piloto: branco, azul e preto, nunca o vermelho; tira-se a resistência de
+  120 Ω do módulo; 0 €). A peça só de vento que se pensou antes fica sem efeito: pelo mesmo dinheiro
+  a ponte USB leva tudo nos dois sentidos.
+- **Na rede do piloto** é precisa uma ficha branca livre; se não sobrar, mais um T.
+- **No programa:** proa pelo piloto; estado do piloto verdadeiro no ecrã; alarmes do piloto no ecrã;
+  rota ativa enviada ao piloto; rever a regra das horas ao leme na melhor rota. Só se ensaia com a
+  ponte montada.
+
 **O que se prepara antes de a caixa chegar** (do caderno do eletricista e do manual do EV-1, documento 87472):
 - No quadro, dois circuitos das baterias de serviço: **10 A** para a caixa de controlo (ACU-100), cabo de
   2,5 mm², e **3 A** só para a rede (o ACU-100 não a alimenta; a Raymarine pede no máximo 5 A nesse fio).
