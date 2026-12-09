@@ -9,13 +9,15 @@
 //   $AQO  o estado das ordens do motor (a caixa 2 manda-o pelo rádio e a caixa 1 passa-o)
 //   $AQR  a resposta de uma caixa a um comando ($AQC) do portátil
 //   $AQP  o barómetro da caixa 1: os bytes do sensor tal como ela os leu (as contas: lib/barometro.js)
+//   $AQN  uma trama da rede do piloto (SeaTalk ng), nos dois sentidos: o identificador e os bytes (lib/rede.js)
 // As linhas $AQ levam a soma do NMEA 0183 (ou-exclusivo do que está entre o $ e o *); a do motor leva
 // o ou-exclusivo de tudo o que está antes do *. Sem a soma certa uma linha não vale. Campos a mais
 // no fim ignoram-se, para a linguagem poder crescer; campos a menos ou fora dos limites invalidam a
 // linha inteira: daqui nunca sai um valor de uma linha estragada.
 // O batimento da caixa 1 pode trazer três campos a mais: o estado do sensor (0 a medir, 1 a arrancar,
 // 2 calado e a tentar o RST, 3 não volta, 4 a fingir), o motivo do último arranque da placa e os
-// toques no RST desde o arranque.
+// toques no RST desde o arranque. Desde o programa 0.5.0 traz mais um: o modo da rede do piloto (0 desligada,
+// 1 só escuta, 2 escuta e escreve).
 
 const BAUD = 460800
 const MAX_LINHA = 200
@@ -74,6 +76,8 @@ function batimento (c) {
     const arranque = inteiro(c[8], 0, 255)
     const rsts = inteiro(c[9], 0, U32)
     if (sensor !== null && arranque !== null && rsts !== null) Object.assign(b, { sensor, arranque, rsts })
+    const rede = c.length >= 11 ? inteiro(c[10], 0, 2) : null
+    if (rede !== null) b.rede = rede
   }
   return b
 }
@@ -144,6 +148,15 @@ function barometro (c) {
   return { tipo: 'barometro', n, chip, calib1: c[3].toUpperCase(), calib2: c[4].toUpperCase(), dados: c[5].toUpperCase() }
 }
 
+// $AQN,<identificador, 8 letras em hexadecimal>,<até 8 bytes em hexadecimal>: uma trama da rede do piloto.
+const REDE_ID = /^[0-9A-Fa-f]{8}$/
+const REDE_DADOS = /^(?:[0-9A-Fa-f]{2}){0,8}$/
+function rede (c) {
+  if (typeof c[1] !== 'string' || typeof c[2] !== 'string' || !REDE_ID.test(c[1]) || !REDE_DADOS.test(c[2])) return null
+  const id = parseInt(c[1], 16)
+  if (id > 0x1FFFFFFF) return null
+  return { tipo: 'rede', id, dados: c[2].toUpperCase() }
+}
 // $AQR,<comando>,<resultado>: o resultado é o resto da linha (pode trazer vírgulas).
 function resposta (c) {
   if (c.length < 3 || !COMANDO.test(c[1])) return null
@@ -172,6 +185,7 @@ function ler (linha) {
   if (c[0] === 'AQO') return ordens(c)
   if (c[0] === 'AQR') return resposta(c)
   if (c[0] === 'AQP') return barometro(c)
+  if (c[0] === 'AQN') return rede(c)
   if (/^[A-Z]{2}MWV$/.test(c[0])) return vento(c)
   return null
 }

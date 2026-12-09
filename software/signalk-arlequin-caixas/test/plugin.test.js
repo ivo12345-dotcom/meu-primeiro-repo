@@ -509,6 +509,8 @@ test('K-11: as leituras registam-se readonly e as ordens do motor readwrite', ()
   assert.deepEqual(registos, [
     { m: 'GET', k: '/estado', nivel: 'readonly', h: 'function' },
     { m: 'GET', k: '/motor', nivel: 'readonly', h: 'function' },
+    { m: 'GET', k: '/piloto', nivel: 'readonly', h: 'function' },
+    { m: 'POST', k: '/piloto/tecla', nivel: 'readwrite', h: 'function' },
     { m: 'POST', k: '/motor/ligar', nivel: 'readwrite', h: 'function' },
     { m: 'POST', k: '/motor/parar', nivel: 'readwrite', h: 'function' },
     { m: 'POST', k: '/bussola/guardar', nivel: 'readwrite', h: 'function' } // guardar o acerto da bússola (06/12/2026)
@@ -521,6 +523,7 @@ test('a configuração: os valores por omissão do desenho', () => {
   assert.deepEqual(omissao, {
     porta: 'auto',
     portaB330: 'auto',
+    redePiloto: 'desligada', // desligada até o módulo estar ligado à caixa 1 e ao cabo do piloto (09/12/2026)
     ensaio: false,
     motorASeco: false,
     barometro: false, // desligado até o sensor estar ligado à caixa 1 (05/12/2026)

@@ -36,8 +36,9 @@ function appFalso () {
 
 // O plugin a correr com a porta aberta. → { app, f (aoLinha, enviadas), p }
 // comEsperas: o relógio do teste manda também nos setTimeout (os prazos das perguntas à caixa)
-function arrancar (t, opcoes = {}, { comEsperas = false } = {}) {
-  t.mock.timers.enable({ apis: comEsperas ? ['setInterval', 'setTimeout', 'Date'] : ['setInterval', 'Date'], now: AGORA })
+// abrirRede: a rede do piloto a fingir (lib/rede.js); jaComRelogio: o relógio do teste já está ligado
+function arrancar (t, opcoes = {}, { comEsperas = false, abrirRede, jaComRelogio = false } = {}) {
+  if (!jaComRelogio) t.mock.timers.enable({ apis: comEsperas ? ['setInterval', 'setTimeout', 'Date'] : ['setInterval', 'Date'], now: AGORA })
   const app = appFalso()
   const f = { aoLinha: null, aoEstado: null, enviadas: [] }
   const abrirFonte = ({ aoLinha, aoEstado }) => {
@@ -46,7 +47,8 @@ function arrancar (t, opcoes = {}, { comEsperas = false } = {}) {
     return { fechar () {}, enviar (linha) { f.enviadas.push(linha); return true } }
   }
   const abrirB330 = () => ({ fechar () {}, estado: () => ({ desligado: true }) })
-  const p = criar(app, { abrirFonte, abrirB330, lerChave: () => null })
+  const semRede = () => ({ aoTrama () {}, aoBatimento () {}, fechar () {}, estado: () => ({ modo: 'desligada' }) })
+  const p = criar(app, { abrirFonte, abrirB330, abrirRede: abrirRede || semRede, lerChave: () => null })
   p.start(opcoes)
   f.aoEstado({ aberta: true, nome: 'COM7' })
   return { app, f, p }

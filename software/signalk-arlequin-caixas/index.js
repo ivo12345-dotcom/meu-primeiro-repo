@@ -82,6 +82,7 @@ const { abrirB330: abrirB330Verdadeiro } = require('./lib/b330')
 const { novasOrdens } = require('./lib/ordens')
 const { LIGAR, PARAR, lerChave: lerChaveVerdadeira } = require('./lib/assinatura')
 const barometro = require('./lib/barometro')
+const { abrirRede: abrirRedeVerdadeira, ordemDoPiloto, MODOS: MODOS_DA_REDE } = require('./lib/rede')
 
 const VELHO = 5000 // uma linha mais velha do que isto já não vale
 const PASSO = 500 // ms: a atitude sai a cada passo, o resto de dois em dois
@@ -105,6 +106,7 @@ const DIZER = { 'a-receber': 'a receber', 'sem-ligacao': 'sem ligação' }
 const POR_OMISSAO = {
   porta: 'auto',
   portaB330: 'auto',
+  redePiloto: 'desligada',
   ensaio: false,
   motorASeco: false,
   barometro: false,
@@ -128,6 +130,9 @@ const numero = (v) => (Number.isFinite(v) ? v : null)
 // Um pedido de mexer no motor só vale vindo da página que este servidor serviu: uma página de outro sítio,
 // aberta no mesmo browser, podia mandá-lo sem ninguém ver. O browser diz sempre de onde vem um POST (o
 // cabeçalho Origin); um programa do portátil, como os ensaios, não o manda, e passa.
+const TECLAS_DO_PILOTO = ['-10', '-1', '+1', '+10', 'standby']
+const ENTRE_TECLAS = 150 // ms: o mínimo entre duas teclas de rumo seguidas
+
 function mesmaOrigem (req) {
   const origem = req.headers?.origin
   if (!origem) return true
@@ -140,7 +145,7 @@ function mesmaOrigem (req) {
 
 // deps (só para os testes): abrirFonte (o de lib/fonte.js), abrirB330 (o de lib/b330.js) e lerChave (o
 // de lib/assinatura.js: a chave do motor que está no ficheiro deste portátil, ou null).
-module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 = abrirB330Verdadeiro, lerChave = lerChaveVerdadeira } = {}) {
+module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 = abrirB330Verdadeiro, abrirRede = abrirRedeVerdadeira, lerChave = lerChaveVerdadeira } = {}) {
   const plugin = {
     id: 'signalk-arlequin-caixas',
     name: 'Arlequin · caixas',
@@ -153,6 +158,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     properties: {
       porta: { type: 'string', title: 'Porta da caixa 1: "auto" (procura-a sozinho), o nome de uma porta (COM7) ou tcp://máquina:porta (a caixa a fingir)', default: POR_OMISSAO.porta },
       portaB330: { type: 'string', title: 'Porta do B330 (AIS e GPS): "auto" (procura-o sozinho), o nome de uma porta (COM5), tcp://máquina:porta ou "desligada"', default: POR_OMISSAO.portaB330 },
+      redePiloto: { type: 'string', title: 'Rede do piloto automático (o módulo de linha da caixa 1 ligado ao cabo do piloto): "desligada" (a caixa não mexe nesses pinos), "escuta" (só ouve) ou "escreve" (ouve e escreve: vento, GPS e rota para o piloto, e as teclas do ecrã)', enum: Object.keys(MODOS_DA_REDE), default: POR_OMISSAO.redePiloto },
       ensaio: { type: 'boolean', title: 'Ensaio: marca tudo como simulado (em casa, com a caixa verdadeira), para não ensinar a AI', default: POR_OMISSAO.ensaio },
       motorASeco: { type: 'boolean', title: 'Motor: as ordens de LIGAR e PARAR vão a seco (a caixa do motor faz as contas todas sem dar corrente aos relés)', default: POR_OMISSAO.motorASeco },
       barometro: { type: 'boolean', title: 'Barómetro: a caixa 1 tem o sensor de pressão ligado (3V3, GND, D32 e D33). Desligado, a caixa não mexe nesses pinos', default: POR_OMISSAO.barometro },
@@ -194,6 +200,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let aCorrer = false
   let fonte = null
   let b330 = null
+  let rede = null // a rede do piloto pela caixa 1 (lib/rede.js)
+  let ultimaTecla = -Infinity
   let temporizador = null
   let montagem = null // os eixos do barco no referencial do sensor
   let porta, estadoCaixas, avaliado, info
@@ -256,6 +264,26 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
 
   // O que o estado do plugin diz do B330: onde está, ou porque não está (nada, se estiver desligado).
   const doB330 = () => (b330 ? b330.estado() : { desligado: true })
+  // A rede do piloto: como está, e porque é que uma ordem ao piloto não pode sair ('' se pode).
+  const daRede = () => (rede ? rede.estado() : { modo: 'desligada' })
+  function porqueNaoPiloto (e = daRede()) {
+    if (e.modo === 'desligada') return 'A ligação ao piloto está desligada na configuração'
+    if (e.modo === 'escuta') return 'A ligação ao piloto está só em escuta: daqui não se manda nada'
+    if (e.modoDaCaixa !== MODOS_DA_REDE.escreve) return 'A caixa 1 ainda não pôs a rede do piloto a escrever'
+    if (!(e.clientes > 0)) return 'O servidor não está ligado à rede do piloto'
+    if (!e.aOuvir) return 'Na rede do piloto não se ouve nada: o piloto está ligado?'
+    if (!Number.isInteger(e.piloto)) return 'Ainda não apareceu o piloto na rede'
+    if (!Number.isInteger(e.nosso)) return 'O servidor ainda não tem endereço na rede do piloto'
+    return ''
+  }
+  const ligacaoDoPiloto = () => { const porque = porqueNaoPiloto(); return { pode: porque === '', porque } }
+  function dizerRede () {
+    const e = daRede()
+    if (e.modo === 'desligada') return ''
+    if (e.modo === 'escuta') return ` · piloto: ${e.aOuvir ? 'só a ouvir' : 'em escuta, mas não se ouve nada'}`
+    const porque = porqueNaoPiloto(e)
+    return ` · piloto: ${porque === '' ? 'a ouvir e a escrever' : porque}`
+  }
   function dizerB330 () {
     const e = doB330()
     if (e.desligado) return ''
@@ -341,6 +369,9 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       if (l.tipo === 'batimento') {
         estadoCaixas = anotarBatimento(estadoCaixas, l, agora)
         info[l.caixa] = { fw: l.fw, perdidos: l.perdidos, rssi: l.rssi, arranque: l.arranque ?? null, rsts: l.rsts ?? null }
+        if (rede) rede.aoBatimento(l)
+      } else if (l.tipo === 'rede') {
+        if (rede) rede.aoTrama(l, agora)
       } else if (l.tipo === 'log') {
         log = contas.juntarLog(log, l)
         logVisto = agora
@@ -565,13 +596,14 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       )
       if (viva1 && calado) dizBarometro = ` · barómetro: ${(baroResposta && barometro.dizerResposta(baroResposta)) || 'à espera da primeira leitura'}`
     }
+    valores.push({ path: 'arlequin.piloto.ligacao', value: ligacaoDoPiloto() })
     enviar(valores)
 
     if (!viva1) {
       app.setPluginError(`Sem a caixa dos instrumentos: ${c1.motivo}${dizerB330()}`)
     } else {
       app.setPluginStatus(`${porta.nome || o.porta} · caixa 1 ${DIZER[c1.estado]} · caixa 2 ${DIZER[c2.estado]} · ${nLinhas} linhas · ` +
-        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${roda.diz === 'sem-sinal' ? ' · roda do log sem sinal (parada com o barco a andar pelo GPS)' : ''}${realPor === 'gps' ? ' · vento real pelo GPS' : ''}${dizBarometro}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}`)
+        `${invalidas} inválidas · ${faltam} leituras em falta${repetidas ? ` · ${repetidas} cópias deitadas fora` : ''}${semProa ? ` · sem proa: ${semProa}` : ''}${roda.diz === 'sem-sinal' ? ' · roda do log sem sinal (parada com o barco a andar pelo GPS)' : ''}${realPor === 'gps' ? ' · vento real pelo GPS' : ''}${dizBarometro}${aFingir() ? ' · A FINGIR' : ''}${dizerB330()}${dizerRede()}`)
     }
   }
 
@@ -591,6 +623,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     const vez = novaVez()
     fonte = abrirFonte({ porta: o.porta, aoLinha, aoEstado, deps: { vez } })
     b330 = abrirB330({ porta: o.portaB330, vez })
+    rede = abrirRede({ modo: o.redePiloto, mandar: (linha) => (fonte ? fonte.enviar(linha) === true : false) })
     temporizador = setInterval(passo, PASSO)
   }
 
@@ -601,6 +634,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
     fonte = null
     if (b330) b330.fechar()
     b330 = null
+    if (rede) rede.fechar()
+    rede = null
     // um aviso não pode ficar preso na árvore depois de o plugin parar (auditoria I-21)
     if (aCorrer && avisoAceso) publicarNotificacoes([{ id: 'caixa1', state: 'normal', method: [], message: 'Normal' }])
     if (aCorrer && avisoSensorAceso) publicarNotificacoes([{ id: 'sensor', state: 'normal', method: [], message: 'Normal' }])
@@ -643,6 +678,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
         caixas: Object.fromEntries([1, 2].map(n => [n, { ...caixas[n], ...(info[n] || {}) }])),
         sim: aFingir(),
         b330: doB330(),
+        rede: daRede(),
         linhas: nLinhas,
         invalidas,
         repetidas,
@@ -652,6 +688,27 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       })
     })
     leitura.get('/motor', (req, res) => res.json(botoesAgora()))
+    // As ordens ao piloto automático dadas do ecrã: as teclas −10, −1, +1, +10 e o Standby. Engatar não é
+    // daqui (faz-se no comando, à roda). 200 { ok, tecla } se a mensagem saiu para a rede do piloto; 409
+    // { erro } com o porquê, se não pode sair. Que o piloto obedeceu vê-se no rumo que ele próprio diz.
+    leitura.get('/piloto', (req, res) => res.json(ligacaoDoPiloto()))
+    escrita.post('/piloto/tecla', (req, res) => {
+      if (!mesmaOrigem(req)) return res.status(403).json({ erro: 'Pedido vindo de outra página: recusado' })
+      const tecla = req.body?.tecla
+      if (typeof tecla !== 'string' || !TECLAS_DO_PILOTO.includes(tecla)) return res.status(400).json({ erro: 'Tecla desconhecida' })
+      if (!aCorrer) return res.status(503).json({ erro: PARADO.estado })
+      const porque = porqueNaoPiloto()
+      if (porque) return res.status(409).json({ erro: porque })
+      const agora = Date.now()
+      // um dedo preso num botão não pode encher a rede do piloto; o Standby passa sempre
+      if (tecla !== 'standby' && agora - ultimaTecla < ENTRE_TECLAS) return res.status(409).json({ erro: 'Demasiado depressa: carrega outra vez' })
+      const e = daRede()
+      const mensagem = ordemDoPiloto(tecla, { agora, nosso: e.nosso, piloto: e.piloto })
+      if (!mensagem) return res.status(409).json({ erro: 'Não foi possível fazer a ordem para o piloto' })
+      if (tecla !== 'standby') ultimaTecla = agora
+      app.emit('nmea2000out', mensagem)
+      res.json({ ok: true, tecla })
+    })
     escrita.post('/motor/ligar', ordem(LIGAR))
     escrita.post('/motor/parar', ordem(PARAR))
     // Guardar o acerto da bússola no sensor (o botão do ecrã): 200 { ok, texto } se o sensor confirmou a
