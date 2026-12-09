@@ -166,6 +166,39 @@ no Leme (com uma rota ativa e o ponto contra o vento: os dois bordos e "VIRA AGO
 o ângulo do mostrador. De popa a polar (estimada) dá menos de 5 % de ganho em andar aos bordos: não se
 aconselha cambar. A polar é estimada: os ângulos acertam-se quando houver polar medida.
 
+### Montado e configurado no cais (09/12/2026)
+
+O Ivo montou o EV-100 nesse dia e fez o assistente de cais no comando (menus em português).
+
+**Fios do painel velho (ST4000+), pela foto das costas dele:** só o par do **12V** passou para a caixa
+nova (POWER + e −; os dois fios são cinzentos: marcar o + antes de desapertar). O par *Drive* (castanho
+e azul), os cinco do *Compass* e os do *SeaTalk* velho ficam soltos e isolados: o SeaTalk antigo e o
+SeaTalk ng têm o mesmo nome e não ligam um ao outro. O *NMEA IN* tinha um fio cinzento e um verde fino
+que vem do cabo preto do SeaTalk: traz dados de outro aparelho para o piloto velho, **não se sabe de
+qual**; fica passado, pode servir para a ponte do vento. *Rudder* e *Clutch* estavam vazios. Na caixa
+nova: MOTOR A e B = cabo do motor novo da roda; RUDDER vazio; o terceiro buraco do POWER (terra) vazio
+por agora (ver a página da alimentação no manual de papel).
+
+**O que ficou no comando:**
+
+| Definição (como aparece no ecrã) | Valor |
+|---|---|
+| Tipo de Barco | Vela (a normal, não a de giro lento) |
+| Tipo de condução | Transmissão roda |
+| Limite leme | 30° (de fábrica; sem sensor de leme) |
+| Tempo viragem completa | 18 s: medido 8,9 s de cada batente ao centro (roda a um batente, Auto, ±1 e ±10 juntos, cronómetro). O assistente repõe 6,0 s de fábrica: voltar a pôr 18 se se repetir |
+| Direção do leme (verificação do motor) | rodou para bombordo e depois para estibordo: certo |
+| Nível de resposta | Cruzeiro |
+| Tipo de vento | Aparente (em "Configuração de barco a vela") |
+
+Esta versão do comando **não tem "velocidade de cruzeiro"** nas Definições da embarcação (contei com
+ela e não existe). O leme vira mais para bombordo do que para estibordo (dito pelo Ivo).
+
+**Por fazer no mar:** as duas voltas devagar até sair o "Detecting Magnetics" e aparecer o desvio
+(menos de 15° é bom); acertar a proa pela bússola da roda ("Desvio bússola": o alinhamento pelo GPS não
+dá, o piloto não vê o GPS); experimentar o Auto a motor em mar aberto. O modo de vento diz "No Wind
+Data" até haver ponte do vento.
+
 **O que se prepara antes de a caixa chegar** (do caderno do eletricista e do manual do EV-1, documento 87472):
 - No quadro, dois circuitos das baterias de serviço: **10 A** para a caixa de controlo (ACU-100), cabo de
   2,5 mm², e **3 A** só para a rede (o ACU-100 não a alimenta; a Raymarine pede no máximo 5 A nesse fio).
