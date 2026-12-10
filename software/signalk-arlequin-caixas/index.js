@@ -499,11 +499,17 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       : m.estado < 1
         ? 'o sensor ainda não confia na bússola dele'
         : erroProa > o.erroMaxProa ? `o sensor estima ${Math.round(erroProa)}° de erro (o limite é ${o.erroMaxProa}°)` : null
-    const proa = a && !semProa ? a.yaw : null
-    enviar([
-      { path: 'navigation.attitude', value: a ? { roll: a.roll, pitch: a.pitch, yaw: proa } : null },
-      { path: 'navigation.headingMagnetic', value: proa }
-    ])
+    const proaDaCaixa = a && !semProa ? a.yaw : null
+    // Com o piloto ligado à nossa rede, a proa e o movimento que valem no sistema são os da bússola dele
+    // (lib/rede.js diz se estão a chegar). A caixa fica de reserva: enquanto os do piloto se ouvirem, não
+    // publica os dela, que dois a escrever o mesmo valor faziam o ecrã saltar de um para o outro.
+    const doPiloto = rede ? rede.estado() : {}
+    const proaDoPiloto = doPiloto.proaDoPiloto === true
+    const proa = proaDoPiloto ? daArvore('navigation.headingMagnetic', agora) : proaDaCaixa
+    const duasVezes = [{ path: 'arlequin.caixas.proaPor', value: proaDoPiloto ? 'piloto' : proaDaCaixa !== null ? 'caixa' : null }]
+    if (doPiloto.atitudeDoPiloto !== true) duasVezes.push({ path: 'navigation.attitude', value: a ? { roll: a.roll, pitch: a.pitch, yaw: proaDaCaixa } : null })
+    if (!proaDoPiloto) duasVezes.push({ path: 'navigation.headingMagnetic', value: proaDaCaixa })
+    enviar(duasVezes)
     meio = !meio
     if (meio) return
 

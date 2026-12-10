@@ -209,25 +209,58 @@ Data" até haver ponte do vento.
   recebe e o sensor mede o movimento. Por provar: se precisa de ser rodada à mão para todos os lados.
 - **Roda do log:** zero com o GPS a dar 3,4 nós (o problema que já se conhecia).
 
-### Ligar o nosso sistema ao piloto (proposta de 09/12, por decidir pelo Ivo)
+### Ligar o nosso sistema ao piloto (decidido pelo Ivo a 09/12; programa feito a 10/12)
 
-Uma só peça nova, uma **ponte** entre o portátil e a rede do piloto, a ler e a escrever.
+**Decisão do Ivo:** a ponte é feita por nós, com o módulo de linha que sobrou da caixa 2 (a plaquinha
+azul B) metido na caixa 1. E o nosso sistema **também manda**: do telemóvel à roda ou do portátil à mesa
+muda-se o rumo (−10, −1, +1, +10) e larga-se o piloto (Standby), e a rota ativa segue para ele. Escusa
+comprar o comando remoto do piloto. O comando do piloto (p70s) fica sempre a funcionar: se o nosso
+sistema falhar, governa-se por lá.
 
-- **Vai para o piloto:** vento (modo de vento), GPS, e o próximo ponto da rota ativa (modo de rota).
-- **Vem do piloto:** a proa da bússola dele (passa a ser a proa do sistema; a nossa fica de reserva),
-  o estado (Standby, Auto, Vento, Rota) e os alarmes.
-- **Regra:** o nosso sistema só dá dados ao piloto. Nunca engata, desengata nem muda o rumo: isso é
-  sempre à mão, no comando.
-- **Duas maneiras de fazer a ponte:** comprada (adaptador USB para a rede do piloto, uns 200 a 250 €,
-  preço por confirmar; recomendada, porque separa a eletricidade do portátil da rede de quem governa
-  e é peça ensaiada) ou feita por nós (o módulo de linha que sobrou da caixa 2 metido na caixa 1, com
-  três fios de um cabo do piloto: branco, azul e preto, nunca o vermelho; tira-se a resistência de
-  120 Ω do módulo; 0 €). A peça só de vento que se pensou antes fica sem efeito: pelo mesmo dinheiro
-  a ponte USB leva tudo nos dois sentidos.
-- **Na rede do piloto** é precisa uma ficha branca livre; se não sobrar, mais um T.
-- **No programa:** proa pelo piloto; estado do piloto verdadeiro no ecrã; alarmes do piloto no ecrã;
-  rota ativa enviada ao piloto; rever a regra das horas ao leme na melhor rota. Só se ensaia com a
-  ponte montada.
+**O que fica de fora, de propósito:** ligar o Auto. Faz-se no comando do piloto, à roda, que é onde se
+engata o motor da roda.
+
+**O que passa na ponte:**
+- **Vai para o piloto:** vento aparente (para o modo de vento), posição e rumo do GPS, o desvio e o
+  próximo ponto da rota ativa (para o modo de rota), declinação e hora. A proa nunca: quem a mede para o
+  piloto é a bússola dele.
+- **Vem do piloto:** a proa da bússola dele (passa a ser a proa do sistema; a da caixa 1 fica de reserva
+  e só volta a valer se a do piloto se calar), o adornamento, o estado (em espera, Auto, Vento, Rota), o
+  rumo ou o ângulo ao vento que ele tem fixado, e os alarmes.
+
+**Seguranças no programa:**
+- A caixa 1 arranca sempre com a rede do piloto desligada. Liga-se pela configuração do programa das
+  caixas (opção "redePiloto": desligada, escuta, escreve). De fábrica: desligada.
+- Nem a caixa nem o portátil escrevem na rede sem ouvir alguém nela há menos de 2 s. Com o piloto
+  desligado, uma ordem perde-se: nunca fica guardada para sair mais tarde.
+- O ecrã mostra o que o **piloto** diz (o rumo fixado), não o que nós pedimos. Sem leitura do piloto, ou
+  sem o portátil a falar, as teclas ficam travadas e o ecrã diz porquê.
+- Uma tecla de cada vez (um dedo preso não enche a rede); o Standby passa sempre.
+- Qualquer aparelho na rede Wi-Fi do barco com o ecrã aberto pode carregar nas teclas.
+
+**Onde está cada coisa:** caixa 1, `software/caixas/caixa1/rede.h` (programa 0.5.0; pinos D4 a ler e
+D25 a escrever); portátil, `software/signalk-arlequin-caixas/lib/rede.js` (a porta 8769 desta máquina,
+por onde o servidor lê e escreve a rede como se a caixa fosse um adaptador comprado) e as teclas em
+`index.js` (POST `/piloto/tecla`); servidor, a entrada "piloto" e o `sk-to-nmea2000` em
+`software/bordo/modelo`; ecrã, a página **Piloto** (`arlequin-ecra/public/paginas/piloto.js`).
+
+**Por fazer no barco (peças e fios):**
+1. Plaquinha azul B: tirar a resistência **R2** (a que diz "121"), como se fez na A.
+2. Quatro fios da plaquinha à placa da caixa 1: 3V3, GND, CTX ao **D25**, CRX ao **D4** (marcar na foto
+   do Ivo, incluindo de onde sai o 3V3: a placa só tem um pino desses e já está ocupado).
+3. Três fios da plaquinha à rede do piloto: **branco ao CANH, azul ao CANL, preto ao GND**; vermelho e
+   fio nu isolados. Melhor maneira: o T e o cabo que sobraram do kit (o T na linha principal, junto ao
+   terminador; o cabo na ficha branca do T, com a outra ponta cortada). O cabo tem de ter a ponta de
+   anel **branco**; se o que sobra for azul, vai-se aos parafusos da rede na caixa do piloto (ACU-100).
+4. Gravar a caixa 1 com o programa 0.5.0.
+5. Primeiro arranque com "redePiloto" em **escuta** e o piloto em espera: ver no ecrã o estado e a proa
+   do piloto. Só depois **escreve**: ver o vento chegar ao comando do piloto e experimentar as teclas,
+   com o barco amarrado só até onde for seguro (nunca o Auto com o leme preso).
+6. Com a proa do piloto no sistema: rever a regra das horas ao leme na melhor rota.
+
+O que isto ainda **não** tem prova: a conversa com o piloto verdadeiro. Os ensaios provam as mensagens
+(iguais às do programa público `signalk-autopilot` para pilotos Raymarine) e a ponte com a peça
+verdadeira do servidor; a primeira tecla a sério é no barco, com o Ivo ao leme.
 
 **O que se prepara antes de a caixa chegar** (do caderno do eletricista e do manual do EV-1, documento 87472):
 - No quadro, dois circuitos das baterias de serviço: **10 A** para a caixa de controlo (ACU-100), cabo de

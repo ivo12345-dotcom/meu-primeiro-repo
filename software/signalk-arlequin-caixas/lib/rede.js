@@ -33,6 +33,9 @@ const MAX_POR_CLIENTE = 1_000_000 // bytes à espera de um cliente que deixou de
 const MAX_LINHA = 64 // uma trama escrita por extenso tem 45 letras
 const PGN_ESTADO_DO_PILOTO = 65379
 const PGN_ENDERECO = 60928
+const PGN_PROA = 127250 // a proa da bússola do piloto, 10 vezes por segundo
+const PGN_ATITUDE = 127257 // o adornamento e o caimento que o piloto mede
+const DO_PILOTO = 3000 // ms: a proa e o movimento do piloto valem enquanto se ouvirem há menos do que isto
 const SEM_ENDERECO = 254
 
 const YD = /^(?:\d\d:\d\d:\d\d\.\d{3} [RT] )?([0-9A-Fa-f]{8})((?: [0-9A-Fa-f]{2}){0,8})$/
@@ -103,6 +106,8 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
   let pedidoEm = -Infinity
   let ultimaRecebida = -Infinity
   let caladas = 0
+  let proaEm = -Infinity
+  let atitudeEm = -Infinity
   let anuncio = null // o último anúncio de endereço do servidor: repete-se quando a rede acorda
 
   // Só se escreve na rede enquanto se ouve alguém nela. Com o piloto desligado, uma ordem (mais dez graus,
@@ -191,6 +196,8 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
       ultimaRecebida = agora()
       const { pgn, origem } = pgnDe(l.id)
       if (pgn === PGN_ESTADO_DO_PILOTO) piloto = origem
+      else if (pgn === PGN_PROA) proaEm = ultimaRecebida
+      else if (pgn === PGN_ATITUDE) atitudeEm = ultimaRecebida
       // o servidor apresentou-se com a rede calada e ninguém o ouviu: agora que ela fala, repete-se
       if (acordou && anuncio && pedido === MODOS.escreve && fila.length < FILA_MAX) {
         fila.push(anuncio)
@@ -228,6 +235,8 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
       recebidas,
       aOuvir: viva(), // chegou alguma trama da rede nos últimos 2 s
       caladas, // o que o servidor mandou escrever com a rede calada, e se perdeu
+      proaDoPiloto: agora() - proaEm < DO_PILOTO, // a bússola do piloto está a chegar
+      atitudeDoPiloto: agora() - atitudeEm < DO_PILOTO, // e o movimento que ele mede
       mandadas,
       recusadas,
       deitadasFora,

@@ -5,7 +5,8 @@
 // A bússola: o sensor de movimento acerta-a sozinho, com o barco a rodar. O bloco da proa diz em que ponto
 // vai (a confiança do sensor, de 0 a 3) e, a partir de 2, dá o botão para guardar o acerto na caixa (o
 // plugin das caixas só responde "guardado" quando o sensor confirma): sem o guardar, perde-se ao desligar
-// o cabo.
+// o cabo. Com o piloto ligado à nossa rede, a proa é a da bússola dele e a da caixa fica de reserva: o
+// bloco di-lo (arlequin.caixas.proaPor).
 
 import { mostradorVento, polarSvg } from '../lib/desenho.js'
 import { percentagem, velocidadeAlvo, melhoresAngulos } from '../lib/polar.js'
@@ -20,13 +21,15 @@ function bussola (ctx) {
   const e = ctx.estado || {}
   const n = ctx.v('arlequin.caixas.atitude.estado')
   const guardado = ctx.v('arlequin.caixas.bussola.guardadoEm')
-  const dito = !ok(n)
+  // com o piloto ligado à nossa rede, a proa do ecrã é a da bússola dele; a da caixa fica de reserva
+  const doPiloto = ctx.v('arlequin.caixas.proaPor') === 'piloto'
+  const dito = (doPiloto ? 'proa pela bússola do piloto · reserva: ' : '') + (!ok(n)
     ? 'bússola: sem leitura do sensor'
     : n < 1
       ? `bússola por acertar (${n} de 3): dá duas voltas lentas com o barco`
       : n < 2
         ? `bússola a acertar (${n} de 3): continua a rodar devagar`
-        : `bússola acertada (${n} de 3)${typeof guardado === 'string' ? ` · acerto guardado às ${hora(guardado)}` : ''}`
+        : `bússola acertada (${n} de 3)${typeof guardado === 'string' ? ` · acerto guardado às ${hora(guardado)}` : ''}`).replace(/^bússola/, doPiloto ? 'bússola da caixa' : 'bússola')
   const botao = !(ok(n) && n >= 2)
     ? ''
     : e.aGuardarBussola

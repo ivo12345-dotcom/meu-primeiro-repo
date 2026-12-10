@@ -172,3 +172,52 @@ test('06/12: a bússola sem confiança — a direção do vento real sai pelo ru
   assert.equal(app.valores['arlequin.caixas.vento.direcaoPor'], null)
   assert.notEqual(app.valores['environment.wind.speedTrue'], null) // a força e o ângulo continuam
 })
+
+// --- A bússola do piloto (10/12/2026) ---------------------------------------------------------------------
+// Com o piloto ligado à nossa rede, a proa e o movimento que valem no sistema são os dele. A caixa 1 fica de
+// reserva: enquanto os do piloto se ouvirem, não publica os dela (dois a escrever o mesmo valor faziam o
+// ecrã saltar de um para o outro).
+const redeCom = (estado) => ({ abrirRede: () => ({ aoTrama () {}, aoBatimento () {}, estado: () => estado, fechar () {} }) })
+
+test('com a bússola do piloto a ouvir-se, a caixa não publica a proa nem o movimento dela, e diz de quem é a proa', (t) => {
+  const { app, f, p } = arrancar(t, {}, redeCom({ modo: 'escuta', proaDoPiloto: true, atitudeDoPiloto: true }))
+  const c = contador()
+  for (let s = 0; s < 4; s++) { gps(app, { sogNos: 5, cogGraus: 200 }); segundo(t, f, c, { impulsosPorSegundo: 10 }) }
+  assert.equal('navigation.headingMagnetic' in app.valores, false)
+  assert.equal('navigation.attitude' in app.valores, false)
+  assert.equal(app.valores['arlequin.caixas.proaPor'], 'piloto')
+  p.stop()
+})
+
+test('só a proa do piloto (o movimento dele não chega): o adornamento continua a ser o da caixa', (t) => {
+  const { app, f, p } = arrancar(t, {}, redeCom({ modo: 'escuta', proaDoPiloto: true, atitudeDoPiloto: false }))
+  const c = contador()
+  for (let s = 0; s < 4; s++) segundo(t, f, c)
+  assert.equal('navigation.headingMagnetic' in app.valores, false)
+  assert.ok(app.valores['navigation.attitude'] && Number.isFinite(app.valores['navigation.attitude'].roll))
+  p.stop()
+})
+
+test('sem o piloto, a proa é a da caixa quando a bússola dela é de fiar; sem uma nem outra, não é de ninguém', (t) => {
+  const { app, f, p } = arrancar(t)
+  const c = contador()
+  for (let s = 0; s < 4; s++) segundo(t, f, c)
+  assert.notEqual(app.valores['navigation.headingMagnetic'], null)
+  assert.equal(app.valores['arlequin.caixas.proaPor'], 'caixa')
+  for (let s = 0; s < 4; s++) segundo(t, f, c, { bussola: 0 })
+  assert.equal(app.valores['navigation.headingMagnetic'], null)
+  assert.equal(app.valores['arlequin.caixas.proaPor'], null)
+  p.stop()
+})
+
+test('a direção do vento real faz-se com a bússola do piloto, mesmo com a da caixa sem confiança', (t) => {
+  const { app, f, p } = arrancar(t, {}, redeCom({ modo: 'escuta', proaDoPiloto: true, atitudeDoPiloto: true }))
+  const c = contador()
+  app.self['navigation.magneticVariation'] = { value: -2 * GRAU, timestamp: '2026-12-06T10:00:00.000Z' }
+  app.self['navigation.headingMagnetic'] = { value: 100 * GRAU, timestamp: '2026-12-10T10:00:00.000Z' }
+  for (let s = 0; s < 4; s++) { gps(app, { sogNos: 5, cogGraus: 200 }); segundo(t, f, c, { impulsosPorSegundo: 10, bussola: 0 }) }
+  const r = real(10 * 0.2 * NO)
+  perto(app.valores['environment.wind.directionTrue'], volta(100 * GRAU - 2 * GRAU + r.angleTrue), 1e-3)
+  assert.equal(app.valores['arlequin.caixas.vento.direcaoPor'], 'bussola')
+  p.stop()
+})

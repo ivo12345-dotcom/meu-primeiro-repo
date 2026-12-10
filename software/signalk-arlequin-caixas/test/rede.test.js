@@ -244,3 +244,20 @@ test('as ordens ao piloto: as mensagens exatas das teclas e do Standby', () => {
 test('a porta por omissão é só desta máquina e não é a do AIS', () => {
   assert.equal(PORTO_REDE, 8769)
 })
+
+// O piloto traz a bússola dele (a proa, 10 vezes por segundo) e o movimento. Enquanto se ouvirem, são os
+// dele que valem no sistema: o plugin pergunta aqui se estão a chegar.
+test('diz se a proa e o movimento do piloto estão a chegar (ouvidos há menos de 3 s)', async (t) => {
+  let relogio = 1_000_000
+  const { rede } = await comRede(t, { calada: true, deps: { passo: 1, agora: () => relogio } })
+  assert.equal(rede.estado().proaDoPiloto, false)
+  assert.equal(rede.estado().atitudeDoPiloto, false)
+  rede.aoTrama({ id: 0x09F11223, dados: '00E02EFF7FFF7FFD' }) // 127250: a proa
+  assert.equal(rede.estado().proaDoPiloto, true)
+  assert.equal(rede.estado().atitudeDoPiloto, false)
+  rede.aoTrama({ id: 0x0DF11923, dados: '00FF7F00000000FF' }) // 127257: o movimento
+  assert.equal(rede.estado().atitudeDoPiloto, true)
+  relogio += 3000
+  assert.equal(rede.estado().proaDoPiloto, false)
+  assert.equal(rede.estado().atitudeDoPiloto, false)
+})

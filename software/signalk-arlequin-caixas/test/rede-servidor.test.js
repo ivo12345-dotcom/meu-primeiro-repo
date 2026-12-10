@@ -73,7 +73,8 @@ test('o servidor verdadeiro lê o piloto pela nossa porta, apresenta-se na rede 
   // o servidor apresenta-se: anuncia um endereço, através da caixa
   await ate(() => Number.isInteger(rede.estado().nosso), 'o anúncio do endereço do servidor')
   const nosso = rede.estado().nosso
-  assert.ok(paraACaixa.some(t => t && pgnDe(t.id).pgn === 60928 && pgnDe(t.id).origem === nosso), 'o anúncio saiu para a caixa')
+  // (se o servidor se apresentou antes de a rede falar, o anúncio repete-se quando ela acorda)
+  await ate(() => paraACaixa.some(t => t && pgnDe(t.id).pgn === 60928 && pgnDe(t.id).origem === nosso), 'o anúncio a sair para a caixa')
   await ate(() => leitor.device && leitor.device.cansend === true, 'o servidor com licença para escrever')
   await espera(120) // mais uma trama do piloto, para o leitor dar por isso
 

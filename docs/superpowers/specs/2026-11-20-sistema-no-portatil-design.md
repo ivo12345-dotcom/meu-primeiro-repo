@@ -2751,3 +2751,11 @@ caixa a fingir ou com os dados gravados da viagem):
   Leme: a bolina ótima diz também o ângulo do mostrador. Abaixo de 6 nós de vento real a polar não dá
   número. Pormenores em `PILOTO-AUTOMATICO.md`, "Chegada e montagem". No barco nesse dia: caixas a
   receber, vento a chegar, GPS do AIS sem chegar ao portátil (nem o cabo USB nem a rede dele à vista).
+- **Ponte para o piloto (10/12).** Decisão do Ivo a 09/12: a ponte é nossa (plaquinha azul B na caixa 1,
+  D4 a ler e D25 a escrever) e o nosso sistema também manda no piloto: −10, −1, +1, +10 e Standby do
+  ecrã (página Piloto), e a rota ativa segue para ele; ligar o Auto fica no comando do piloto. A caixa 1
+  (programa 0.5.0) só passa tramas; o portátil serve a rede ao servidor na porta 8769 desta máquina; o
+  servidor manda vento, GPS, rota, declinação e hora. A proa do sistema passa a ser a do piloto (a da
+  caixa 1 de reserva). Não se escreve na rede sem ouvir alguém nela há menos de 2 s. De fábrica a
+  opção "redePiloto" vem desligada. Peças, fios e ordem dos ensaios no barco: `PILOTO-AUTOMATICO.md`,
+  "Ligar o nosso sistema ao piloto".

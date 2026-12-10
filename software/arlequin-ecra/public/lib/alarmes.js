@@ -105,6 +105,7 @@ export function decidirSom (notificacoes, memoria, agora) {
 
 export function paginaDoAlarme (caminho) {
   if (caminho.startsWith('notifications.rota.')) return 'melhor'
+  if (caminho.startsWith('notifications.autopilot.')) return 'piloto' // os alarmes que o piloto manda pela rede dele
   if (caminho.includes('.caixanegra.velas')) return 'velas'
   if (caminho.includes('.caixanegra.')) return 'diario'
   if (caminho.includes('.ais.')) return 'ais'

@@ -69,3 +69,13 @@ test('enquanto guarda, o botão diz "A guardar…" e fica travado', async () => 
   await aDecorrer
   assert.match(instr.render(c), BOTAO)
 })
+
+// 10/12/2026: com o piloto ligado à nossa rede, a proa que o ecrã mostra é a da bússola dele; a da caixa fica
+// de reserva, e o ecrã diz as duas coisas (para o "por acertar" da caixa não parecer um problema da proa).
+test('com a proa a vir do piloto: diz-se, e a bússola da caixa aparece como reserva', () => {
+  const html = instr.render(ctx({ 'arlequin.caixas.proaPor': 'piloto', 'arlequin.caixas.atitude.estado': 0 }))
+  assert.match(html, /proa pela bússola do piloto/)
+  assert.match(html, /reserva: bússola da caixa por acertar \(0 de 3\)/)
+  const semPiloto = instr.render(ctx({ 'arlequin.caixas.proaPor': 'caixa', 'arlequin.caixas.atitude.estado': 3 }))
+  assert.doesNotMatch(semPiloto, /bússola do piloto|reserva/)
+})

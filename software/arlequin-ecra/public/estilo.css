@@ -224,6 +224,13 @@ body.noite .brilho { display: block; }
 body.noite .acao.go { background: var(--segue); color: var(--texto); outline: 2px solid var(--ok); outline-offset: -2px; }
 body.noite .passo.feito .n { background: var(--segue); }
 .acoes { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* a página Piloto: quatro teclas de rumo grandes numa linha e o Standby a toda a largura por baixo */
+.piloto-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; flex: 1; min-height: 0; }
+.piloto-tecla { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: max(64px, 5.5rem); font-size: 2.4rem; line-height: 1; }
+.piloto-tecla span { font-size: .95rem; font-weight: normal; }
+.piloto-tecla[disabled] { opacity: .4; cursor: not-allowed; }
+.piloto-standby { min-height: max(64px, 4.5rem); font-size: 1.8rem; }
+.piloto-nome { font-size: 2.6rem; }
 input[type=text] { font: inherit; font-size: 1.1rem; padding: .5rem; flex: 1; min-height: 44px; background: var(--tile); color: var(--texto); border: 1px solid var(--borda); border-radius: .4rem; }
 .passo { display: flex; gap: .6rem; align-items: center; padding: .45rem .3rem; border-bottom: 1px solid var(--botao); font-size: 1.15rem; }
 .passo .n { flex: 0 0 2rem; height: 2rem; border-radius: 1rem; background: var(--botao); display: flex; align-items: center; justify-content: center; font-weight: bold; }

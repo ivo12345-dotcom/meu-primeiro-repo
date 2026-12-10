@@ -21,9 +21,10 @@ import viagem from './paginas/viagem.js'
 import diario, { gravarNoDiario } from './paginas/diario.js'
 import melhor from './paginas/melhor.js'
 import velas from './paginas/velas.js'
+import piloto from './paginas/piloto.js'
 import { motorEstado } from './paginas/comum.js'
 
-const PAGINAS = { carta, instr, ais, motor, viagem, diario, melhor, velas }
+const PAGINAS = { carta, instr, ais, motor, viagem, diario, melhor, velas, piloto }
 const FALHA_CALAR_MS = 15000 // a falha do silenciar/reconhecer fica 15 s na barra
 const SEM_NOVAS_MS = 5000 // o servidor manda valores de segundo a segundo: calado há mais do que isto, não está a falar
 
