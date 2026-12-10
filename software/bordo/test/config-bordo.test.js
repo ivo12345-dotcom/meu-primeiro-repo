@@ -69,7 +69,8 @@ test('o estado no git é o de bordo: a caixa verdadeira, os dados na pasta de ca
   const s = json(CONFIG, 'settings.json')
   assert.deepEqual(s.pipedProviders, [
     { id: 'b330', enabled: true, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'tcp', host: '127.0.0.1', port: 8767, validateChecksum: true } } }] },
-    { id: 'b330-a-fingir', enabled: false, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'tcp', host: 'localhost', port: 8766, validateChecksum: true } } }] }
+    { id: 'b330-a-fingir', enabled: false, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA0183', subOptions: { type: 'tcp', host: 'localhost', port: 8766, validateChecksum: true } } }] },
+    { id: 'piloto', enabled: true, pipeElements: [{ type: 'providers/simple', options: { logging: false, type: 'NMEA2000', subOptions: { type: 'ydwg02-canboatjs', host: '127.0.0.1', port: 8769, createDevice: true } } }] }
   ])
   assert.equal(s.vessel.name, 'Arlequin')
 })
@@ -125,9 +126,31 @@ test('prioridades: a declinação calculada vale mais do que a declinação vazi
   assert.deepEqual(p, { priorityOverrides: { 'navigation.magneticVariation': [{ sourceRef: 'derived-data', timeout: 120000 }] } })
 })
 
+// A rede do piloto automático (SeaTalk ng) chega pela caixa 1, e o plugin das caixas serve-a numa porta
+// desta máquina como se fosse um adaptador da Yacht Devices (lib/rede.js). O servidor apresenta-se na rede
+// com um endereço dele (createDevice): sem isso não podia escrever nela.
+test('a entrada piloto do servidor lê da porta do plugin das caixas, e apresenta-se na rede', () => {
+  const { PORTO_REDE, MAQUINA } = require('../../signalk-arlequin-caixas/lib/rede')
+  const piloto = json(CONFIG, 'settings.json').pipedProviders.find(p => p.id === 'piloto')
+  assert.equal(piloto.enabled, true)
+  assert.deepEqual(piloto.pipeElements.map(e => e.options.subOptions), [{ type: 'ydwg02-canboatjs', host: MAQUINA, port: PORTO_REDE, createDevice: true }])
+  assert.equal(plugin('signalk-arlequin-caixas').configuration.redePiloto, 'desligada', 'de fábrica a caixa não mexe na rede: liga-se quando o módulo estiver montado')
+})
+
+// Para a rede do piloto vai só o que ele precisa de nós: o vento (modo de vento), a posição e o rumo no
+// fundo, a rota (o desvio e o próximo ponto), a declinação e a hora. A proa, o adornamento e a velocidade
+// de rotação nunca: quem as mede para o piloto é a bússola dele.
+test('para a rede do piloto só vai o vento, o GPS, a rota, a declinação e a hora; a proa nunca', () => {
+  const c = plugin('sk-to-nmea2000')
+  assert.equal(c.enabled, true)
+  const ligadas = Object.entries(c.configuration).filter(([, v]) => v && v.enabled === true).map(([k]) => k).sort()
+  assert.deepEqual(ligadas, ['COG_SOGv2', 'GPS_LOCATIONv2', 'SYSTEM_TIMEv2', 'WINDv2', 'magneticvariation', 'navigationdata', 'xte'])
+  for (const nunca of ['HEADINGv2', 'TRUE_HEADING', 'ATTITUDEv2', 'RATE_OF_TURN', 'SPEED']) assert.equal(nunca in c.configuration, false, nunca)
+})
+
 test('ligado o que conta agora; desligado o que fica para depois', () => {
   const ligados = ['signalk-arlequin-caixas', 'signalk-arlequin-j1939', 'signalk-arlequin-caixanegra', 'signalk-arlequin-ia', 'signalk-arlequin-rota',
-    'arlequin-ecra', 'signalk-arlequin-ais', 'signalk-logbook', 'course-provider', 'resources-provider', 'derived-data']
+    'arlequin-ecra', 'signalk-arlequin-ais', 'signalk-logbook', 'course-provider', 'resources-provider', 'derived-data', 'sk-to-nmea2000']
   const paraDepois = ['signalk-arlequin-energia', 'signalk-arlequin-gasoleo', 'signalk-arlequin-agua', 'signalk-arlequin-porto']
   for (const id of ligados) assert.equal(plugin(id).enabled, true, `${id} devia estar ligado`)
   for (const id of paraDepois) assert.equal(plugin(id).enabled, false, `${id} devia estar desligado`)

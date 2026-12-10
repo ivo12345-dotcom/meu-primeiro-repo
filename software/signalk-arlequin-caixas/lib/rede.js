@@ -25,6 +25,7 @@ const PORTO_REDE = 8769 // a 8767 é a do B330 e a 8766 a do B330 a fingir
 const MAQUINA = '127.0.0.1'
 const MODOS = { desligada: 0, escuta: 1, escreve: 2 }
 const PASSO = 4 // ms entre duas tramas mandadas à caixa: 250 por segundo no máximo, que a porta leva à vontade
+const CALADA = 2000 // ms sem ouvir ninguém na rede do piloto: daí em diante não se escreve nela
 const FILA_MAX = 256 // tramas à espera de seguir para a caixa; o que vier a mais perde-se e conta-se
 const INSISTIR = 5000 // ms entre dois pedidos de modo a uma caixa que diz outro
 const INSISTIR_ANTIGA = 60_000 // o mesmo, a uma caixa que não diz o modo (programa anterior à rede)
@@ -101,13 +102,20 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
   let modoDaCaixa = null
   let pedidoEm = -Infinity
   let ultimaRecebida = -Infinity
+  let caladas = 0
+  let anuncio = null // o último anúncio de endereço do servidor: repete-se quando a rede acorda
+
+  // Só se escreve na rede enquanto se ouve alguém nela. Com o piloto desligado, uma ordem (mais dez graus,
+  // por exemplo) não fica guardada em lado nenhum à espera de ele acordar: perde-se e conta-se.
+  const viva = () => agora() - ultimaRecebida < CALADA
 
   function despachar () {
     aDespachar = null
     if (fechado) return
     const t = fila.shift()
     if (t) {
-      if (mandar(escrever('N', [id8(t.id), t.dados])) === true) mandadas++
+      if (!viva()) caladas++
+      else if (mandar(escrever('N', [id8(t.id), t.dados])) === true) mandadas++
       else semCaixa++
     }
     if (fila.length > 0) aDespachar = setTimeout(despachar, passo)
@@ -123,12 +131,19 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
       recusadas++
       return
     }
+    const { pgn, origem } = pgnDe(t.id)
+    if (pgn === PGN_ENDERECO && origem < SEM_ENDERECO) {
+      nosso = origem
+      anuncio = t
+    }
+    if (!viva()) {
+      caladas++
+      return
+    }
     if (fila.length >= FILA_MAX) {
       deitadasFora++
       return
     }
-    const { pgn, origem } = pgnDe(t.id)
-    if (pgn === PGN_ENDERECO && origem < SEM_ENDERECO) nosso = origem
     fila.push(t)
     if (!aDespachar) aDespachar = setTimeout(despachar, 0)
   }
@@ -172,9 +187,15 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
     aoTrama (l, agoraMs = agora()) {
       if (fechado || pedido === MODOS.desligada) return
       recebidas++
+      const acordou = !viva()
       ultimaRecebida = agora()
       const { pgn, origem } = pgnDe(l.id)
       if (pgn === PGN_ESTADO_DO_PILOTO) piloto = origem
+      // o servidor apresentou-se com a rede calada e ninguém o ouviu: agora que ela fala, repete-se
+      if (acordou && anuncio && pedido === MODOS.escreve && fila.length < FILA_MAX) {
+        fila.push(anuncio)
+        if (!aDespachar) aDespachar = setTimeout(despachar, 0)
+      }
       const texto = linhaYd(l.id, l.dados, agoraMs) + '\r\n'
       for (const s of clientes) {
         if (s.writableLength > MAX_POR_CLIENTE) { // deixou de ler: não se guarda tudo à espera dele
@@ -205,7 +226,8 @@ function abrirRede ({ modo = 'desligada', porto = PORTO_REDE, mandar, deps = {} 
       motivoDoPorto,
       clientes: clientes.size,
       recebidas,
-      aOuvir: agora() - ultimaRecebida < 3000, // chegou alguma trama da rede nos últimos 3 s
+      aOuvir: viva(), // chegou alguma trama da rede nos últimos 2 s
+      caladas, // o que o servidor mandou escrever com a rede calada, e se perdeu
       mandadas,
       recusadas,
       deitadasFora,

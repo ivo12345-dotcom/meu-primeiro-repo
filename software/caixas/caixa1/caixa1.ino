@@ -1,6 +1,6 @@
 // ARLEQUIN · caixa 1 (instrumentos): roda do log, vento, sensor de movimento, barómetro (a dormir até o
-// portátil o mandar ligar) e o que a caixa 2 lhe passa pelo rádio, tudo mandado ao portátil por USB em
-// linhas de texto. No outro sentido, leva pelo rádio à caixa 2 as ordens assinadas do portátil para
+// portátil o mandar ligar), a rede do piloto automático (desligada até o portátil a mandar ligar: rede.h)
+// e o que a caixa 2 lhe passa pelo rádio, tudo mandado ao portátil por USB em linhas de texto. No outro sentido, leva pelo rádio à caixa 2 as ordens assinadas do portátil para
 // LIGAR e PARAR o motor (comando "ordem").
 //
 // Desenho: docs/superpowers/specs/2026-11-20-sistema-no-portatil-design.md
@@ -26,6 +26,7 @@
 #include "movimento.h"
 #include "pinos.h"
 #include "radio1.h"
+#include "rede.h"
 #include "sensor.h"
 #include "vento.h"
 
@@ -57,6 +58,7 @@ static void batimento(uint32_t agora) {
     .i(estadoDoSensor())
     .i(motivoDoArranque)
     .u(toquesNoRst())
+    .i(redeModoAtual)                  // a rede do piloto: 0 desligada, 1 só escuta, 2 escuta e escreve
     .manda(Serial);
 }
 
@@ -166,6 +168,14 @@ static bool obedece(const char *linha) {
     // uma ordem assinada pelo portátil para os relés da caixa 2 (LIGAR ou PARAR o motor): segue pelo rádio
     // tal como veio (radio1.h). A resposta só diz se saiu pelo rádio; o que a caixa 2 fez dela vem no $AQO
     responde(nome, radioMandaOrdem(v[0], (uint32_t)v[1], (uint32_t)v[2], (uint32_t)v[3]));
+  } else if (strcmp(nome, "rede") == 0 && quantos == 1) {
+    // a rede do piloto (rede.h): 0 desligada, 1 só escuta, 2 escuta e escreve
+    if (v[0] < 0 || v[0] > 2) responde(nome, "fora-dos-limites");
+    else responde(nome, redeModo(v[0]) ? "ok" : "nao-deu");
+  } else if (strcmp(nome, "rede-estado") == 0 && quantos == 0) {
+    AQ_TEXTO(texto, "rede-estado", REDE_FORMATO);
+    redeEstado(texto, sizeof(texto));
+    responde(nome, texto);
   } else if (strcmp(nome, "barometro") == 0 && quantos == 1 && (v[0] == 0 || v[0] == 1)) {
     // o barómetro (barometro.h): dorme até o portátil o mandar ligar; desligado, a caixa não lhe toca
     responde(nome, baroManda(v[0] == 1, millis()));
@@ -204,6 +214,7 @@ void setup() {
   pinMode(PINO_RODA_POR_FORA, INPUT);
 
   Serial.setTxBufferSize(8192);
+  Serial.setRxBufferSize(1024);  // as tramas para a rede do piloto chegam seguidas (rede.h)
   Serial.begin(AQ_BAUD);
   pinMode(PINO_LUZ, OUTPUT);
   logIniciar();  // antes do vento: é o log que monta o serviço das interrupções dos pinos
@@ -220,6 +231,8 @@ void loop() {
 
   // as ordens do portátil, com conta e medida (AqOrdens, em arlequin_linhas.h)
   ordens.corre(Serial, agora, [agora](const char *linha) {
+    // uma trama para a rede do piloto não é uma ordem: não tem resposta nem faz esperar as seguintes
+    if (redeLinha(linha, agora)) return false;
     const bool fingia = ensaioAlgum();
     const bool respondeu = obedece(linha);
     // Passou a fingir: di-lo já, antes de sair a primeira linha a fingir (o batimento certo podia vir até
@@ -241,6 +254,7 @@ void loop() {
   movCorre(agora);
   radioCorre(agora);
   baroCorre(agora);
+  redeCorre(agora);
 
   // A luz: acesa com tudo a sair; apagada um instante de cada vez que se deita uma linha fora.
   static uint32_t deitadasFora = 0, apagadaAte = 0;

@@ -1,0 +1,40 @@
+{
+  "enabled": true,
+  "configuration": {
+    "WINDv2": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "GPS_LOCATIONv2": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "COG_SOGv2": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "SYSTEM_TIMEv2": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "magneticvariation": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "xte": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    },
+    "navigationdata": {
+      "enabled": true,
+      "resend": 0,
+      "resendTime": 30
+    }
+  }
+}

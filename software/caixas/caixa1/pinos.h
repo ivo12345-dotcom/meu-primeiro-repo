@@ -15,3 +15,7 @@ const int PINO_LUZ = 2;        // D2: a luz azul da placa
 // O barómetro (barometro.h): a caixa só toca nestes dois pinos depois de o portátil o mandar ligar
 const int PINO_BARO_DADOS = 32;    // D32 (SDA do barómetro)
 const int PINO_BARO_RELOGIO = 33;  // D33 (SCL do barómetro)
+// A rede do piloto automático (rede.h), pelo módulo de linha (a plaquinha azul B). São os mesmos dois pinos
+// que a caixa 2 usa para a linha do motor, para não haver dois desenhos diferentes:
+const int PINO_REDE_LE = 4;        // D4: o que o módulo ouve na rede do piloto (CRX)
+const int PINO_REDE_ESCREVE = 25;  // D25: o que a caixa escreve na rede (CTX)

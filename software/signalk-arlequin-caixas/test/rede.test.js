@@ -16,8 +16,9 @@ async function ate (condicao, oQue, prazo = 2000) {
   }
 }
 
-// Uma rede aberta numa porta livre qualquer, com um cliente (o servidor a fingir) ligado a ela.
-async function comRede (t, opcoes = {}) {
+// Uma rede aberta numa porta livre qualquer, com um cliente (o servidor a fingir) ligado a ela. A rede do
+// piloto já a falar (ouviu-se uma trama), a não ser que se peça calada.
+async function comRede (t, { calada = false, ...opcoes } = {}) {
   const mandadas = []
   const rede = abrirRede({ porto: 0, modo: 'escreve', mandar: (linha) => { mandadas.push(linha); return true }, deps: { passo: 1 }, ...opcoes })
   t.after(() => rede.fechar())
@@ -27,6 +28,11 @@ async function comRede (t, opcoes = {}) {
   let recebido = ''
   cliente.on('data', (d) => { recebido += d.toString('latin1') })
   await ate(() => rede.estado().clientes === 1, 'o cliente ligado')
+  if (!calada) {
+    rede.aoTrama({ id: 0x09F11223, dados: '00' })
+    if (opcoes.modo !== 'desligada') await ate(() => recebido.includes('\r\n'), 'a primeira trama no servidor')
+    recebido = ''
+  }
   return { rede, cliente, mandadas, linhas: () => recebido.split('\r\n').filter(Boolean) }
 }
 
@@ -75,7 +81,7 @@ test('o que a caixa traz da rede chega ao servidor tal e qual', async (t) => {
   rede.aoTrama({ id: 0x09FD0223, dados: '01FE015A17FAFFFF' }, Date.UTC(2026, 11, 9, 17, 33, 21, 107))
   await ate(() => linhas().length === 1, 'a linha no servidor')
   assert.equal(linhas()[0], '17:33:21.107 R 09FD0223 01 FE 01 5A 17 FA FF FF')
-  assert.equal(rede.estado().recebidas, 1)
+  assert.equal(rede.estado().recebidas, 2, 'com a que acordou a rede')
 })
 
 test('o que o servidor manda escrever segue para a caixa, uma trama de cada vez e pela ordem', async (t) => {
@@ -90,6 +96,54 @@ test('o que o servidor manda escrever segue para a caixa, uma trama de cada vez 
   ])
   assert.equal(rede.estado().mandadas, 3)
   assert.equal(rede.estado().deitadasFora, 1, 'o lixo conta-se')
+})
+
+// Uma ordem (mais dez graus, por exemplo) nunca pode ficar guardada à espera de o piloto acordar, e sair
+// minutos depois. Regra: só se escreve na rede enquanto se ouve alguém nela.
+test('com a rede do piloto calada nada se escreve: o que o servidor mandar perde-se e conta-se', async (t) => {
+  const { rede, cliente, mandadas } = await comRede(t, { calada: true })
+  cliente.write('1defcc23 40 16 3b 9f f0 81 86 21\r\n')
+  await ate(() => rede.estado().caladas === 1, 'a trama perdida')
+  assert.equal(rede.estado().fila, 0)
+  rede.aoTrama({ id: 0x09F11223, dados: '00' }) // a rede acorda: o que se perdeu não volta
+  await espera(30)
+  assert.deepEqual(mandadas, [])
+})
+
+test('a rede cala-se a meio (desligou-se o piloto): 2 s depois já não se escreve nela', async (t) => {
+  let relogio = 1_000_000
+  const { rede, cliente, mandadas } = await comRede(t, { deps: { passo: 1, agora: () => relogio } })
+  cliente.write('1defcc23 40 16 3b 9f f0 81 86 21\r\n')
+  await ate(() => mandadas.length === 1, 'a trama com a rede a falar')
+  relogio += 2000
+  cliente.write('1defcc23 41 07 f8 ff ff ff ff ff\r\n')
+  await ate(() => rede.estado().caladas === 1, 'a trama perdida')
+  assert.equal(mandadas.length, 1)
+  assert.equal(rede.estado().aOuvir, false)
+})
+
+// O servidor apresenta-se na rede uma vez, ao arrancar. Se nessa altura o piloto estava desligado, ninguém
+// o ouviu: quando a rede acorda, repete-se o último anúncio dele, para os outros saberem quem escreve.
+test('quando a rede do piloto acorda, repete-se o último anúncio do servidor', async (t) => {
+  const { rede, cliente, mandadas } = await comRede(t, { calada: true })
+  cliente.write('18eeff23 01 02 03 04 05 06 07 08\r\n18eeff24 01 02 03 04 05 06 07 08\r\n')
+  await ate(() => rede.estado().caladas === 2, 'os anúncios perdidos')
+  assert.equal(rede.estado().nosso, 0x24)
+  rede.aoTrama({ id: 0x09F11223, dados: '00' })
+  await ate(() => mandadas.length === 1, 'o anúncio repetido')
+  assert.deepEqual(mandadas, [escrever('N', ['18EEFF24', '0102030405060708'])])
+  rede.aoTrama({ id: 0x09F11223, dados: '00' }) // a rede a falar: não se repete outra vez
+  await espera(30)
+  assert.equal(mandadas.length, 1)
+})
+
+test('em escuta não se repete anúncio nenhum quando a rede acorda', async (t) => {
+  const { rede, cliente, mandadas } = await comRede(t, { calada: true, modo: 'escuta' })
+  cliente.write('18eeff23 01 02 03 04 05 06 07 08\r\n')
+  await ate(() => rede.estado().recusadas === 1, 'o anúncio recusado')
+  rede.aoTrama({ id: 0x09F11223, dados: '00' })
+  await espera(30)
+  assert.deepEqual(mandadas, [])
 })
 
 test('em escuta nada se escreve na rede, venha o que vier do servidor', async (t) => {

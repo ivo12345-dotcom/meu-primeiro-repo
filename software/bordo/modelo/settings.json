@@ -39,6 +39,25 @@
           }
         }
       ]
+    },
+    {
+      "id": "piloto",
+      "enabled": true,
+      "pipeElements": [
+        {
+          "type": "providers/simple",
+          "options": {
+            "logging": false,
+            "type": "NMEA2000",
+            "subOptions": {
+              "type": "ydwg02-canboatjs",
+              "host": "127.0.0.1",
+              "port": 8769,
+              "createDevice": true
+            }
+          }
+        }
+      ]
     }
   ],
   "vessel": {

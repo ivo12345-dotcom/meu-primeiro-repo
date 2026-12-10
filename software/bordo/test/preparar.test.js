@@ -358,7 +358,7 @@ test('a entrada b330 por porta série passa a ser a do modelo no arranque de bor
   assert.equal(fs.readFileSync(path.join(p.config, 'settings.json.antes-do-b330-automatico'), 'utf8'), antigo, 'o ficheiro antigo fica guardado ao lado')
   const s = ler(p.config, 'settings.json')
   assert.equal(s.vessel.name, 'Outro nome')
-  assert.deepEqual(s.pipedProviders.map(x => x.id), ['b330', 'b330-a-fingir'], 'na mesma ordem')
+  assert.deepEqual(s.pipedProviders.map(x => x.id), ['b330', 'b330-a-fingir', 'piloto'], 'na mesma ordem')
   assert.equal(plugin(p.config, 'signalk-arlequin-caixas').configuration.nosPorHz, 0.23)
   assert.deepEqual(ler(r.copia, 'settings.json'), s, 'a cópia guardada neste arranque já é a corrigida')
 
@@ -394,4 +394,70 @@ test('os ensaios não corrigem a configuração do barco: copiam-na como está, 
   }
   assert.equal(fornecedor(p.ensaio, 'b330').enabled, false)
   assert.equal(plugin(p.ensaio, 'signalk-arlequin-caixas').configuration.portaB330, 'desligada')
+})
+
+// --- A rede do piloto automático (09/12/2026) ----------------------------------------------------------
+const semPiloto = (p) => {
+  const s = ler(p.config, 'settings.json')
+  s.pipedProviders = s.pipedProviders.filter(f => f.id !== 'piloto')
+  gravar(p.config, 'settings.json', s)
+}
+
+test('uma configuração do barco de antes do piloto ganha a entrada "piloto" no arranque de bordo; o resto fica', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  semPiloto(p)
+  mexer(p.config, 'signalk-arlequin-caixas', c => { c.nosPorHz = 0.23 })
+  const r = preparar('bordo', p)
+  assert.equal(r.piloto, true)
+  assert.deepEqual(fornecedor(p.config, 'piloto'), fornecedor(p.modelo, 'piloto'))
+  assert.equal(fornecedor(p.config, 'b330').enabled, true)
+  assert.equal(plugin(p.config, 'signalk-arlequin-caixas').configuration.nosPorHz, 0.23)
+  assert.equal(preparar('bordo', p).piloto, false, 'à segunda já lá está')
+})
+
+test('uma entrada "piloto" que o barco tenha mudado fica como o barco a tem', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  const s = ler(p.config, 'settings.json')
+  s.pipedProviders.find(f => f.id === 'piloto').enabled = false
+  gravar(p.config, 'settings.json', s)
+  assert.equal(preparar('bordo', p).piloto, false)
+  assert.equal(fornecedor(p.config, 'piloto').enabled, false)
+})
+
+test('no ensaio a rede do piloto fica desligada: nem a entrada do servidor nem a caixa mexem nela', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  mexer(p.config, 'signalk-arlequin-caixas', c => { c.redePiloto = 'escreve' })
+  for (const modo of ['ensaio', 'ensaio-placa']) {
+    preparar(modo, p)
+    assert.equal(fornecedor(p.ensaio, 'piloto').enabled, false, modo)
+    assert.equal(plugin(p.ensaio, 'signalk-arlequin-caixas').configuration.redePiloto, 'desligada', modo)
+  }
+  assert.equal(plugin(p.config, 'signalk-arlequin-caixas').configuration.redePiloto, 'escreve', 'a do barco não muda')
+})
+
+test('um ensaio com uma configuração do barco de antes do piloto não falha por falta da entrada', (t) => {
+  const p = pastas(t)
+  preparar('bordo', p)
+  semPiloto(p)
+  preparar('ensaio', p)
+  assert.equal(fornecedor(p.ensaio, 'piloto'), undefined)
+})
+
+// O plugin que escreve o vento, o GPS e a rota na rede do piloto (signalk-to-nmea2000) já vem com o
+// servidor, mas numa pasta onde o servidor não procura plugins. Liga-se à pasta dos plugins do barco por
+// uma junção, como os do ensaio: sem descarregar nada.
+test('o plugin que escreve na rede do piloto liga-se ao que veio com o servidor, sem descarregar nada', (t) => {
+  const p = pastas(t)
+  const doServidor = path.join(path.dirname(p.config), 'servidor-node_modules')
+  fs.mkdirSync(path.join(doServidor, 'signalk-to-nmea2000'), { recursive: true })
+  fs.writeFileSync(path.join(doServidor, 'signalk-to-nmea2000', 'package.json'), '{"name":"signalk-to-nmea2000"}')
+  assert.equal(preparar('bordo', { ...p, doServidor }).paraARede, false, 'sem os plugins do barco instalados não há onde ligar')
+  fs.mkdirSync(path.join(p.config, 'node_modules'), { recursive: true })
+  assert.equal(preparar('bordo', { ...p, doServidor }).paraARede, true)
+  assert.equal(ler(path.join(p.config, 'node_modules', 'signalk-to-nmea2000'), 'package.json').name, 'signalk-to-nmea2000')
+  assert.equal(preparar('bordo', { ...p, doServidor }).paraARede, false, 'já ligado: não se mexe')
+  assert.equal(preparar('bordo', { ...p, doServidor: path.join(doServidor, 'nao-existe') }).aviso, null, 'sem o servidor ao lado não é erro')
 })

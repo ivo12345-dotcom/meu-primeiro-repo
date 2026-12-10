@@ -55,6 +55,8 @@ const ANTES_DO_B330 = 'settings.json.antes-do-b330-automatico' // o settings.jso
 const DERIVADOS = 'plugin-config-data/derived-data.json'
 const ANTES_DO_VENTO = 'derived-data.json.antes-do-vento-das-caixas' // o derived-data.json de antes de atualizarVento
 const VENTO_DAS_CAIXAS = ['angleTrueWater', 'directionTrue'] // as contas do derived-data que o plugin das caixas passou a fazer
+const PARA_A_REDE = 'signalk-to-nmea2000' // o plugin que escreve na rede do piloto: vem com o servidor (ligarParaARede)
+const DO_SERVIDOR = path.join(AQUI, '..', 'dev', 'node_modules') // onde o servidor e o que vem com ele estão instalados
 const escrito = (json) => JSON.stringify(json, null, 2) + '\n'
 
 function lerJson (pasta, nome) {
@@ -138,6 +140,10 @@ function paraOEnsaio (config, ensaio, comAPlaca = false) {
   for (const id of COM_DADOS) deUmPlugin(id).pasta = DADOS_ENSAIO
   fornecedor('b330').enabled = false
   fornecedor('b330-a-fingir').enabled = true
+  // nem na rede do piloto se mexe num ensaio: a entrada do servidor e o pedido à caixa 1 ficam desligados
+  const piloto = (definicoes.pipedProviders || []).find(f => f.id === 'piloto')
+  if (piloto) piloto.enabled = false
+  caixas.redePiloto = 'desligada'
   // o vento real é do plugin das caixas: no ensaio as contas do derived-data vão sempre desligadas, mesmo
   // que a configuração do barco ainda as traga ligadas (só o arranque de bordo a corrige)
   const vento = abertos.get(DERIVADOS)?.configuration?.wind
@@ -194,6 +200,39 @@ function atualizarVento (config) {
   return ligadas
 }
 
+// A rede do piloto automático (09/12/2026) chega ao servidor pela entrada "piloto", que lê do plugin das
+// caixas (lib/rede.js). Uma configuração do barco de antes disso não a tem: ganha a do modelo. Uma que já
+// a tenha, ligada ou desligada, fica como o barco a tem.
+// → true se a entrada entrou agora.
+function atualizarPiloto (modelo, config) {
+  const doBarco = lerJson(config, 'settings.json')
+  if (!Array.isArray(doBarco.pipedProviders)) return false
+  if (doBarco.pipedProviders.some(p => p && p.id === 'piloto')) return false
+  const doModelo = (lerJson(modelo, 'settings.json').pipedProviders || []).find(p => p.id === 'piloto')
+  if (!doModelo) return false
+  doBarco.pipedProviders.push(doModelo)
+  fs.writeFileSync(path.join(config, 'settings.json'), escrito(doBarco))
+  return true
+}
+
+// O plugin que escreve o vento, o GPS e a rota na rede do piloto vem com o servidor, mas fica numa pasta
+// onde o servidor não procura plugins (só procura na pasta de configuração e na dele). Liga-se à pasta dos
+// plugins do barco por uma junção, sem descarregar nada.
+// → true se a ligação se fez agora.
+function ligarParaARede (config, doServidor) {
+  const instalados = path.join(config, 'node_modules')
+  const origem = path.join(doServidor, PARA_A_REDE)
+  const ligacao = path.join(instalados, PARA_A_REDE)
+  if (!fs.existsSync(instalados) || !fs.existsSync(path.join(origem, 'package.json'))) return false
+  try {
+    fs.lstatSync(ligacao)
+    return false
+  } catch {
+    fs.symlinkSync(path.resolve(origem), ligacao, 'junction')
+    return true
+  }
+}
+
 // O servidor procura os plugins em <pasta de configuração>/node_modules. A pasta do ensaio usa os do
 // barco por uma ligação (uma "junção" no Windows, que não pede direitos de administrador).
 function ligarPlugins (config, ensaio) {
@@ -241,9 +280,9 @@ function guardarCopia (config, destino, agora) {
 //     aviso (se a cópia ou uma das correções falharam), semPlugins (true se ainda falta "npm run
 //     instalar"), b330 (a porta do B330 que estava escrita à mão e deixou de estar, ou null), vento (as
 //     contas do vento do derived-data que se desligaram, ou null) }
-function preparar (modo, { modelo = PASTAS.modelo, config = PASTAS.config, ensaio = PASTAS.ensaio, copias, agora = new Date() } = {}) {
+function preparar (modo, { modelo = PASTAS.modelo, config = PASTAS.config, ensaio = PASTAS.ensaio, copias, doServidor = DO_SERVIDOR, agora = new Date() } = {}) {
   if (!MODOS.includes(modo)) throw new Error(`modo desconhecido: ${JSON.stringify(modo)} (é "bordo", "ensaio", "ensaio-placa" ou "criar")`)
-  const r = { pasta: config, criados: completar(modelo, config), copia: null, aviso: null, semPlugins: false, b330: null, vento: null }
+  const r = { pasta: config, criados: completar(modelo, config), copia: null, aviso: null, semPlugins: false, b330: null, vento: null, piloto: false, paraARede: false }
   r.semPlugins = !fs.existsSync(path.join(config, 'node_modules'))
   if (modo === 'ensaio' || modo === 'ensaio-placa') {
     paraOEnsaio(config, ensaio, modo === 'ensaio-placa')
@@ -261,6 +300,16 @@ function preparar (modo, { modelo = PASTAS.modelo, config = PASTAS.config, ensai
       r.vento = atualizarVento(config)
     } catch (erro) {
       r.aviso = [r.aviso, `não consegui desligar as contas do vento do derived-data na configuração do barco: ${erro.message}`].filter(Boolean).join('; ')
+    }
+    try {
+      r.piloto = atualizarPiloto(modelo, config)
+    } catch (erro) {
+      r.aviso = [r.aviso, `não consegui juntar a entrada do piloto à configuração do barco: ${erro.message}`].filter(Boolean).join('; ')
+    }
+    try {
+      r.paraARede = ligarParaARede(config, doServidor)
+    } catch (erro) {
+      r.aviso = [r.aviso, `não consegui ligar o plugin que escreve na rede do piloto: ${erro.message}`].filter(Boolean).join('; ')
     }
     try {
       const destino = copias || pastaDasCopias(lerJson(config, 'plugin-config-data/signalk-arlequin-caixanegra.json'), os.homedir(), AQUI)
@@ -296,6 +345,8 @@ if (require.main === module) {
       console.log('  O vento real passou a ser feito pelo programa das caixas (pela roda do log e, sem ela, pelo GPS):')
       console.log(`  a conta antiga ficou desligada. O ficheiro antigo ficou em config/${ANTES_DO_VENTO}`)
     }
+    if (r.piloto) console.log('  A configuração do barco ganhou a entrada "piloto": a rede do piloto automático, lida pela caixa 1.')
+    if (r.paraARede) console.log('  Ligado o plugin que escreve o vento, o GPS e a rota na rede do piloto (o que já vinha com o servidor).')
     if (r.copia) console.log(`  cópia da configuração do barco guardada em ${r.copia}`)
     if (r.aviso) console.log(`  AVISO: ${r.aviso}`)
     if (modo !== 'criar' && r.semPlugins) {

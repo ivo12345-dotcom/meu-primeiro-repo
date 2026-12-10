@@ -3,6 +3,7 @@
   "configuration": {
     "porta": "auto",
     "portaB330": "auto",
+    "redePiloto": "desligada",
     "ensaio": false,
     "motorASeco": false,
     "barometro": false,
