@@ -68,13 +68,17 @@ function lerYd (texto) {
 // As ordens ao piloto que se dão daqui (as teclas do comando e o Standby), como o servidor as quer para
 // as partir em tramas. Os bytes são os do plugin signalk-autopilot (raymarinen2k.ts), lidos a 09/12/2026.
 // Engatar (Auto, Vento, Rota) não está aqui de propósito: faz-se no comando, à roda.
-const TECLAS = { '+1': '07,f8', '+10': '08,f7', '-1': '05,fa', '-10': '06,f9' }
+// As teclas do comando do piloto. As duas últimas são as teclas duplas (−1 e −10 juntas, +1 e +10 juntas):
+// virar de bordo para esse lado.
+const TECLAS = { '+1': '07,f8', '+10': '08,f7', '-1': '05,fa', '-10': '06,f9', 'virar-bombordo': '21,de', 'virar-estibordo': '22,dd' }
+// Os modos: em espera, Auto (segue a bússola), Vento (segue o ângulo ao vento) e Rota (segue a rota ativa).
+const MODOS_DO_PILOTO = { standby: '00,00', auto: '40,00', vento: '00,01', rota: '80,01' }
 function ordemDoPiloto (qual, { agora, nosso, piloto }) {
   const endereco = (v) => Number.isInteger(v) && v >= 0 && v < SEM_ENDERECO
   if (!endereco(nosso) || !endereco(piloto)) return null
   const cabeca = new Date(agora).toISOString()
   if (Object.hasOwn(TECLAS, qual)) return `${cabeca},7,126720,${nosso},${piloto},22,3b,9f,f0,81,86,21,${TECLAS[qual]},ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8`
-  if (qual === 'standby') return `${cabeca},3,126208,${nosso},${piloto},17,01,63,ff,00,f8,04,01,3b,07,03,04,04,00,00,05,ff,ff`
+  if (Object.hasOwn(MODOS_DO_PILOTO, qual)) return `${cabeca},3,126208,${nosso},${piloto},17,01,63,ff,00,f8,04,01,3b,07,03,04,04,${MODOS_DO_PILOTO[qual]},05,ff,ff`
   return null
 }
 

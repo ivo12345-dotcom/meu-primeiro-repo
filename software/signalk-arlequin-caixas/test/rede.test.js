@@ -236,7 +236,6 @@ test('as ordens ao piloto: as mensagens exatas das teclas e do Standby', () => {
   assert.equal(ordemDoPiloto('-1', de), `${cabeca},7,126720,35,204,22,3b,9f,f0,81,86,21,05,fa,ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8`)
   assert.equal(ordemDoPiloto('-10', de), `${cabeca},7,126720,35,204,22,3b,9f,f0,81,86,21,06,f9,ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8`)
   assert.equal(ordemDoPiloto('standby', de), `${cabeca},3,126208,35,204,17,01,63,ff,00,f8,04,01,3b,07,03,04,04,00,00,05,ff,ff`)
-  assert.equal(ordemDoPiloto('auto', de), null, 'engatar não é daqui')
   assert.equal(ordemDoPiloto('+1', { ...de, piloto: null }), null, 'sem saber quem é o piloto não há ordem')
   assert.equal(ordemDoPiloto('+1', { ...de, nosso: null }), null, 'sem endereço nosso não há ordem')
 })
@@ -260,4 +259,18 @@ test('diz se a proa e o movimento do piloto estão a chegar (ouvidos há menos d
   relogio += 3000
   assert.equal(rede.estado().proaDoPiloto, false)
   assert.equal(rede.estado().atitudeDoPiloto, false)
+})
+
+// 10/12/2026, pedido do Ivo: os modos (Auto, Vento, Rota) e virar de bordo também do nosso ecrã. As mensagens
+// são as do programa público signalk-autopilot para pilotos Raymarine: os modos por comando de grupo, e virar
+// de bordo pelas teclas duplas do comando do piloto (−1 e −10 juntas: bombordo; +1 e +10 juntas: estibordo).
+test('as ordens ao piloto: os modos e virar de bordo', () => {
+  const o = { agora: Date.UTC(2026, 11, 10, 8, 0, 0), nosso: 35, piloto: 204 }
+  const h = '2026-12-10T08:00:00.000Z'
+  assert.equal(ordemDoPiloto('auto', o), `${h},3,126208,35,204,17,01,63,ff,00,f8,04,01,3b,07,03,04,04,40,00,05,ff,ff`)
+  assert.equal(ordemDoPiloto('vento', o), `${h},3,126208,35,204,17,01,63,ff,00,f8,04,01,3b,07,03,04,04,00,01,05,ff,ff`)
+  assert.equal(ordemDoPiloto('rota', o), `${h},3,126208,35,204,17,01,63,ff,00,f8,04,01,3b,07,03,04,04,80,01,05,ff,ff`)
+  assert.equal(ordemDoPiloto('virar-bombordo', o), `${h},7,126720,35,204,22,3b,9f,f0,81,86,21,21,de,ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8`)
+  assert.equal(ordemDoPiloto('virar-estibordo', o), `${h},7,126720,35,204,22,3b,9f,f0,81,86,21,22,dd,ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8`)
+  for (const mal of ['wind', 'track', 'virar', 'cambar']) assert.equal(ordemDoPiloto(mal, o), null, mal)
 })

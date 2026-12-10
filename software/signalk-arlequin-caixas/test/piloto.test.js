@@ -3,7 +3,7 @@
 // configuração, e as ordens ao piloto (as teclas e o Standby) só saem com tudo no sítio.
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { arrancar, batimento } = require('./apoio-plugin')
+const { arrancar, batimento, segundo, contador } = require('./apoio-plugin')
 const { escrever } = require('../lib/linhas')
 
 const PRONTA = { modo: 'escreve', modoDaCaixa: 2, aEscutar: true, clientes: 1, aOuvir: true, piloto: 204, nosso: 35, recebidas: 10, mandadas: 0, fila: 0 }
@@ -83,12 +83,12 @@ test('uma tecla do ecrã sai como a mensagem que o piloto entende, com o nosso e
   p.stop()
 })
 
-test('uma tecla que não existe, ou engatar o piloto, não sai daqui', (t) => {
+test('uma tecla que não existe não sai daqui', (t) => {
   const r = redeAFingir()
   const { app, p } = arrancar(t, { redePiloto: 'escreve' }, { abrirRede: r.abrirRede })
   let saidas = 0
   app.on('nmea2000out', () => saidas++)
-  for (const tecla of ['auto', 'wind', '+5', '', undefined, 7]) assert.equal(carregar(p, tecla).codigo, 400, String(tecla))
+  for (const tecla of ['wind', 'track', 'virar', '+5', '', undefined, 7]) assert.equal(carregar(p, tecla).codigo, 400, String(tecla))
   assert.equal(saidas, 0)
   p.stop()
 })
@@ -139,5 +139,98 @@ test('o estado diz como está a rede do piloto, e a linha do plugin também quan
   const pedido = respostaAFingir()
   rotasDe(p)['GET /piloto']({ headers: {} }, pedido)
   assert.deepEqual(pedido.corpo, { pode: true, porque: '' })
+  p.stop()
+})
+
+// --- Os modos e virar de bordo (10/12/2026, pedido do Ivo) ---------------------------------------------------
+// O vento a fingir do apoio vem a 35° por estibordo; com desvioVento −70 passa a 35° por bombordo.
+function comVento (t, opcoes = {}, jaComRelogio = false) {
+  const r = redeAFingir()
+  const m = arrancar(t, { redePiloto: 'escreve', ...opcoes }, { abrirRede: r.abrirRede, jaComRelogio })
+  const saidas = []
+  m.app.on('nmea2000out', (x) => saidas.push(x))
+  const c = contador()
+  for (let s = 0; s < 3; s++) segundo(t, m.f, c)
+  return { ...m, saidas, c }
+}
+
+test('os modos do piloto saem do ecrã: Auto, Vento e Rota', (t) => {
+  const { p, saidas } = comVento(t)
+  assert.deepEqual(carregar(p, 'auto').corpo, { ok: true, tecla: 'auto' })
+  assert.match(saidas[0], /,3,126208,35,204,17,01,63,ff,00,f8,04,01,3b,07,03,04,04,40,00,05,ff,ff$/)
+  t.mock.timers.tick(2000)
+  assert.equal(carregar(p, 'vento').codigo, 200)
+  assert.match(saidas[1], /,04,04,00,01,05,ff,ff$/)
+  t.mock.timers.tick(2000)
+  assert.equal(carregar(p, 'rota').codigo, 200)
+  assert.match(saidas[2], /,04,04,80,01,05,ff,ff$/)
+  p.stop()
+})
+
+test('o modo de vento não sai sem leitura do vento do mostrador (o piloto não tinha por onde o seguir)', (t) => {
+  const r = redeAFingir()
+  const { app, f, p } = arrancar(t, { redePiloto: 'escreve' }, { abrirRede: r.abrirRede })
+  let saidas = 0
+  app.on('nmea2000out', () => saidas++)
+  const c = contador()
+  for (let s = 0; s < 8; s++) segundo(t, f, c, { vento: false })
+  const resposta = carregar(p, 'vento')
+  assert.equal(resposta.codigo, 409)
+  assert.match(resposta.corpo.erro, /vento/)
+  assert.equal(saidas, 0)
+  p.stop()
+})
+
+test('virar de bordo: para o lado de onde vem o vento sai (as duas teclas juntas do comando do piloto)', (t) => {
+  const { p, saidas } = comVento(t) // vento a 35° por estibordo
+  assert.deepEqual(carregar(p, 'virar-estibordo').corpo, { ok: true, tecla: 'virar-estibordo' })
+  assert.match(saidas[0], /,7,126720,35,204,22,3b,9f,f0,81,86,21,22,dd,ff,ff,ff,ff,ff,c1,c2,cd,66,80,d3,42,b1,c8$/)
+  p.stop()
+  const outro = comVento(t, { desvioVento: -70 }, true) // vento a 35° por bombordo
+  assert.equal(carregar(outro.p, 'virar-bombordo').codigo, 200)
+  assert.match(outro.saidas[0], /,86,21,21,de,ff,/)
+  outro.p.stop()
+})
+
+test('a trava de cambar do nosso lado: virar para o lado contrário ao vento não sai, nem com o vento pela popa', (t) => {
+  const { p, saidas } = comVento(t) // vento a 35° por estibordo
+  const resposta = carregar(p, 'virar-bombordo')
+  assert.equal(resposta.codigo, 409)
+  assert.match(resposta.corpo.erro, /cambar/)
+  assert.equal(saidas.length, 0)
+  p.stop()
+  const popa = comVento(t, { desvioVento: 115 }, true) // 150° por estibordo: largo, quase popa
+  const r2 = carregar(popa.p, 'virar-estibordo')
+  assert.equal(r2.codigo, 409)
+  assert.match(r2.corpo.erro, /cambar/)
+  assert.equal(popa.saidas.length, 0)
+  popa.p.stop()
+})
+
+test('sem leitura do vento não se vira de bordo daqui: não se sabe se era virar ou cambar', (t) => {
+  const r = redeAFingir()
+  const { app, f, p } = arrancar(t, { redePiloto: 'escreve' }, { abrirRede: r.abrirRede })
+  let saidas = 0
+  app.on('nmea2000out', () => saidas++)
+  const c = contador()
+  for (let s = 0; s < 8; s++) segundo(t, f, c, { vento: false })
+  for (const lado of ['virar-bombordo', 'virar-estibordo']) {
+    const resposta = carregar(p, lado)
+    assert.equal(resposta.codigo, 409, lado)
+    assert.match(resposta.corpo.erro, /vento/)
+  }
+  assert.equal(saidas, 0)
+  p.stop()
+})
+
+test('um modo ou uma viragem de cada vez: a seguinte só passados 2 s; o Standby passa sempre', (t) => {
+  const { p, saidas } = comVento(t)
+  assert.equal(carregar(p, 'auto').codigo, 200)
+  assert.equal(carregar(p, 'virar-estibordo').codigo, 409)
+  assert.equal(carregar(p, 'vento').codigo, 409)
+  assert.equal(carregar(p, 'standby').codigo, 200)
+  t.mock.timers.tick(2000)
+  assert.equal(carregar(p, 'virar-estibordo').codigo, 200)
+  assert.equal(saidas.length, 3)
   p.stop()
 })

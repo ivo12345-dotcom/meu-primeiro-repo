@@ -2759,3 +2759,9 @@ caixa a fingir ou com os dados gravados da viagem):
   caixa 1 de reserva). Não se escreve na rede sem ouvir alguém nela há menos de 2 s. De fábrica a
   opção "redePiloto" vem desligada. Peças, fios e ordem dos ensaios no barco: `PILOTO-AUTOMATICO.md`,
   "Ligar o nosso sistema ao piloto".
+- **Piloto: modos e virar de bordo do ecrã (10/12, pedido do Ivo).** Mudou o ponto acima: Auto, Vento e
+  Rota e virar de bordo (as teclas duplas do comando do piloto) também saem da página Piloto, em botões
+  de segurar 1 s. Trava de cambar nossa, no ecrã e no programa das caixas: só se vira para o lado de onde
+  vem o vento, com ele a menos de 120° da proa, e com leitura do vento do mostrador. Modo de vento só
+  com vento; modo de rota só com rota ativa. A trava de cambar do piloto (Gybe Inhibit) regula-se no
+  comando dele; aceitar a viragem a cada ponto da rota também.

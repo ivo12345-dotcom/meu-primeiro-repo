@@ -213,12 +213,33 @@ Data" até haver ponte do vento.
 
 **Decisão do Ivo:** a ponte é feita por nós, com o módulo de linha que sobrou da caixa 2 (a plaquinha
 azul B) metido na caixa 1. E o nosso sistema **também manda**: do telemóvel à roda ou do portátil à mesa
-muda-se o rumo (−10, −1, +1, +10) e larga-se o piloto (Standby), e a rota ativa segue para ele. Escusa
+muda-se o rumo (−10, −1, +1, +10) e larga-se o piloto (Standby), e a rota ativa segue para ele. Desde
+10/12 também os modos e virar de bordo (abaixo). Escusa
 comprar o comando remoto do piloto. O comando do piloto (p70s) fica sempre a funcionar: se o nosso
 sistema falhar, governa-se por lá.
 
-**O que fica de fora, de propósito:** ligar o Auto. Faz-se no comando do piloto, à roda, que é onde se
-engata o motor da roda.
+**Mudou a 10/12, a pedido do Ivo:** os **modos** (Auto, Vento, Rota) e **virar de bordo** também saem do
+nosso ecrã (antes, ligar o Auto ficava só no comando do piloto). O que muda: qualquer aparelho na rede
+Wi-Fi do barco com o ecrã aberto pode engatar o piloto ou virar o barco de bordo. Por isso esses botões
+só valem **segurados 1 segundo** (as teclas de rumo e o Standby continuam de um toque). A alavanca do
+motor da roda continua a engatar-se à mão, à roda.
+
+- **Teclas de rumo em modo de vento:** −1, +1, −10, +10 mudam o ângulo ao vento que o piloto mantém, de
+  1° ou de 10°. Não viram de bordo.
+- **Virar de bordo:** no comando do piloto é −1 e −10 juntas (para bombordo) ou +1 e +10 juntas (para
+  estibordo). Os nossos dois botões mandam essas mesmas teclas duplas. Em modo de vento o piloto fica com
+  o mesmo ângulo ao vento no outro bordo.
+- **Trava de cambar (a nossa):** do ecrã só se vira para o lado de onde vem o vento (a proa passa pelo
+  vento) e com o vento aparente a menos de 120° da proa. Para o outro lado, com o vento pela popa, ou sem
+  leitura do vento do mostrador, o botão fica travado e o programa das caixas recusa a ordem: daqui não
+  se camba. Cambar faz-se à mão ou no comando do piloto.
+- **Trava de cambar (a do piloto):** é uma regulação dele, no comando (p70s): Menu > Set-up > Autopilot
+  Calibration > Sail Boat Settings > Gybe Inhibit, em "Prevent". O nosso sistema não a muda nem a lê:
+  **confirmar no comando, no barco**, que está em "Prevent".
+- **Modo de vento:** só se pede com leitura do vento do mostrador (sem ela o piloto dava "NO WIND DATA").
+- **Modo de rota:** só se pede com rota ativa. A cada ponto da rota o piloto apita e pede para aceitar a
+  viragem **no comando dele**: isso não sai do nosso ecrã.
+- Um modo ou uma viragem de cada vez (2 s entre dois); o Standby passa sempre.
 
 **O que passa na ponte:**
 - **Vai para o piloto:** vento aparente (para o modo de vento), posição e rumo do GPS, o desvio e o

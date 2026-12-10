@@ -1,6 +1,6 @@
 // A página Piloto (10/12/2026): o piloto automático (Raymarine EV-100) visto e mandado do nosso ecrã. O
 // que se mostra é o que o PILOTO diz (o estado e o rumo fixado), nunca o que nós pedimos; as teclas são as
-// do comando dele (−10, −1, +1, +10 e Standby). Ligar o Auto fica no comando do piloto, à roda.
+// do comando dele (−10, −1, +1, +10 e Standby); os modos e virar de bordo são botões de segurar (mais abaixo).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import piloto from '../public/paginas/piloto.js'
@@ -9,9 +9,14 @@ import { paginaDoAlarme } from '../public/lib/alarmes.js'
 const RAD = Math.PI / 180
 const PODE = { pode: true, porque: '' }
 const ctx = (valores, estado = {}, extra = {}) => ({ v: (c) => valores[c], idade: () => 500, estado, aoVivo: true, refrescar: () => {}, ...extra })
-const EM_AUTO = { 'steering.autopilot.state': 'auto', 'steering.autopilot.target.headingMagnetic': 235 * RAD, 'navigation.headingMagnetic': 233 * RAD, 'arlequin.piloto.ligacao': PODE }
-const tecla = (html, t) => new RegExp(`<button class="acao[^"]*" data-acao="piloto-tecla" data-tecla="${t.replace('+', '\\+')}"( disabled)?>`).exec(html)
-const ligada = (html, t) => { const m = tecla(html, t); assert.ok(m, `falta a tecla ${t}`); return !m[1] }
+// em Auto, com o vento do mostrador a 35° por estibordo e uma rota ativa
+const EM_AUTO = { 'steering.autopilot.state': 'auto', 'steering.autopilot.target.headingMagnetic': 235 * RAD, 'navigation.headingMagnetic': 233 * RAD, 'arlequin.piloto.ligacao': PODE, 'environment.wind.angleApparent': 35 * RAD, 'navigation.course.calcValues.distance': 1200 }
+// as teclas de um toque levam data-acao; as de segurar (modos e virar de bordo), data-segurar
+const tecla = (html, t) => new RegExp(`<button class="acao[^"]*" data-(acao|segurar)="piloto-tecla" data-tecla="${t.replace('+', '\\+')}"( disabled)?>`).exec(html)
+const ligada = (html, t) => { const m = tecla(html, t); assert.ok(m, `falta a tecla ${t}`); return !m[2] }
+const deSegurar = (html, t) => tecla(html, t)[1] === 'segurar'
+const MODOS = ['auto', 'vento', 'rota']
+const VIRAR = ['virar-bombordo', 'virar-estibordo']
 const RUMO = ['-10', '-1', '+1', '+10']
 
 test('em Auto: o estado, o rumo que o piloto diz ter fixado, a proa dele, e as cinco teclas ligadas', () => {
@@ -27,7 +32,7 @@ test('em Auto: o estado, o rumo que o piloto diz ter fixado, a proa dele, e as c
 test('em espera (Standby): diz-se que o Auto se liga no comando do piloto; as teclas de rumo ficam travadas', () => {
   const html = piloto.render(ctx({ ...EM_AUTO, 'steering.autopilot.state': 'standby' }))
   assert.match(html, />EM ESPERA</)
-  assert.match(html, /o Auto liga-se no comando do piloto/)
+  assert.match(html, /engata a alavanca da roda/)
   for (const t of RUMO) assert.equal(ligada(html, t), false, t)
   assert.equal(ligada(html, 'standby'), true)
 })
@@ -50,14 +55,14 @@ test('sem leitura do piloto (desligado, ou a ligação por montar): diz-se o por
   const html = piloto.render(ctx({ 'arlequin.piloto.ligacao': { pode: false, porque: 'A ligação ao piloto está desligada na configuração' } }))
   assert.match(html, /sem leitura do piloto/)
   assert.match(html, /A ligação ao piloto está desligada na configuração/)
-  for (const t of [...RUMO, 'standby']) assert.equal(ligada(html, t), false, t)
+  for (const t of [...RUMO, ...MODOS, ...VIRAR, 'standby']) assert.equal(ligada(html, t), false, t)
   assert.match(html, /o comando do piloto funciona sempre/)
 })
 
 test('um estado antigo não vale: o piloto calou-se há mais de 5 s e passa a "sem leitura"', () => {
   const html = piloto.render(ctx(EM_AUTO, {}, { idade: (c) => (c === 'steering.autopilot.state' ? 9000 : 500) }))
   assert.match(html, /sem leitura do piloto/)
-  assert.doesNotMatch(html, />AUTO</)
+  assert.doesNotMatch(html, /piloto-nome">AUTO</)
   for (const t of RUMO) assert.equal(ligada(html, t), false, t)
 })
 
@@ -86,10 +91,10 @@ test('carregar numa tecla: pede-se ao programa das caixas, e fica dito o que se 
   assert.match(piloto.render(c), /<div class="ok">Standby pedido ao piloto<\/div>/)
 })
 
-test('uma tecla que não existe não pede nada (nem o Auto, que fica no comando do piloto)', async () => {
+test('uma tecla que não existe não pede nada', async () => {
   const pedidos = []
   const c = ctx(EM_AUTO, {}, { pedir: async (...a) => { pedidos.push(a) } })
-  for (const t of ['auto', '+5', '', undefined]) await piloto.acao('piloto-tecla', { tecla: t }, c)
+  for (const t of ['wind', 'cambar', '+5', '', undefined]) await piloto.acao('piloto-tecla', { tecla: t }, c)
   await piloto.acao('outra-coisa', { tecla: '+1' }, c)
   assert.deepEqual(pedidos, [])
 })
@@ -142,4 +147,75 @@ test('a página vem dentro de uma caixa que o estilo arruma numa coluna no telem
   const aoAlto = css.slice(css.indexOf('@media (max-aspect-ratio: 1/1) {'))
   assert.match(aoAlto, /\.piloto-pag \{ flex-direction: column; \}/)
   assert.match(css, /\.piloto-pag \{ flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; gap: \.3rem; \}/)
+})
+
+// --- Os modos e virar de bordo (10/12/2026, pedido do Ivo) -------------------------------------------------
+// Auto, Vento e Rota engatam o piloto, e virar de bordo roda o barco uns 90°: são botões de SEGURAR (um toque
+// sem querer não faz nada). As teclas de rumo e o Standby continuam de um toque.
+test('os modos e virar de bordo são de segurar; as teclas de rumo e o Standby, de um toque', () => {
+  const html = piloto.render(ctx(EM_AUTO))
+  for (const t of [...MODOS, ...VIRAR]) assert.equal(deSegurar(html, t), true, t)
+  for (const t of [...RUMO, 'standby']) assert.equal(deSegurar(html, t), false, t)
+})
+
+test('em espera pode-se pedir Auto, Vento ou Rota; o modo em que o piloto já está fica marcado e não se pede outra vez', () => {
+  const espera = piloto.render(ctx({ ...EM_AUTO, 'steering.autopilot.state': 'standby' }))
+  for (const t of MODOS) assert.equal(ligada(espera, t), true, t)
+  const auto = piloto.render(ctx(EM_AUTO))
+  assert.equal(ligada(auto, 'auto'), false)
+  assert.match(auto, /<button class="acao[^"]* on[^"]*" data-segurar="piloto-tecla" data-tecla="auto" disabled>/)
+  assert.equal(ligada(auto, 'vento'), true)
+  assert.equal(ligada(auto, 'rota'), true)
+})
+
+test('sem vento do mostrador não há modo de vento; sem rota ativa não há modo de rota; e diz-se porquê', () => {
+  const semVento = piloto.render(ctx({ ...EM_AUTO, 'environment.wind.angleApparent': null }))
+  assert.equal(ligada(semVento, 'vento'), false)
+  assert.match(semVento, /sem leitura do vento/i)
+  const semRota = piloto.render(ctx({ ...EM_AUTO, 'navigation.course.calcValues.distance': null }))
+  assert.equal(ligada(semRota, 'rota'), false)
+  assert.match(semRota, /sem rota ativa/i)
+})
+
+test('virar de bordo: só para o lado de onde vem o vento; o outro lado era cambar e fica travado', () => {
+  const estibordo = piloto.render(ctx(EM_AUTO)) // vento a 35° por estibordo
+  assert.equal(ligada(estibordo, 'virar-estibordo'), true)
+  assert.equal(ligada(estibordo, 'virar-bombordo'), false)
+  assert.match(estibordo, /era cambar/)
+  const bombordo = piloto.render(ctx({ ...EM_AUTO, 'environment.wind.angleApparent': -40 * RAD }))
+  assert.equal(ligada(bombordo, 'virar-bombordo'), true)
+  assert.equal(ligada(bombordo, 'virar-estibordo'), false)
+})
+
+test('com o vento pela popa (mais de 120° da proa), em espera, em rota ou sem vento: não se vira de bordo daqui', () => {
+  for (const [nome, mais] of [
+    ['popa', { 'environment.wind.angleApparent': 150 * RAD }],
+    ['em espera', { 'steering.autopilot.state': 'standby' }],
+    ['em rota', { 'steering.autopilot.state': 'route' }],
+    ['sem vento', { 'environment.wind.angleApparent': undefined }]
+  ]) {
+    const html = piloto.render(ctx({ ...EM_AUTO, ...mais }))
+    for (const t of VIRAR) assert.equal(ligada(html, t), false, `${nome}: ${t}`)
+  }
+})
+
+test('o vento aparente aparece ao lado do estado, com o bordo: é por ele que se sabe para onde se vira', () => {
+  assert.match(piloto.render(ctx(EM_AUTO)), /vento aparente 35° por estibordo/)
+})
+
+test('segurar um modo ou uma viragem: pede-se ao programa das caixas e fica dito; enquanto não volta, não se pede outro', async () => {
+  const pedidos = []
+  const largar = []
+  const estado = {}
+  const c = ctx({ ...EM_AUTO, 'steering.autopilot.state': 'standby' }, estado, { pedir: (url, o) => { pedidos.push(o.body.tecla); return new Promise(resolve => largar.push(resolve)) } })
+  const aDecorrer = piloto.acao('piloto-tecla', { tecla: 'vento' }, c)
+  for (const t of MODOS) assert.equal(ligada(piloto.render(c), t), false, t)
+  await piloto.acao('piloto-tecla', { tecla: 'auto' }, c)
+  assert.deepEqual(pedidos, ['vento'])
+  largar[0]({ ok: true })
+  await aDecorrer
+  assert.match(piloto.render(c), /<div class="ok">Modo de vento pedido ao piloto<\/div>/)
+  const c2 = ctx(EM_AUTO, {}, { pedir: async () => ({ ok: true }) })
+  await piloto.acao('piloto-tecla', { tecla: 'virar-estibordo' }, c2)
+  assert.match(piloto.render(c2), /<div class="ok">Virar de bordo para estibordo pedido ao piloto<\/div>/)
 })

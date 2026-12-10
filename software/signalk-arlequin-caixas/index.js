@@ -130,8 +130,14 @@ const numero = (v) => (Number.isFinite(v) ? v : null)
 // Um pedido de mexer no motor só vale vindo da página que este servidor serviu: uma página de outro sítio,
 // aberta no mesmo browser, podia mandá-lo sem ninguém ver. O browser diz sempre de onde vem um POST (o
 // cabeçalho Origin); um programa do portátil, como os ensaios, não o manda, e passa.
-const TECLAS_DO_PILOTO = ['-10', '-1', '+1', '+10', 'standby']
+const TECLAS_DO_PILOTO = ['-10', '-1', '+1', '+10', 'standby', 'auto', 'vento', 'rota', 'virar-bombordo', 'virar-estibordo']
+const TECLAS_DE_RUMO = ['-10', '-1', '+1', '+10']
+const VIRAR = { 'virar-bombordo': -1, 'virar-estibordo': 1 } // o lado para onde o barco roda
 const ENTRE_TECLAS = 150 // ms: o mínimo entre duas teclas de rumo seguidas
+const ENTRE_MANOBRAS = 2000 // ms: o mínimo entre dois modos ou viragens de bordo seguidos
+// A trava de cambar do nosso lado: daqui só se vira de bordo para o lado de onde vem o vento (passando a
+// proa pelo vento), e com ele a menos disto da proa. Para o outro lado, ou com o vento pela popa, era cambar.
+const VIRAR_ATE = 120 * Math.PI / 180
 
 function mesmaOrigem (req) {
   const origem = req.headers?.origin
@@ -202,6 +208,7 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
   let b330 = null
   let rede = null // a rede do piloto pela caixa 1 (lib/rede.js)
   let ultimaTecla = -Infinity
+  let ultimaManobra = -Infinity
   let temporizador = null
   let montagem = null // os eixos do barco no referencial do sensor
   let porta, estadoCaixas, avaliado, info
@@ -694,8 +701,8 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       })
     })
     leitura.get('/motor', (req, res) => res.json(botoesAgora()))
-    // As ordens ao piloto automático dadas do ecrã: as teclas −10, −1, +1, +10 e o Standby. Engatar não é
-    // daqui (faz-se no comando, à roda). 200 { ok, tecla } se a mensagem saiu para a rede do piloto; 409
+    // As ordens ao piloto automático dadas do ecrã: as teclas −10, −1, +1, +10, o Standby e, a pedido do Ivo
+    // (10/12/2026), os modos (Auto, Vento, Rota) e virar de bordo, com a trava de cambar acima. 200 { ok, tecla } se a mensagem saiu para a rede do piloto; 409
     // { erro } com o porquê, se não pode sair. Que o piloto obedeceu vê-se no rumo que ele próprio diz.
     leitura.get('/piloto', (req, res) => res.json(ligacaoDoPiloto()))
     escrita.post('/piloto/tecla', (req, res) => {
@@ -706,12 +713,23 @@ module.exports = function (app, { abrirFonte = abrirFonteVerdadeira, abrirB330 =
       const porque = porqueNaoPiloto()
       if (porque) return res.status(409).json({ erro: porque })
       const agora = Date.now()
+      const deRumo = TECLAS_DE_RUMO.includes(tecla)
+      const manobra = !deRumo && tecla !== 'standby' // um modo ou uma viragem de bordo
       // um dedo preso num botão não pode encher a rede do piloto; o Standby passa sempre
-      if (tecla !== 'standby' && agora - ultimaTecla < ENTRE_TECLAS) return res.status(409).json({ erro: 'Demasiado depressa: carrega outra vez' })
+      if (deRumo && agora - ultimaTecla < ENTRE_TECLAS) return res.status(409).json({ erro: 'Demasiado depressa: carrega outra vez' })
+      if (manobra && agora - ultimaManobra < ENTRE_MANOBRAS) return res.status(409).json({ erro: 'Uma manobra de cada vez: espera 2 segundos' })
+      // o vento do mostrador, se é de agora: sem ele não há modo de vento nem se sabe se virar era cambar
+      const aparente = vento && fresco(ventoVisto, agora) ? contas.ventoAparente(vento, o).angleApparent : null
+      if (tecla === 'vento' && aparente === null) return res.status(409).json({ erro: 'Sem leitura do vento do mostrador: o piloto não tinha por onde seguir o vento' })
+      if (Object.hasOwn(VIRAR, tecla)) {
+        if (aparente === null) return res.status(409).json({ erro: 'Sem leitura do vento do mostrador não se vira de bordo daqui: usa o comando do piloto' })
+        if (Math.sign(aparente) !== VIRAR[tecla] || Math.abs(aparente) > VIRAR_ATE) return res.status(409).json({ erro: 'Isso era cambar, não virar de bordo: daqui não se camba' })
+      }
       const e = daRede()
       const mensagem = ordemDoPiloto(tecla, { agora, nosso: e.nosso, piloto: e.piloto })
       if (!mensagem) return res.status(409).json({ erro: 'Não foi possível fazer a ordem para o piloto' })
-      if (tecla !== 'standby') ultimaTecla = agora
+      if (deRumo) ultimaTecla = agora
+      if (manobra) ultimaManobra = agora
       app.emit('nmea2000out', mensagem)
       res.json({ ok: true, tecla })
     })

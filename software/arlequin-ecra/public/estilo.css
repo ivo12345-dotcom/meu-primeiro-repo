@@ -235,6 +235,12 @@ body.noite .passo.feito .n { background: var(--segue); }
 .piloto-tecla[disabled] { opacity: .4; cursor: not-allowed; }
 .piloto-standby { min-height: max(64px, 4.5rem); font-size: 1.8rem; }
 .piloto-nome { font-size: 2.6rem; }
+/* os modos (Auto, Vento, Rota) e virar de bordo: botões de segurar; o modo em que o piloto está fica marcado */
+.piloto-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.piloto-virar { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+.piloto-segura { min-height: max(56px, 3.6rem); font-size: 1.5rem; }
+.piloto-segura span { font-size: .85rem; }
+.piloto-segura.on[disabled] { opacity: 1; outline: 3px solid var(--ok); outline-offset: -3px; }
 input[type=text] { font: inherit; font-size: 1.1rem; padding: .5rem; flex: 1; min-height: 44px; background: var(--tile); color: var(--texto); border: 1px solid var(--borda); border-radius: .4rem; }
 .passo { display: flex; gap: .6rem; align-items: center; padding: .45rem .3rem; border-bottom: 1px solid var(--botao); font-size: 1.15rem; }
 .passo .n { flex: 0 0 2rem; height: 2rem; border-radius: 1rem; background: var(--botao); display: flex; align-items: center; justify-content: center; font-weight: bold; }
@@ -287,7 +293,9 @@ body.noite button, body.noite .btn { color: var(--texto); }
   .piloto-pag > .piloto-comando { flex: 1 1 0; }
   .piloto-tecla { font-size: 3.4rem; }
   .piloto-tecla span { font-size: 1.3rem; }
-  .piloto-standby { font-size: 2.6rem; min-height: max(64px, 8rem); }
+  .piloto-standby { font-size: 2.6rem; min-height: max(64px, 6rem); }
+  .piloto-segura { font-size: 2.1rem; min-height: max(64px, 6rem); }
+  .piloto-segura span { font-size: 1.15rem; }
   .piloto-comando .lab, .piloto-comando .atencao, .piloto-comando .ok, .piloto-comando .perigo { font-size: 1.3rem; }
   .velas-pag > .velas-estado { flex: 0 0 auto; }
   .velas-vela, .velas-borb { flex: 0 0 auto; }
