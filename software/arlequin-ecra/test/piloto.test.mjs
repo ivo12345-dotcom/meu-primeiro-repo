@@ -131,3 +131,15 @@ test('o que vem de fora passa pelo esc (o porquê do programa das caixas, o esta
 test('um alarme do piloto leva à página Piloto', () => {
   assert.equal(paginaDoAlarme('notifications.autopilot.PilotOffCourse'), 'piloto')
 })
+
+// No telemóvel ao alto (o uso principal: à roda), a página fica numa coluna: o estado em cima e as teclas por
+// baixo, a toda a largura. Como a página das Velas, por uma caixa à volta que o estilo vira em coluna.
+test('a página vem dentro de uma caixa que o estilo arruma numa coluna no telemóvel ao alto', async () => {
+  const { readFileSync } = await import('node:fs')
+  const html = piloto.render(ctx(EM_AUTO))
+  assert.match(html, /^<div class="piloto-pag">[\s\S]*<\/div>$/)
+  const css = readFileSync(new URL('../public/estilo.css', import.meta.url), 'utf8')
+  const aoAlto = css.slice(css.indexOf('@media (max-aspect-ratio: 1/1) {'))
+  assert.match(aoAlto, /\.piloto-pag \{ flex-direction: column; \}/)
+  assert.match(css, /\.piloto-pag \{ flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; gap: \.3rem; \}/)
+})

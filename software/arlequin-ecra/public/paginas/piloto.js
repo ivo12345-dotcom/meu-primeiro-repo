@@ -72,21 +72,21 @@ export default {
     const tecla = (t, texto, lado, ligada, extra = '') =>
       `<button class="acao piloto-tecla${extra}" data-acao="piloto-tecla" data-tecla="${t}"${ligada ? '' : ' disabled'}>${texto}<span>${lado}</span></button>`
 
-    return `<div class="tile centro piloto-estado" style="flex:1;">
+    return `<div class="piloto-pag"><div class="tile centro piloto-estado">
   <div class="lab">Piloto automático</div>
   ${estado ? `<div class="vv piloto-nome">${NOMES[estado]}</div>` : '<div class="vv piloto-nome atencao">sem leitura do piloto</div>'}
   ${oQueFaz(ctx, estado)}
   <div class="lab" style="margin-top:.6rem;">proa ${rumo(proaDele)} (mag.)${ok(leme) ? ` · leme ${num(Math.abs(graus(leme)), 0)}°${Math.round(Math.abs(graus(leme))) === 0 ? '' : ' a ' + bordo(leme)}` : ''}</div>
 </div>
-<div class="tile piloto-comando" style="flex:1.3;display:flex;flex-direction:column;gap:.5rem;">
+<div class="tile piloto-comando">
   <div class="piloto-teclas">
     ${tecla('-10', '−10', 'bombordo', deRumo)}${tecla('-1', '−1', 'bombordo', deRumo)}${tecla('+1', '+1', 'estibordo', deRumo)}${tecla('+10', '+10', 'estibordo', deRumo)}
   </div>
   ${tecla('standby', 'STANDBY', 'largar o piloto: passas a governar tu', pode, ' stop piloto-standby')}
   ${porque ? `<div class="atencao">${esc(porque)}</div>` : ''}
   ${dito}
-  <div class="lab">O que conta é o rumo fixado que o piloto mostra à esquerda. Se este ecrã falhar, o comando do piloto funciona sempre.</div>
-</div>`
+  <div class="lab">O que conta é o rumo fixado que o piloto diz. Se este ecrã falhar, o comando do piloto funciona sempre.</div>
+</div></div>`
   },
 
   async acao (nome, dados, ctx) {
