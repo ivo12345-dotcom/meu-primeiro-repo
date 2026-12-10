@@ -426,3 +426,27 @@ em vez de assumir que não há acesso.
 
 A limitação existe apenas em sessões remotas (Claude Code na web), que
 não alcançam a rede local. Não confundir as duas situações.
+
+### 10/12, à noite: a ponte montada no barco e a funcionar
+
+- **Fios, como ficaram.** Plaquinha azul B (sem a R2) à placa da caixa 1: 3V3 emendado ao fio 8 (o verde
+  com fita) no pino 3V3; GND no segundo GND da placa (o da outra fila); CTX no D25; CRX no D4. Da plaquinha
+  à rede do piloto: sem cabo azul de sobra o T não entrava na linha, por isso foi direto aos parafusos
+  SeaTalk ng da ACU-100: CANH com o branco, CANL com o azul, e a massa com o preto. No vermelho e no fio nu
+  não se tocou.
+- **Programa.** Caixa 1 gravada com a 0.5.0 (17:30). Ligação ao piloto posta em escuta (18:27: piloto
+  encontrado, proa e inclinação dele a chegar) e depois em escrita (18:31). O sistema manda-lhe vento,
+  posição, rumo e velocidade no fundo, hora, declinação e dados da rota.
+- **Provado na doca pelo Ivo:** ±1, ±10, Standby, Auto, modo de vento e virar de bordo chegam ao piloto.
+  **Por provar:** o modo de rota (só a navegar) e tudo o resto com o barco a andar.
+- **Pedido dele depois de experimentar:** Auto, Vento e Rota de um toque (virar de bordo fica de segurar), o
+  botão a acender ao toque e a resposta do piloto no ecrã sem esperar pelo segundo. O atraso que ele sentia
+  não era da ligação (o programa despacha uma tecla em menos de 1 ms): era o segundo de segurar e o ecrã a
+  atualizar de segundo a segundo.
+- **"Sem ligação" no telemóvel:** o portátil e o Wi-Fi do barco mediram bem (0 perdas). O mais provável é o
+  telemóvel cortar a ligação ao mudar de aplicação; o ecrã passou a religar na hora ao voltar. Por confirmar
+  em viagem.
+- **Nome do barco:** escreve-se ARLEKIN. Mudado no ecrã; falta nos textos dos planos, nas mensagens e nos
+  documentos.
+- **Horas ao leme:** com piloto, o limite de 8 h a solo deixou de fazer sentido; na configuração da rota
+  passou a 48 h (só neste portátil). O piloto governa, não faz vigia.
