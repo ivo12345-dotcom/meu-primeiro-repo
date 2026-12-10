@@ -1,4 +1,4 @@
-/* Ecrã do Arlequin. Tamanhos em rem, e o rem acompanha a altura do ecrã: 800 px (10") → 16 px; 600 px
+/* Ecrã do Arlekin. Tamanhos em rem, e o rem acompanha a altura do ecrã: 800 px (10") → 16 px; 600 px
    (o LAFVIN 7" da roda, 1024×600) → 14 px, o mínimo (auditoria I-26: dava 12 px). Os alvos de toque têm
    44 × 44 px no mínimo, em px (não encolhem com o ecrã). */
 :root {
@@ -233,6 +233,8 @@ body.noite .passo.feito .n { background: var(--segue); }
 .piloto-tecla { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: max(64px, 5.5rem); font-size: 2.4rem; line-height: 1; }
 .piloto-tecla span { font-size: .95rem; font-weight: normal; }
 .piloto-tecla[disabled] { opacity: .4; cursor: not-allowed; }
+/* o botão em que se acabou de tocar: aceso um instante, mesmo que entretanto fique travado */
+.piloto-tecla.tocada, .piloto-tecla.tocada[disabled], .piloto-tecla:active:not([disabled]) { opacity: 1; background: var(--ok); color: #000; }
 .piloto-standby { min-height: max(64px, 4.5rem); font-size: 1.8rem; }
 .piloto-nome { font-size: 2.6rem; }
 /* os modos (Auto, Vento, Rota) e virar de bordo: botões de segurar; o modo em que o piloto está fica marcado */

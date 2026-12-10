@@ -152,10 +152,30 @@ test('a página vem dentro de uma caixa que o estilo arruma numa coluna no telem
 // --- Os modos e virar de bordo (10/12/2026, pedido do Ivo) -------------------------------------------------
 // Auto, Vento e Rota engatam o piloto, e virar de bordo roda o barco uns 90°: são botões de SEGURAR (um toque
 // sem querer não faz nada). As teclas de rumo e o Standby continuam de um toque.
-test('os modos e virar de bordo são de segurar; as teclas de rumo e o Standby, de um toque', () => {
+// Mudou a 10/12 à noite, a pedido do Ivo depois de experimentar no barco: Auto, Vento e Rota passam a ser de
+// um toque, como as teclas de rumo. Só virar de bordo fica de segurar (um toque sem querer rodava o barco).
+test('virar de bordo é de segurar; os modos, as teclas de rumo e o Standby, de um toque', () => {
   const html = piloto.render(ctx(EM_AUTO))
-  for (const t of [...MODOS, ...VIRAR]) assert.equal(deSegurar(html, t), true, t)
-  for (const t of [...RUMO, 'standby']) assert.equal(deSegurar(html, t), false, t)
+  for (const t of VIRAR) assert.equal(deSegurar(html, t), true, t)
+  for (const t of [...MODOS, ...RUMO, 'standby']) assert.equal(deSegurar(html, t), false, t)
+  assert.match(html, /Virar de bordo: segurar o botão 1 segundo/)
+})
+
+test('a tecla em que se tocou fica acesa um instante, logo ao toque e antes de o pedido voltar', async () => {
+  const largar = []
+  const estado = {}
+  let refrescos = 0
+  const c = ctx(EM_AUTO, estado, { pedir: () => new Promise(resolve => largar.push(resolve)), refrescar: () => { refrescos++ } })
+  const acesa = (html, t) => new RegExp(`<button class="acao[^"]* tocada[^"]*" data-(acao|segurar)="piloto-tecla" data-tecla="${t.replace('+', '\\+')}"`).test(html)
+  assert.equal(acesa(piloto.render(c), '+10'), false)
+  const aDecorrer = piloto.acao('piloto-tecla', { tecla: '+10' }, c)
+  assert.equal(refrescos, 1, 'redesenha-se logo ao toque')
+  assert.equal(acesa(piloto.render(c), '+10'), true)
+  assert.equal(acesa(piloto.render(c), '-10'), false)
+  largar[0]({ ok: true })
+  await aDecorrer
+  estado.tocada.em -= 5000 // passado o instante, apaga-se
+  assert.equal(acesa(piloto.render(c), '+10'), false)
 })
 
 test('em espera pode-se pedir Auto, Vento ou Rota; o modo em que o piloto já está fica marcado e não se pede outra vez', () => {
@@ -163,7 +183,7 @@ test('em espera pode-se pedir Auto, Vento ou Rota; o modo em que o piloto já es
   for (const t of MODOS) assert.equal(ligada(espera, t), true, t)
   const auto = piloto.render(ctx(EM_AUTO))
   assert.equal(ligada(auto, 'auto'), false)
-  assert.match(auto, /<button class="acao[^"]* on[^"]*" data-segurar="piloto-tecla" data-tecla="auto" disabled>/)
+  assert.match(auto, /<button class="acao[^"]* on[^"]*" data-acao="piloto-tecla" data-tecla="auto" disabled>/)
   assert.equal(ligada(auto, 'vento'), true)
   assert.equal(ligada(auto, 'rota'), true)
 })

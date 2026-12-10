@@ -8,7 +8,7 @@ const base = { agora: Date.parse('2026-09-29T14:32:00Z'), gps: true, pressao: 10
 
 test('a barra: nome, GPS, barómetro com a seta, piloto e, sem ligação, "SEM LIGAÇÃO AO SIGNALK"', () => {
   const html = barraHtml(base)
-  assert.match(html, /ARLEQUIN/)
+  assert.match(html, /ARLEKIN/)
   assert.match(html, /class="chip info bom">GPS/)
   assert.match(html, /1016 hPa ▼/)
   assert.match(html, /Piloto: standby/)
@@ -48,7 +48,7 @@ test('revisão F3, Important 1: na barra o alarme e o botão de calar vêm logo 
   for (const t of ['>GPS<', '>Mesh<', '>4G<', 'hPa', 'Piloto:']) assert.match(html.slice(html.lastIndexOf('<span', onde(t)), onde(t)), /class="chip info\b/, t)
   // sem alarme nem avisos a barra continua igual no resto
   const calma = barraHtml(base)
-  assert.match(calma, /<span class="nome">ARLEQUIN<\/span><span class="hora">15:32<\/span>/)
+  assert.match(calma, /<span class="nome">ARLEKIN<\/span><span class="hora">15:32<\/span>/)
   assert.doesNotMatch(calma, /chip falha|sem-som|SEM LIGAÇÃO/)
 })
 

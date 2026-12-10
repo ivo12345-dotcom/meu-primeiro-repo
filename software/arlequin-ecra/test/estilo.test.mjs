@@ -232,7 +232,7 @@ test('revisão F3 (Minor 11): de noite, no brilho por omissão (nível 2), o tex
   const razao = (texto, fundo) => Math.round(contraste(escurecer(noite[texto]), escurecer(noite[fundo])) * 100) / 100
   const PARES = [
     ['perigo-txt', ['tile', 'ativo']], // .perigo: alarmes do Motor, erros, avisos vermelhos; a linha escolhida da AIS
-    ['amarelo-txt', ['tile', 'ativo']], // .atencao e .amarelo: avisos, a pergunta do Enchi; o nome ARLEQUIN
+    ['amarelo-txt', ['tile', 'ativo']], // .atencao e .amarelo: avisos, a pergunta do Enchi; o nome ARLEKIN
     ['texto-2', ['tile', 'botao', 'ativo']], // .lab e th: o mosaico, o cartão escolhido, a linha escolhida da AIS
     ['texto', ['botao', 'ativo', 'rt', 'rt-on', 'vel', 'vel-on', 'segue', 'perigo-fundo']] // o texto de todos os botões
   ]

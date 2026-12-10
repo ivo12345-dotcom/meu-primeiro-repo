@@ -985,7 +985,7 @@ test('auditoria M-49: o próximo ponto sem nome diz qual é na rota ativa ("pont
   const com = (valores) => ({ ...contexto(store, {}), v: (p) => valores[p] })
   const base = { 'navigation.course.calcValues.distance': 1852 }
   assert.equal(proximoWp(com({ ...base, 'navigation.course.nextPoint': { name: 'Cabo Raso' } })).nome, 'Cabo Raso')
-  assert.equal(proximoWp(com({ ...base, 'navigation.course.nextPoint': { position: {} }, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche', pointIndex: 2, pointTotal: 57 } })).nome, 'ponto 3 de 57')
+  assert.equal(proximoWp(com({ ...base, 'navigation.course.nextPoint': { position: {} }, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche', pointIndex: 2, pointTotal: 57 } })).nome, 'ponto 3 de 57')
   assert.equal(proximoWp(com({ ...base, 'navigation.course.nextPoint': { name: '  ' } })).nome, 'WP')
   assert.equal(proximoWp(com(base)).nome, 'WP')
   const html = viagem.render(com({ ...base, 'navigation.course.nextPoint': {}, 'navigation.course.activeRoute': { pointIndex: 0, pointTotal: 4 } }))

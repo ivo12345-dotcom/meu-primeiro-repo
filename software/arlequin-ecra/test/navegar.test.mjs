@@ -20,7 +20,7 @@ const DIRETA = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/resultado-
 const proibido = /null|NaN|undefined|\[object/
 const limpo = (html, nome) => assert.doesNotMatch(html, proibido, `${nome}: ${html.match(/.{60}(null|NaN|undefined).{20}/)?.[0]}`)
 const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-const ROTA_ATIVA = { 'navigation.course.calcValues.distance': 9000, 'navigation.course.calcValues.bearingTrue': 1, 'navigation.course.nextPoint': { name: 'WP3' }, 'navigation.headingTrue': 1, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche' } }
+const ROTA_ATIVA = { 'navigation.course.calcValues.distance': 9000, 'navigation.course.calcValues.bearingTrue': 1, 'navigation.course.nextPoint': { name: 'WP3' }, 'navigation.headingTrue': 1, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche' } }
 
 // o GET /plano-ativo a navegar (Algés → Peniche)
 const PLANO = {
@@ -390,7 +390,7 @@ test('Tarefa 8.2: com o plano ativo, o Leme fica limpo: sem "A rota ótima (isó
     }
   }
   // a navegar mas ainda sem o rumo do SignalK (a rota acabou de se ativar): também sem o "Novo cálculo"
-  const html = melhor.render(await leme(PLANO, { valores: { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche' } } }))
+  const html = melhor.render(await leme(PLANO, { valores: { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche' } } }))
   assert.doesNotMatch(html, /data-acao="rota-novo"/)
   assert.match(html, /data-acao="rota-recalcular"/)
 })
@@ -432,7 +432,7 @@ test('auditoria I-24: o Leme mostra uma linha por aviso ativo da rota (o campo a
   assert.ok(comAvisos.indexOf('Rumo a seguir') < comAvisos.indexOf('<div class="tile avisos-rota">'), 'na coluna da direita')
   assert.match(comAvisos, /<div class="tile avisos-rota"><div class="lab">Avisos da rota<\/div>/)
   // à espera do rumo (sem rota ativa no SignalK): numa só coluna, por baixo da faixa
-  const semRumo = melhor.render(await leme({ ...PLANO, avisos: [{ caminho: 'notifications.rota.recalcula', state: 'warn', message: 'Recalcula a rota: atraso de 40 min' }] }, { valores: { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche' } } }))
+  const semRumo = melhor.render(await leme({ ...PLANO, avisos: [{ caminho: 'notifications.rota.recalcula', state: 'warn', message: 'Recalcula a rota: atraso de 40 min' }] }, { valores: { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche' } } }))
   assert.match(semRumo, /avisos-rota[\s\S]*Recalcula a rota: atraso de 40 min/)
   const avisos = [
     { caminho: 'notifications.rota.lembrete.e3', state: 'alert', message: 'Às 15:57: rizar' },

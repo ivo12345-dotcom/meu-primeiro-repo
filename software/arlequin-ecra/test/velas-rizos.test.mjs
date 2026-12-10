@@ -1,5 +1,5 @@
 // A página Velas com a genoa em rizos e a borboleta (pedido do Ivo, 06/12/2026, depois de uma viagem):
-//   - a genoa do Arlequin tem 3 bolinhas que marcam os rizos: marca-se "Toda · 1 rizo · 2 rizos · 3 rizos · Enrolada",
+//   - a genoa do Arlekin tem 3 bolinhas que marcam os rizos: marca-se "Toda · 1 rizo · 2 rizos · 3 rizos · Enrolada",
 //     como a grande, em vez de 100/70/50 %;
 //   - foi em borboleta (vento pela popa, uma vela de cada bordo) e não tinha onde o marcar: um botão "Borboleta",
 //     aceso quando está ligada, apagado e sem efeito com uma vela recolhida;

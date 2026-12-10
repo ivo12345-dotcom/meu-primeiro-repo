@@ -312,7 +312,7 @@ test('app.js: o contexto diz se o servidor está a falar (aoVivo), pela hora des
 
 test('signalk.js: os botões do motor pedem-se sem o atraso de um segundo dos outros valores', () => {
   const fonte = lerFonte('signalk.js')
-  assert.match(fonte, /const CAMINHOS_JA = \['arlequin\.motor\.botoes'\]/)
+  assert.match(fonte, /const CAMINHOS_JA = \['arlequin\.motor\.botoes', 'steering\.autopilot\.state'/)
   assert.match(fonte, /subscribe: CAMINHOS_JA\.map\(path => \(\{ path, policy: 'instant' \}\)\)/)
 })
 

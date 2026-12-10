@@ -23,7 +23,7 @@ const ROTA = '/plugins/signalk-arlequin-rota'
 const proibido = /null|NaN|undefined|\[object/
 const limpo = (html, nome) => assert.doesNotMatch(html, proibido, `${nome}: ${html.match(/.{60}(null|NaN|undefined).{20}/)?.[0]}`)
 const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-const ROTA_ATIVA = { 'navigation.course.calcValues.distance': 9000, 'navigation.course.calcValues.bearingTrue': 1, 'navigation.course.nextPoint': { name: 'WP3' }, 'navigation.headingTrue': 1, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche' } }
+const ROTA_ATIVA = { 'navigation.course.calcValues.distance': 9000, 'navigation.course.calcValues.bearingTrue': 1, 'navigation.course.nextPoint': { name: 'WP3' }, 'navigation.headingTrue': 1, 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche' } }
 
 // o GET /plano-ativo a navegar com os campos da F2
 const ALARME_PAI = iso(AGORA + 3 * H) // 18:32

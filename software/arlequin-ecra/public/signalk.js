@@ -6,7 +6,10 @@ import { SEM_AUTORIZACAO, SEM_LIGACAO, doServidor } from './lib/erros.js'
 const CAMINHOS_AIS = ['navigation.position', 'navigation.courseOverGroundTrue', 'navigation.speedOverGround', 'name', 'mmsi', 'design.aisShipType', 'design.length']
 // O que tem de chegar logo, sem esperar pelo segundo dos outros valores: o que os botões LIGAR e PARAR do motor
 // mostram (o "A dar ao arranque…" e o "Pegou" de uma ordem que dura um segundo ou dois).
-const CAMINHOS_JA = ['arlequin.motor.botoes']
+// E o que o piloto responde a uma tecla (o estado e o que tem fixado): carrega-se em +10 e o rumo fixado muda logo.
+export const CAMINHOS_JA = ['arlequin.motor.botoes', 'steering.autopilot.state', 'steering.autopilot.target.headingMagnetic', 'steering.autopilot.target.windAngleApparent']
+const RELIGAR_MS = 1000 // caiu a ligação: volta a tentar passado isto
+const PARADO_MS = 2500 // ao voltar ao ecrã: sem mensagens há mais do que isto, a ligação morreu sem avisar
 
 export function criarStore () {
   return {
@@ -65,11 +68,16 @@ export function perderLigacao (store) {
   store.notificacoes.clear()
 }
 
-export function ligar (store, { host = location.host, aoMudar = () => {} } = {}) {
+// aoJa(): chegou um dos valores de CAMINHOS_JA (quem chama redesenha logo, sem esperar pelo segundo).
+// Ao voltar ao ecrã (o telemóvel corta a ligação quando se muda de aplicação) religa-se na hora, sem esperar
+// pela tentativa marcada: é o que devolve jaAgora, e também se chama sozinho nos avisos do browser.
+export function ligar (store, { host = location.host, aoMudar = () => {}, aoJa = () => {} } = {}) {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
   let ws
+  let marcada = null
   const abrir = () => {
-    ws = new WebSocket(`${proto}://${host}/signalk/v1/stream?subscribe=none`)
+    marcada = null
+    const esta = ws = new WebSocket(`${proto}://${host}/signalk/v1/stream?subscribe=none`)
     ws.onopen = () => {
       store.ligado = true
       ws.send(JSON.stringify({ context: 'vessels.self', subscribe: [{ path: '*', period: 1000 }] }))
@@ -81,16 +89,34 @@ export function ligar (store, { host = location.host, aoMudar = () => {} } = {})
       const m = JSON.parse(ev.data)
       store.ultimaMensagem = Date.now()
       if (m.self) { store.selfContext = m.self.startsWith('vessels.') ? m.self : `vessels.${m.self}`; return }
-      if (m.updates) aplicarDelta(store, m)
+      if (m.updates) {
+        aplicarDelta(store, m)
+        if (m.updates.some(u => (u.values || []).some(v => CAMINHOS_JA.includes(v.path)))) aoJa()
+      }
     }
     ws.onclose = () => {
+      if (ws !== esta) return // uma ligação velha, já trocada por outra
       perderLigacao(store)
       aoMudar()
-      setTimeout(abrir, 3000)
+      marcada = setTimeout(abrir, RELIGAR_MS)
     }
-    ws.onerror = () => ws.close()
+    ws.onerror = () => esta.close()
+  }
+  const jaAgora = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    const aAbrir = ws.readyState === 0
+    const viva = ws.readyState === 1 && Date.now() - store.ultimaMensagem <= PARADO_MS
+    if (aAbrir || viva) return
+    if (marcada) clearTimeout(marcada)
+    const velha = ws
+    abrir()
+    try { velha.close() } catch {}
+    if (store.ligado) { perderLigacao(store); aoMudar() }
   }
   abrir()
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', jaAgora)
+  if (typeof window !== 'undefined') for (const aviso of ['pageshow', 'online', 'focus']) window.addEventListener(aviso, jaAgora)
+  return jaAgora
 }
 
 // Acesso rápido: valor de um caminho do nosso barco (ou undefined).

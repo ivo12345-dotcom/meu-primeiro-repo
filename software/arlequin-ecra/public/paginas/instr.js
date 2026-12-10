@@ -79,7 +79,7 @@ export default {
   <div style="font-size:1.2rem;margin-top:.2rem;">${ok(vmg) && vmg < 0 ? `VMG a favor do vento ${velocidade(-vmg)} nós` : `VMG ao vento ${velocidade(vmg)} nós`}${marcaGps}</div>
 </div>
 <div class="tile" style="flex:1;display:flex;flex-direction:column;">
-  <div class="lab">Polar do Arlequin · vento real ${velocidade(tws, 0)} nós (estimada)</div>
+  <div class="lab">Polar do Arlekin · vento real ${velocidade(tws, 0)} nós (estimada)</div>
   <div style="flex:1;min-height:0;">${polarSvg(ctx.polar, ok(tws) ? nos(tws) : 10, { twa, v: ok(alvo) ? nos(alvo) : null }, { twa, v: ok(stw) ? nos(stw) : null })}</div>
   <div class="lab"><span class="amarelo">●</span> alvo ${velocidade(alvo)} nós · ○ real ${velocidade(stw)} nós · ${ctx.amarradoEmPorto === true ? percPolar(perc, true) : percPolar(perc) + ' da polar'}</div>
   ${linhaMelhor}

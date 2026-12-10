@@ -1,4 +1,4 @@
-// Polar do Arlequin: velocidade alvo por interpolação bilinear, % da polar e
+// Polar do Arlekin: velocidade alvo por interpolação bilinear, % da polar e
 // ângulos ótimos de VMG. A tabela fica em graus e nós; a interface é SI.
 
 const NO = 1852 / 3600

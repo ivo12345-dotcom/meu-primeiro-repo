@@ -84,7 +84,7 @@ test('o Leme pergunta "Chegaste ao Porto?" / "às Berlengas?" / "a Lagoa?" e o q
   for (const [nome, frase] of [['Porto', 'ao Porto'], ['Berlengas', 'às Berlengas'], ['Farilhões', 'aos Farilhões'], ['Lagoa', 'a Lagoa'], ['Nazaré', 'à Nazaré'], ['Cascais', 'a Cascais']]) {
     const pedidos = []
     const ctx = {
-      v: (p) => ({ 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche' } })[p], idade: () => 0, polar: null, agora: AGORA, agendar: () => {}, guardado: (k, d) => d, guardar: () => {}, refrescar: () => {}, noite: false,
+      v: (p) => ({ 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche' } })[p], idade: () => 0, polar: null, agora: AGORA, agendar: () => {}, guardado: (k, d) => d, guardar: () => {}, refrescar: () => {}, noite: false,
       estado: { planoAtivo: { ...PAUSADO, chegadaOutro: { id: 'x', nome } }, planoAtivoEm: AGORA, planoAtivoLidoEm: AGORA },
       pedir: async (url, o = {}) => { pedidos.push([o.method || 'GET', url]); return { ok: true, estado: 'chegado', contactos: true } }
     }

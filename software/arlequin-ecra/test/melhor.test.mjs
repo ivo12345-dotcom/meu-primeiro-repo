@@ -380,11 +380,11 @@ test('+ acrescentar: aqui ou por coordenadas, com o POST /destinos; o novo fica 
 })
 
 test('rota ativa sem o rumo calculado (o SignalK só manda navigation.course.activeRoute): Leme à espera; "Novo cálculo" põe-na no topo do Pedir', async () => {
-  const valores = { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlequin → Peniche (Amanhã às 08:00, 5 MN, só motor)', pointIndex: 1, pointTotal: 57 } }
+  const valores = { 'navigation.course.activeRoute': { href: '/resources/routes/r1', name: 'Arlekin → Peniche (Amanhã às 08:00, 5 MN, só motor)', pointIndex: 1, pointTotal: 57 } }
   const ctx = contexto({ valores, respostas: { [`GET ${ROTA}/destinos`]: { destinos: DESTINOS } } })
   const leme = melhor.render(ctx)
   assert.match(leme, /Rota ativa/)
-  assert.match(leme, /Arlequin → Peniche \(Amanhã às 08:00, 5 MN, só motor\)/)
+  assert.match(leme, /Arlekin → Peniche \(Amanhã às 08:00, 5 MN, só motor\)/)
   assert.match(leme, /data-acao="rota-novo"/)
   limpo(leme, 'leme sem rumo')
   await melhor.acao('rota-novo', {}, ctx)
@@ -392,7 +392,7 @@ test('rota ativa sem o rumo calculado (o SignalK só manda navigation.course.act
   const html = melhor.render(ctx)
   const ids = [...html.matchAll(/data-acao="rota-destino" data-id="([^"]+)"/g)].map(m => m[1])
   assert.equal(ids[0], 'rota-ativa')
-  assert.match(html, /Arlequin → Peniche \(Amanhã/)
+  assert.match(html, /Arlekin → Peniche \(Amanhã/)
 })
 
 // ---------- revisão das Tasks 5–7 ----------
@@ -464,7 +464,7 @@ test('"Rota ativada": sai quando o SignalK confirma a rota (a partir daí manda 
   ctx.v = (p) => (p in valores ? valores[p] : v0(p)) // o SignalK a mudar durante o teste
   await melhor.acao('rota-ativar', {}, ctx)
   assert.match(melhor.render(ctx), /Rota ativada/)
-  valores['navigation.course.activeRoute'] = { href: '/resources/routes/r1', name: 'Arlequin → Algés' }
+  valores['navigation.course.activeRoute'] = { href: '/resources/routes/r1', name: 'Arlekin → Algés' }
   assert.match(melhor.render(ctx), /Rota ativa/)
   assert.equal(ctx.estado.ativada, false)
   delete valores['navigation.course.activeRoute']

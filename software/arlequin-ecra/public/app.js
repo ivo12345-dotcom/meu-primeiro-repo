@@ -1,4 +1,4 @@
-// Ecrã da roda do Arlequin: arranque, barra de cima, botões, som e render 1 Hz.
+// Ecrã da roda do Arlekin: arranque, barra de cima, botões, som e render 1 Hz.
 
 import { criarStore, ligar, valor, idade, pedir } from './signalk.js'
 import { barraHtml } from './lib/barra.js'
@@ -175,7 +175,7 @@ function tocar (notificacoes) {
 
 // ---------- render ----------
 // Cada parte no seu try (auditoria I-06): uma página que rebenta mostra a caixa do erro e o resto continua.
-const BARRA_ERRO = '<span class="nome">ARLEQUIN</span><span class="chip alarme">erro ao desenhar a barra</span>'
+const BARRA_ERRO = '<span class="nome">ARLEKIN</span><span class="chip alarme">erro ao desenhar a barra</span>'
 function contextoSeguro () {
   try { return contexto() } catch (e) { registarErro('contexto', e); return null }
 }
@@ -417,7 +417,7 @@ function aoMudarLigacao () {
   render()
 }
 
-ligar(store, { aoMudar: aoMudarLigacao })
+ligar(store, { aoMudar: aoMudarLigacao, aoJa: () => render() })
 // o ciclo arranca antes da 1.ª página: nada no desenho o impede de começar (auditoria I-06)
 setInterval(ciclo, 1000)
 irPara(app.pagina)

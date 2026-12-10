@@ -58,7 +58,7 @@ test('verificar-ecra: cada lista que rola tem de ter data-rolar (sem ele o desen
 
 test('verificar-ecra: a barra de cima não pode ter nada fora do ecrã, e o chip do alarme tem de ter largura para se ler o começo', () => {
   const filho = (nome, texto, l, w) => ({ nome, texto, caixa: caixa(l, 5, w, 44) })
-  assert.deepEqual(problemas(dados({ filhosBarra: [filho('.nome', 'ARLEQUIN', 10, 90), filho('.silenciar', 'silenciar', 600, 81), filho('.chip.piloto', 'Piloto: standby', 900, 100)] })), [])
+  assert.deepEqual(problemas(dados({ filhosBarra: [filho('.nome', 'ARLEKIN', 10, 90), filho('.silenciar', 'silenciar', 600, 81), filho('.chip.piloto', 'Piloto: standby', 900, 100)] })), [])
   const fora = problemas(dados({ filhosBarra: [filho('.silenciar', 'silenciar', 1045, 81)] }))
   assert.deepEqual(fora.map(x => x.tipo), ['barra fora do ecrã'])
   assert.match(fora[0].detalhe, /x 1045–1126 \(ecrã 1024\)/)
@@ -91,7 +91,7 @@ test('verificar-ecra: os estados desenham-se (com os módulos e o estilo verdade
   const nomes = lista.map(e => e.nome)
   assert.equal(new Set(nomes).size, nomes.length, 'nomes repetidos')
   for (const e of lista) {
-    assert.ok(typeof e.barra === 'string' && e.barra.includes('ARLEQUIN'), `${e.nome}: a barra`)
+    assert.ok(typeof e.barra === 'string' && e.barra.includes('ARLEKIN'), `${e.nome}: a barra`)
     assert.ok(typeof e.pagina === 'string' && e.pagina.length > 50, `${e.nome}: a página`)
     assert.doesNotMatch(`${e.barra}${e.pagina}`.replace(/<[^>]+>/g, ' '), /undefined|NaN|\[object Object\]/, `${e.nome}: texto em falta`)
   }

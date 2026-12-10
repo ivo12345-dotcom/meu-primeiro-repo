@@ -114,3 +114,33 @@ test('revisão F3 (Minor 15): o "explicado" (a mensagem do plugin que explica, n
 test('revisão F3 (Minor 15): a gravidade dos estados do SignalK (GRAVIDADE) tem uma só definição, em lib/alarmes.js', () => {
   assert.deepEqual(definicoes('GRAVIDADE'), ['lib/alarmes.js'])
 })
+
+// Ao voltar ao ecrã religa-se na hora (10/12/2026): o telemóvel corta a ligação quando se muda de aplicação,
+// e esperar pela tentativa marcada deixava o ecrã "sem ligação" uns segundos de cada vez.
+test('ao voltar ao ecrã: ligação caída ou parada religa-se na hora; viva, fica como está', async () => {
+  const { ligar, criarStore } = await import('../public/signalk.js')
+  const abertas = []
+  const antes = { WebSocket: globalThis.WebSocket, location: globalThis.location }
+  globalThis.WebSocket = class { constructor () { this.readyState = 0; abertas.push(this) } send () {} close () { this.readyState = 3 } }
+  globalThis.location = { host: 'barco:3000', protocol: 'http:' }
+  try {
+    const store = criarStore()
+    const jaAgora = ligar(store)
+    assert.equal(abertas.length, 1)
+    jaAgora()
+    assert.equal(abertas.length, 1, 'ainda a abrir: não se abre outra')
+    abertas[0].readyState = 1; abertas[0].onopen(); store.ultimaMensagem = Date.now()
+    jaAgora()
+    assert.equal(abertas.length, 1, 'viva: fica como está')
+    store.ultimaMensagem = Date.now() - 10000
+    jaAgora()
+    assert.equal(abertas.length, 2, 'parada há 10 s: abre-se outra já')
+    assert.equal(store.ligado, false)
+    abertas[1].readyState = 3
+    jaAgora()
+    assert.equal(abertas.length, 3, 'caída: abre-se outra já')
+  } finally {
+    globalThis.WebSocket = antes.WebSocket
+    globalThis.location = antes.location
+  }
+})

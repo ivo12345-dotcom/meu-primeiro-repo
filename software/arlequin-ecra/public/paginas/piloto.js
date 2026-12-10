@@ -4,9 +4,11 @@
 // pedimos: carrega-se em +10 e é o rumo fixado a mudar que confirma. As teclas são as do comando dele:
 // −10, −1, +1, +10 e Standby, de um toque.
 //
-// A pedido do Ivo (10/12/2026) também saem daqui os modos (Auto, Vento, Rota) e virar de bordo. Esses são
-// botões de SEGURAR (lib/segurar.js): engatam o piloto ou rodam o barco uns 90°, e um toque sem querer não
-// pode fazê-lo. A alavanca do motor da roda continua a engatar-se à mão, à roda. Virar de bordo só se
+// A pedido do Ivo (10/12/2026) também saem daqui os modos (Auto, Vento, Rota) e virar de bordo. Depois de
+// experimentar no barco (10/12 à noite) pediu os modos de UM TOQUE, como as teclas, e que o botão acenda
+// logo ao toque (e.tocada): segurar um segundo fazia o piloto parecer lento. Só virar de bordo fica de
+// SEGURAR (lib/segurar.js): roda o barco uns 90°, e um toque sem querer não pode fazê-lo. A alavanca do
+// motor da roda continua a engatar-se à mão, à roda. Virar de bordo só se
 // oferece para o lado de onde vem o vento e com ele a menos de VIRAR_ATE da proa: para o outro lado, ou com
 // o vento pela popa, era cambar, e daqui não se camba (o programa das caixas recusa o mesmo).
 //
@@ -32,6 +34,7 @@ const VIRAR_ATE = 120 * Math.PI / 180 // com o vento mais atrás do que isto, vi
 const VELHO_MS = 5000 // o piloto diz o estado de segundo a segundo: calado há mais do que isto, não se sabe
 const DITO_MS = 6000 // quanto tempo fica escrito o que se pediu
 const FALHA_MS = 20000 // e o que falhou
+const TOQUE_MS = 600 // quanto tempo fica aceso o botão em que se tocou
 
 const NOMES = { standby: 'EM ESPERA', auto: 'AUTO', wind: 'VENTO', route: 'ROTA' }
 const bordo = (rad) => (rad < 0 ? 'bombordo' : 'estibordo')
@@ -99,14 +102,15 @@ export default {
     const dito = e.dito && agora - e.dito.em < (e.dito.erro ? FALHA_MS : DITO_MS)
       ? `<div class="${e.dito.erro ? 'perigo' : 'ok'}">${esc(e.dito.texto)}</div>`
       : ''
+    const tocada = (t) => (e.tocada && e.tocada.tecla === t && agora - e.tocada.em < TOQUE_MS ? ' tocada' : '')
     const tecla = (t, texto, lado, ligada, extra = '') =>
-      `<button class="acao piloto-tecla${extra}" data-acao="piloto-tecla" data-tecla="${t}"${ligada ? '' : ' disabled'}>${texto}<span>${lado}</span></button>`
+      `<button class="acao piloto-tecla${extra}${tocada(t)}" data-acao="piloto-tecla" data-tecla="${t}"${ligada ? '' : ' disabled'}>${texto}<span>${lado}</span></button>`
 
     const segura = (t, texto, lado, ligada, extra = '') =>
-      `<button class="acao piloto-tecla piloto-segura segurar${extra}" data-segurar="piloto-tecla" data-tecla="${t}"${ligada ? '' : ' disabled'}>${texto}<span>${lado}</span></button>`
+      `<button class="acao piloto-tecla piloto-segura segurar${extra}${tocada(t)}" data-segurar="piloto-tecla" data-tecla="${t}"${ligada ? '' : ' disabled'}>${texto}<span>${lado}</span></button>`
     const modo = (t, texto, lado) => {
       const esse = estado === MODOS[t].estado // o piloto já está neste modo: fica marcado e não se pede outra vez
-      return segura(t, texto, lado, podeModo[t] && !esse, esse ? ' on' : '')
+      return tecla(t, texto, lado, podeModo[t] && !esse, ` piloto-segura${esse ? ' on' : ''}`)
     }
 
     return `<div class="piloto-pag"><div class="tile centro piloto-estado">
@@ -127,7 +131,7 @@ export default {
   <div class="piloto-virar">
     ${segura('virar-bombordo', '◀ VIRAR', 'de bordo, para bombordo', podeVirar(-1))}${segura('virar-estibordo', 'VIRAR ▶', 'de bordo, para estibordo', podeVirar(1))}
   </div>
-  <div class="lab">Auto, Vento, Rota e virar de bordo: segurar o botão 1 segundo.</div>
+  <div class="lab">Virar de bordo: segurar o botão 1 segundo. Tudo o resto é de um toque.</div>
   ${porque ? `<div class="atencao">${esc(porque)}</div>` : ''}
   ${notas.map((n) => `<div class="lab">${esc(n)}</div>`).join('')}
   ${dito}
@@ -144,6 +148,10 @@ export default {
     const espera = RUMO.includes(t) ? 'aMandar' : t === 'standby' ? null : 'aManobrar'
     if (espera && e[espera]) return
     if (espera) e[espera] = true
+    // o botão acende já, antes de o pedido ir e voltar: é a resposta ao dedo
+    e.tocada = { tecla: t, em: Date.now() }
+    ctx.refrescar?.()
+    setTimeout(() => ctx.refrescar?.(), TOQUE_MS + 50)?.unref?.()
     const texto = RUMO.includes(t)
       ? `${t}° pedido ao piloto`
       : t === 'standby'
