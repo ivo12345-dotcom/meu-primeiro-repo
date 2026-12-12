@@ -149,7 +149,7 @@ function notificacaoDe (dados) {
 }
 
 // ---------- som ----------
-function bip (duracao = 0.25, freq = 880, motivo = '') {
+function bip (duracao = 0.25, freq = 880, motivo = '', forte = false) {
   const tocou = comSom(app.audio)
   app.sons = [...app.sons.slice(-9), { t: new Date().toISOString(), motivo, tocou }]
   // suspenso, os osciladores ficavam em fila e tocavam todos juntos ao retomar
@@ -157,7 +157,9 @@ function bip (duracao = 0.25, freq = 880, motivo = '') {
   const o = app.audio.createOscillator()
   const g = app.audio.createGain()
   o.frequency.value = freq
-  g.gain.value = 0.4
+  // o alarme (risco de colisão e os outros contínuos) vai no máximo e em onda quadrada, que se ouve muito mais
+  o.type = forte ? 'square' : 'sine'
+  g.gain.value = forte ? 1 : 0.4
   o.connect(g).connect(app.audio.destination)
   o.start()
   o.stop(app.audio.currentTime + duracao)
@@ -170,7 +172,7 @@ function tocar (notificacoes) {
   const r = decidirSom(notificacoes, app.somMemoria, Date.now())
   for (const caminho of r.curtos) bip(0.35, 660, caminho)
   if (r.lembretes.length) bip(0.35, 660, `${r.lembretes.join(', ')} (lembrete)`)
-  if (r.continuo) bip(0.4, 1000, 'alarme')
+  if (r.continuo) { bip(0.45, 1000, 'alarme', true); setTimeout(() => bip(0.4, 1500, 'alarme', true), 500) }
 }
 
 // ---------- render ----------
