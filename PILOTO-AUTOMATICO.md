@@ -450,3 +450,13 @@ não alcançam a rede local. Não confundir as duas situações.
   documentos.
 - **Horas ao leme:** com piloto, o limite de 8 h a solo deixou de fazer sentido; na configuração da rota
   passou a 48 h (só neste portátil). O piloto governa, não faz vigia.
+
+## 12–13/12/2026: primeira viagem com o piloto (Oeiras → Figueira da Foz, 109 MN)
+
+- O piloto governou 17 h 56 min em Auto, sem falhas. A ligação calou-se 1 s (13:47) e voltou sozinha.
+- **Modo de rota: usado uma vez, 75 s (14:04:53).** A linha tinha sido recomeçada no barco às 13:06; uma hora depois o barco estava 330 m ao lado dela (do lado do mar). Ao aceitar no comando do piloto, ele passou de 009° para 040–045° em 15 s para ir apanhar a linha: para norte e do lado do mar, isso é virar para terra. O dono voltou a Auto. O sinal do desvio estava certo (o desvio desceu de 333 para 256 m durante a guinada).
+- Lição: o EV-100 em rota vai primeiro buscar a linha, com ângulo grande; não aponta ao ponto. Antes de pedir Rota a linha tem de começar no barco.
+- Remédio preparado (ramo `instrumentos-vento-bussola`, por pôr no barco, à espera do sim do dono): ao tocar em ROTA o ecrã pede primeiro `PUT …/navigation/course/restart` (a linha recomeça no barco) e só depois manda a tecla; se o recomeço falhar, a tecla não vai. Experimentado no cais: o desvio passou a 0.
+- Armadilha da API de rumo: ativar a rota com `pointIndex` > 0 põe o ponto anterior da ROTA como início da linha, não a posição do barco. Para começar no barco é o `restart`.
+- O piloto pede aceitação (alerta `PilotWayPointAdvance`) ao entrar em rota: apitou 31 s até ser aceite.
+
