@@ -21,6 +21,9 @@ import { rumo, num, graus, ok, esc, proximoWp } from './comum.js'
 import { motivo } from '../lib/erros.js'
 
 const URL_TECLA = '/plugins/signalk-arlequin-caixas/piloto/tecla'
+// Ao pedir ROTA, a linha recomeça onde o barco está (a API de rumo do SignalK): com a linha traçada antes e o
+// barco ao lado dela, o piloto guinava para a apanhar (12/12/2026: 330 m ao lado, 35° de guinada).
+const URL_RECOMECAR = '/signalk/v2/api/vessels/self/navigation/course/restart'
 const RUMO = ['-10', '-1', '+1', '+10']
 // os modos: a tecla que se pede → o estado que o piloto passa a dizer, e o que fica escrito ao pedir
 const MODOS = {
@@ -158,10 +161,15 @@ export default {
         ? 'Standby pedido ao piloto'
         : MODOS[t]?.dito ?? `Virar de bordo para ${bordo(VIRAR[t])} pedido ao piloto`
     try {
+      if (t === 'rota') {
+        try { await ctx.pedir(URL_RECOMECAR, { method: 'PUT', body: {} }) } catch (err) {
+          throw Object.assign(new Error(`não consegui recomeçar a linha da rota a partir do barco (${err?.message ?? 'sem resposta'}): a Rota não foi pedida`), { daLinha: true })
+        }
+      }
       await ctx.pedir(URL_TECLA, { method: 'POST', body: { tecla: t } })
       e.dito = { texto, erro: false, em: Date.now() }
     } catch (err) {
-      e.dito = { texto: `Não seguiu: ${motivo(err, 'o programa das caixas')}`, erro: true, em: Date.now() }
+      e.dito = { texto: `Não seguiu: ${err?.daLinha ? err.message : motivo(err, 'o programa das caixas')}`, erro: true, em: Date.now() }
     } finally {
       if (espera) e[espera] = false
       ctx.refrescar?.()

@@ -239,3 +239,33 @@ test('segurar um modo ou uma viragem: pede-se ao programa das caixas e fica dito
   await piloto.acao('piloto-tecla', { tecla: 'virar-estibordo' }, c2)
   assert.match(piloto.render(c2), /<div class="ok">Virar de bordo para estibordo pedido ao piloto<\/div>/)
 })
+
+// Viagem Oeiras–Figueira, 12/12/2026: a linha da rota tinha sido traçada uma hora antes, o barco estava 330 m
+// ao lado dela e, ao tocar em ROTA, o piloto guinou 35° para a apanhar. Ao pedir ROTA a linha recomeça no barco.
+test('ROTA: primeiro a linha recomeça onde o barco está, só depois vai a tecla ao piloto', async () => {
+  const pedidos = []
+  const c = ctx({ ...EM_AUTO }, {}, { pedir: async (url, o) => { pedidos.push([url, o.method, o.body?.tecla]); return { ok: true } } })
+  await piloto.acao('piloto-tecla', { tecla: 'rota' }, c)
+  assert.deepEqual(pedidos, [
+    ['/signalk/v2/api/vessels/self/navigation/course/restart', 'PUT', undefined],
+    ['/plugins/signalk-arlequin-caixas/piloto/tecla', 'POST', 'rota']
+  ])
+  assert.equal(c.estado.dito.erro, false)
+})
+
+test('ROTA: se a linha não recomeça, a tecla NÃO vai ao piloto e diz-se porquê', async () => {
+  const pedidos = []
+  const c = ctx({ ...EM_AUTO }, {}, { pedir: async (url, o) => { pedidos.push(url); if (url.endsWith('/restart')) throw new Error('sem ligação ao SignalK'); return { ok: true } } })
+  await piloto.acao('piloto-tecla', { tecla: 'rota' }, c)
+  assert.deepEqual(pedidos, ['/signalk/v2/api/vessels/self/navigation/course/restart'])
+  assert.equal(c.estado.dito.erro, true)
+  assert.match(c.estado.dito.texto, /linha da rota/i)
+})
+
+test('as outras teclas não mexem na linha da rota', async () => {
+  const pedidos = []
+  const c = ctx({ ...EM_AUTO }, {}, { pedir: async (url) => { pedidos.push(url); return { ok: true } } })
+  await piloto.acao('piloto-tecla', { tecla: 'auto' }, c)
+  await piloto.acao('piloto-tecla', { tecla: '+1' }, c)
+  assert.ok(pedidos.every((u) => !u.endsWith('/restart')))
+})
