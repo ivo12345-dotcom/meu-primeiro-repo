@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Veleiro: 108dp com zona segura de 66dp ao centro -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- vela grande -->
+    <path android:fillColor="#e8f0ff" android:pathData="M55,27 L55,69 L79,69 Z" />
+    <!-- genoa -->
+    <path android:fillColor="#9fc5ff" android:pathData="M51,33 L51,69 L31,69 Z" />
+    <!-- mastro -->
+    <path android:fillColor="#e8f0ff" android:pathData="M52,26 h2 v46 h-2 Z" />
+    <!-- casco -->
+    <path android:fillColor="#ff6b4a" android:pathData="M27,73 L82,73 L75,82 L35,82 Z" />
+</vector>
