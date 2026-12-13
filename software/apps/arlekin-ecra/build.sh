@@ -19,8 +19,8 @@ export JAVA_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 KS="$HOME/.android/debug.keystore"
 OUT="$AQUI/out"
-VC="${VERSION_CODE:-1}"
-VN="${VERSION_NAME:-1.0}"
+VC="${VERSION_CODE:-2}"
+VN="${VERSION_NAME:-1.1}"
 
 win() { cygpath -w "$1"; }
 
@@ -41,7 +41,7 @@ echo "== aapt2 link"
 "$BT/aapt2.exe" link -o "$(win "$OUT/base.apk")" -I "$(win "$PLAT")" \
     --manifest "$(win "$AQUI/AndroidManifest.xml")" \
     --java "$(win "$OUT/gen")" --min-sdk-version 26 --target-sdk-version 34 \
-    --version-code "$VC" --version-name "$VN" "$(win "$OUT/res.zip")"
+    --replace-version --version-code "$VC" --version-name "$VN" "$(win "$OUT/res.zip")"
 
 echo "== javac"
 find "$AQUI/src" "$OUT/gen" -name '*.java' | while read -r f; do win "$f"; done > "$OUT/fontes.txt"
