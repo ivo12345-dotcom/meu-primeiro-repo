@@ -1,6 +1,6 @@
 'use strict'
 // "Navegação estável" (só estas linhas ensinam a AI): 2 min seguidos com a proa
-// a variar menos de 10°, velocidade na água acima de 1 nó, longe dos portos e
+// a variar menos de 10°, velocidade na água (ou a do GPS, sem roda do log) acima de 1 nó, longe dos portos e
 // com proa, velocidade e vento a dar valores. A mesma janela dá a rajada.
 
 const JANELA_MS = 120000
@@ -22,6 +22,14 @@ function rajada (janela) {
   return m
 }
 
+// A velocidade que conta para o "estável": a da água quando a roda do log conta; sem sinal dela (ou a zero
+// com o barco a andar), a do GPS. Sem isto, uma viagem inteira com a roda parada não ensinava nada à AI
+// (Oeiras–Figueira, 12/12/2026). A coluna stw da tabela não muda: o modelo da velocidade continua a querer a da água.
+function velocidade (stw, sog) {
+  if (Number.isFinite(stw) && stw > 0) return stw
+  return Number.isFinite(sog) ? sog : undefined
+}
+
 function estavel (janela, { longeDoPorto }) {
   if (!longeDoPorto || janela.length < 2) return false
   if (janela[janela.length - 1].t - janela[0].t < JANELA_MS - 10000) return false
@@ -40,4 +48,4 @@ function estavel (janela, { longeDoPorto }) {
   return hi - lo < 10
 }
 
-module.exports = { novaJanela, juntar, rajada, estavel, JANELA_MS }
+module.exports = { novaJanela, juntar, rajada, estavel, velocidade, JANELA_MS }

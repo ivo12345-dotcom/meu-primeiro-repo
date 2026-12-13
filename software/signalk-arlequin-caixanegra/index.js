@@ -191,7 +191,7 @@ module.exports = function (app) {
   function segundo () {
     const agora = Date.now()
     const v = (c) => est.valor(estado, c, agora)
-    estavel.juntar(janela, { t: agora, proa: proa(agora), stw: v('navigation.speedThroughWater'), tws: v('environment.wind.speedTrue') })
+    estavel.juntar(janela, { t: agora, proa: proa(agora), stw: estavel.velocidade(v('navigation.speedThroughWater'), v('navigation.speedOverGround')), tws: v('environment.wind.speedTrue') })
     try { borboletaEVento(agora, v('environment.wind.angleApparent')) } catch (e) { erros++; app.error(`velas: ${e.message}`) }
     contador++
     if (contador % 10 === 0) {
