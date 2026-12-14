@@ -177,3 +177,18 @@ test('"mudei o óleo, aponta no diário" é uma ordem: segue para o modelo e fic
   const r = await chamar(plugin({}, m).post['/falar'], { texto: 'Mudei hoje o óleo e o filtro, aponta no diário' })
   assert.equal(r.gravou, true)
 })
+
+test('a memória em disco usa a pasta que o SignalK só dá depois de montar o plugin', async () => {
+  const os = await import('node:os'); const fs = await import('node:fs'); const path = await import('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'falar-mem-'))
+  const app = appFalso({ 'propulsion.main.runTime': 1401.9 * 3600 })
+  const m = mundo({ resposta: 'ok', ordem: null })
+  const p = criar(app, { fetch: m.fetch, saidas: () => [] })
+  app.getDataDirPath = () => dir // como o SignalK: só depois de construir
+  p.start({})
+  const r = await chamar(rotas(p).post['/falar'], { texto: 'Quando mudo o óleo?' })
+  p.stop()
+  assert.match(r.resposta, /O motor tem 1401,9 h\./)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'falar-memoria.json'), 'utf8')).horasMotor.horas, 1401.9)
+  fs.rmSync(dir, { recursive: true, force: true })
+})

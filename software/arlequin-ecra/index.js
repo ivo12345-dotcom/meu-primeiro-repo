@@ -51,12 +51,11 @@ function saidasDaPasta (pasta) {
 // O que o falar com o barco lembra de uma vez para a outra (as últimas horas do motor que viu e as notas de
 // manutenção): um ficheiro na pasta de dados que o SignalK dá ao plugin. Sem essa pasta, não lembra nada.
 function memoriaEmDisco (app) {
-  const dir = typeof app.getDataDirPath === 'function' ? app.getDataDirPath() : null
-  if (!dir) return { ler: () => ({}), escrever: () => {} }
-  const f = path.join(dir, 'falar-memoria.json')
+  // a pasta só existe depois de o SignalK acabar de montar o plugin: pergunta-se por ela em cada uso
+  const ficheiro = () => { const dir = typeof app.getDataDirPath === 'function' ? app.getDataDirPath() : null; return dir ? path.join(dir, 'falar-memoria.json') : null }
   return {
-    ler: () => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : {} } catch { return {} } },
-    escrever: (x) => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${f}.tmp`, JSON.stringify(x)); fs.renameSync(`${f}.tmp`, f) } catch (e) { app.error(`falar: não guardei a memória: ${e && e.message ? e.message : e}`) } }
+    ler: () => { try { const f = ficheiro(); const j = f ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; return j && typeof j === 'object' ? j : {} } catch { return {} } },
+    escrever: (x) => { try { const f = ficheiro(); if (!f) return; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(`${f}.tmp`, JSON.stringify(x)); fs.renameSync(`${f}.tmp`, f) } catch (e) { app.error(`falar: não guardei a memória: ${e && e.message ? e.message : e}`) } }
   }
 }
 
