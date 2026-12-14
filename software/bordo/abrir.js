@@ -20,6 +20,7 @@ const AQUI = __dirname
 const ECRA = 'http://localhost:3000/arlequin-ecra/'
 const SONDA = 'http://localhost:3000/signalk'
 const REGISTO = path.join(os.homedir(), 'arlequin-dados', 'programa-do-barco.log')
+const PID = path.join(os.homedir(), 'arlequin-dados', 'programa-do-barco.pid')
 const TENTATIVAS = 120 // segundos à espera de que o programa responda (num portátil frio leva perto de um minuto)
 
 // o: { responde, arrancar, navegador, esperar, diz, tentativas, registo }
@@ -30,11 +31,13 @@ async function abrir (o) {
     return 'ja-corria'
   }
   o.diz('A arrancar o programa do barco. Pode levar um minuto; o ecrã abre sozinho.')
-  try {
-    o.arrancar()
-  } catch (erro) {
-    o.diz(`O programa do barco não arrancou: ${erro.message}`)
-    return 'nao-arrancou'
+  if (!o.vivo?.()) { // se a guarda (guarda.js) ou outro atalho já o está a arrancar, só espero por ele
+    try {
+      o.arrancar()
+    } catch (erro) {
+      o.diz(`O programa do barco não arrancou: ${erro.message}`)
+      return 'nao-arrancou'
+    }
   }
   const tentativas = o.tentativas ?? TENTATIVAS
   for (let i = 0; i < tentativas; i++) {
@@ -46,6 +49,18 @@ async function abrir (o) {
   }
   o.diz(`O programa do barco não respondeu em ${tentativas} segundos. O que ele escreveu está em ${o.registo ?? REGISTO}`)
   return 'sem-resposta'
+}
+
+// Há um programa do barco arrancado por nós (atalho ou guarda) que ainda existe? Serve para não arrancar
+// um segundo enquanto o primeiro ainda não responde (num portátil frio leva perto de um minuto).
+function vivo (ficheiro = PID) {
+  try {
+    if (fs.statSync(ficheiro).mtimeMs < Date.now() - os.uptime() * 1000) return false // é de antes de o portátil ligar
+    process.kill(Number(fs.readFileSync(ficheiro, 'utf8')), 0)
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function responde () {
@@ -64,7 +79,9 @@ function arrancar () {
   const registo = fs.openSync(REGISTO, 'a')
   fs.writeSync(registo, `\n== ${new Date().toISOString()} arrancado pelo atalho\n`)
   const servidor = path.join(AQUI, '..', 'dev', 'node_modules', 'signalk-server', 'bin', 'signalk-server')
-  spawn(process.execPath, [servidor, '-c', 'config'], { cwd: AQUI, detached: true, windowsHide: true, stdio: ['ignore', registo, registo] }).unref()
+  const filho = spawn(process.execPath, [servidor, '-c', 'config'], { cwd: AQUI, detached: true, windowsHide: true, stdio: ['ignore', registo, registo] })
+  if (filho.pid) fs.writeFileSync(PID, String(filho.pid))
+  filho.unref()
   fs.closeSync(registo)
 }
 
@@ -72,10 +89,10 @@ function navegador (url) {
   spawn('cmd', ['/c', 'start', '', url], { detached: true, windowsHide: true, stdio: 'ignore' }).unref()
 }
 
-module.exports = { abrir, ECRA, SONDA, REGISTO }
+module.exports = { abrir, responde, vivo, ECRA, SONDA, REGISTO, PID }
 
 if (require.main === module) {
-  abrir({ responde, arrancar, navegador, esperar: (ms) => new Promise(resolve => setTimeout(resolve, ms)), diz: (texto) => console.log(texto) })
+  abrir({ responde, vivo, arrancar, navegador, esperar: (ms) => new Promise(resolve => setTimeout(resolve, ms)), diz: (texto) => console.log(texto) })
     .then(fim => { process.exitCode = fim === 'ja-corria' || fim === 'arrancado' ? 0 : 1 })
     .catch(erro => { console.error(erro.message); process.exitCode = 1 })
 }
