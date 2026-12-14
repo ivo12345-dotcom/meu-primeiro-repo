@@ -52,7 +52,8 @@ test('auditoria K-11: com a segurança do SignalK (router.access) os GET regista
     'POST /janela': 'readwrite',
     'GET /janela': 'readonly',
     'GET /diario/:dia': 'readonly',
-    'POST /diario': 'readwrite'
+    'POST /diario': 'readwrite',
+    'POST /falar': 'readwrite'
   })
   assert.ok(registos.every(x => x.h === 'function'))
 })
@@ -60,7 +61,7 @@ test('auditoria K-11: com a segurança do SignalK (router.access) os GET regista
 test('auditoria K-11: num SignalK antigo (sem router.access) as rotas registam-se no router simples', () => {
   const r = rotas(criar(appFalso()))
   assert.deepEqual(Object.keys(r.get).sort(), ['/diario/:dia', '/janela'])
-  assert.deepEqual(Object.keys(r.post).sort(), ['/diario', '/janela'])
+  assert.deepEqual(Object.keys(r.post).sort(), ['/diario', '/falar', '/janela'])
 })
 
 test('janelas: sem comando só regista; o comando que falha dá 500 com uma frase em pt-PT (o erro do shell fica no estado do plugin)', async () => {

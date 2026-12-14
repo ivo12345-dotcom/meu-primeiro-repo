@@ -1,5 +1,7 @@
 // Diário de bordo (signalk-logbook): entradas de hoje, botões de um toque, notas,
-// e o cartão da AI (o que o barco aprendeu, "Treinar agora", "Voltar atrás").
+// o cartão da AI (o que o barco aprendeu, "Treinar agora", "Voltar atrás") e o falar com o barco: o botão
+// "Perguntar" manda o que está escrito na caixa das notas ao modelo de linguagem do portátil (plugin do ecrã,
+// POST /falar) e a resposta aparece por cima do diário. Tirar a rota só com o botão de confirmar.
 
 import { esc, dataLisboa, hmLisboa } from '../lib/rota-texto.js'
 import { motivo } from '../lib/erros.js'
@@ -11,6 +13,8 @@ const RAPIDAS = [
 ]
 
 const URL_IA = '/plugins/signalk-arlequin-ia'
+const URL_FALAR = '/plugins/arlequin-ecra/falar'
+const URL_ROTA_ATIVA = '/signalk/v2/api/vessels/self/navigation/course'
 // o diário passa pelo plugin do ecrã (contrato C3): o signalk-logbook só aceita admin, e o token de admin fica
 // só na configuração do plugin do ecrã (nunca no browser)
 export const URL_DIARIO = '/plugins/arlequin-ecra/diario'
@@ -113,6 +117,17 @@ function cartaoIa (ia) {
 <div class="linha"><span class="lab">${ultimo}</span><button class="acao go" data-acao="ia-treinar">Treinar agora</button></div></div>`
 }
 
+// A conversa com o barco: as últimas perguntas e respostas, a mais recente em cima.
+function cartaoFalar (e) {
+  const linhas = (e.conversa || []).map((c, i) => {
+    const confirmar = c.confirmar ? `<div class="linha"><button class="acao go" data-acao="confirmar-ordem" data-ordem="${esc(c.confirmar)}" data-i="${i}">Sim, tira a rota</button><button class="acao" data-acao="confirmar-ordem" data-ordem="nao" data-i="${i}">Não</button></div>` : ''
+    return `<div class="lab">Tu: ${esc(c.eu)}</div><div class="${c.erro ? 'perigo' : ''}" style="margin-bottom:.5rem;">${esc(c.ela)}${confirmar}</div>`
+  }).join('')
+  if (!e.aPerguntar && !linhas) return ''
+  const pensar = e.aPerguntar ? `<div class="lab">Tu: ${esc(e.aPerguntar)}</div><div style="margin-bottom:.5rem;">a pensar… (a primeira resposta demora cerca de um minuto)</div>` : ''
+  return `<div class="tile rolar" data-rolar="diario-falar" style="flex:0 1 auto;max-height:40%;"><div class="lab">Falar com o barco</div>${pensar}${linhas}</div>`
+}
+
 export default {
   aoEntrar (ctx) { buscar(ctx, true); buscarIa(ctx, true) },
   render (ctx) {
@@ -127,7 +142,8 @@ export default {
       : '<div class="lab">Ainda não há entradas hoje.</div>'
     return `<div class="col" style="flex:1.4;">
 <div class="tile rolar" data-rolar="diario-entradas" style="flex:1;"><div class="lab">Diário de hoje · ${hoje(ctx)}</div>${lista ? `<table class="grande">${lista}</table>` : vazio}</div>
-<div class="tile" style="display:flex;gap:.4rem;"><input type="text" id="nota" data-campo="nota" value="${esc(e.nota || '')}" placeholder="Escreve uma nota e carrega em Gravar"><button class="acao go" data-acao="nota">Gravar</button></div>
+<div class="tile" style="display:flex;gap:.4rem;"><input type="text" id="nota" data-campo="nota" value="${esc(e.nota || '')}" placeholder="Escreve uma nota (Gravar) ou uma pergunta ao barco (Perguntar)"><button class="acao go" data-acao="nota">Gravar</button><button class="acao" data-acao="perguntar"${e.aPerguntar ? ' disabled' : ''}>Perguntar</button></div>
+${cartaoFalar(e)}
 ${e.msg ? `<div class="tile ${e.msgErro ? 'perigo' : 'ok'}">${esc(e.msg)}</div>` : ''}
 ${cartaoIa(e.ia)}
 </div>
@@ -152,6 +168,45 @@ ${RAPIDAS.map(([t, c, rotulo]) => `<button class="acao" data-acao="rapida" data-
         e.msgErro = false
       } catch (err) { e.msg = `AI: ${motivo(err, 'a AI')}`; e.msgErro = true }
       buscarIa(ctx, true)
+      return
+    }
+    if (nome === 'perguntar') {
+      const e = ctx.estado
+      if (e.aPerguntar) return
+      const el = input || globalThis.document?.getElementById?.('nota')
+      const pergunta = String(e.nota ?? el?.value ?? '').trim()
+      if (!pergunta) return
+      e.nota = ''
+      if (el) el.value = ''
+      el?.blur?.()
+      e.aPerguntar = pergunta
+      ctx.refrescar()
+      const troca = { eu: pergunta, ela: '' }
+      try {
+        const r = await ctx.pedir(URL_FALAR, { method: 'POST', body: { texto: pergunta } })
+        troca.ela = String(r?.resposta ?? '') || 'Não percebi. Diz-me por outras palavras.'
+        if (r?.confirmar === 'tirar_rota') troca.confirmar = 'tirar_rota'
+        if (r?.gravou) buscar(ctx, true)
+      } catch (err) {
+        troca.ela = `Não respondeu: ${motivo(err, 'o barco')}`
+        troca.erro = true
+        e.nota = pergunta // a pergunta volta para a caixa: não se perde o que ele escreveu
+      }
+      e.aPerguntar = null
+      e.conversa = [troca, ...(e.conversa || [])].slice(0, 6)
+      ctx.refrescar()
+      return
+    }
+    if (nome === 'confirmar-ordem') {
+      const c = (ctx.estado.conversa || [])[Number(dados.i) || 0] || (ctx.estado.conversa || []).find(x => x.confirmar)
+      if (!c?.confirmar) return
+      delete c.confirmar
+      if (dados.ordem !== 'tirar_rota') { c.ela = 'Está bem: a rota fica como está.'; ctx.refrescar(); return }
+      try {
+        await ctx.pedir(URL_ROTA_ATIVA, { method: 'DELETE' })
+        c.ela = 'Rota tirada (fica guardada; só deixou de estar ligada).'
+      } catch (err) { c.ela = `Não consegui tirar a rota: ${motivo(err, 'o servidor do barco')}`; c.erro = true }
+      ctx.refrescar()
       return
     }
     let texto = null

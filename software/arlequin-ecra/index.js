@@ -12,6 +12,8 @@
 //   GET  /janela → { ultimo }
 //   GET  /diario/:dia (AAAA-MM-DD, o dia de Lisboa) → { dia, entradas: [{ datetime, text, category, origin, author }] }
 //   POST /diario { text, category } → 201 { ok }
+//   POST /falar { texto } → { ok, resposta, gravou?, confirmar? } (falar com o barco: lib/falar.js; 502 se o modelo
+//        de linguagem do portátil não responder)
 // O diário (contrato C3): o signalk-logbook (de terceiros) só aceita admin nas rotas dele. As leituras e as
 // escritas do ecrã passam por aqui e seguem para o logbook por HTTP local, com o token de admin posto só na
 // configuração deste plugin (nunca no browser). O logbook guarda um ficheiro por dia UTC: o dia de Lisboa
@@ -21,6 +23,10 @@
 // "o plugin do diário (signalk-logbook) não está instalado ou ligado" (502).
 
 const { exec: execPadrao } = require('node:child_process')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const falar = require('./lib/falar.js')
 
 const LOGBOOK = 'http://localhost:3000/plugins/signalk-logbook/logs'
 const CATEGORIAS = ['navigation', 'engine', 'radio', 'maintenance']
@@ -34,7 +40,15 @@ const diaValido = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) 
 // o dia UTC anterior: o dia de Lisboa d começa às 23:00 UTC da véspera (no verão) ou às 00:00 UTC (no inverno)
 const vespera = (d) => new Date(Date.parse(`${d}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
 
-module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = execPadrao } = {}) {
+// As saídas que a caixa negra resumiu (um ficheiro por saída), da mais antiga para a mais recente.
+function saidasDaPasta (pasta) {
+  const dir = path.join(String(pasta || '~/arlequin-dados').replace(/^~(?=$|[\\/])/, os.homedir()), 'saidas')
+  let nomes = []
+  try { nomes = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort() } catch { return [] }
+  return nomes.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) } catch { return null } }).filter(Boolean)
+}
+
+module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = execPadrao, saidas = saidasDaPasta } = {}) {
   const plugin = {
     id: 'arlequin-ecra',
     name: 'Arlequin · ecrã',
@@ -50,7 +64,10 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
       noiteOn: { type: 'string', title: 'Comando: OpenCPN em modo noite', default: '' },
       noiteOff: { type: 'string', title: 'Comando: OpenCPN em modo dia', default: '' },
       logbookUrl: { type: 'string', title: 'Diário: URL das entradas do signalk-logbook (no próprio Pi)', default: LOGBOOK },
-      token: { type: 'string', title: 'Diário: token de admin para o signalk-logbook (fica só aqui, nunca no browser do ecrã)', default: '' }
+      token: { type: 'string', title: 'Diário: token de admin para o signalk-logbook (fica só aqui, nunca no browser do ecrã)', default: '' },
+      falarUrl: { type: 'string', title: 'Falar com o barco: endereço do Ollama (o modelo de linguagem que corre no próprio portátil)', default: falar.OLLAMA },
+      falarModelo: { type: 'string', title: 'Falar com o barco: nome do modelo (vazio = o primeiro que o Ollama tiver)', default: '' },
+      pastaDados: { type: 'string', title: 'Falar com o barco: pasta da caixa negra (para as saídas registadas)', default: '~/arlequin-dados' }
     }
   }
 
@@ -149,18 +166,51 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
     const category = b.category == null ? 'navigation' : b.category
     if (!CATEGORIAS.includes(category)) return res.status(400).json({ ok: false, erro: 'categoria do diário desconhecida' })
     // entrada manual, em nome de quem está no ecrã (o logbook põe a posição, o rumo e o resto do momento)
+    const erro = await gravarEntrada(text, category, req)
+    if (erro) return res.status(502).json({ ok: false, erro })
+    res.status(201).json({ ok: true })
+  }
+
+  // Grava uma entrada manual no logbook; devolve null se gravou, ou o motivo (em pt-PT) se não.
+  async function gravarEntrada (text, category, req) {
     const autor = typeof req.skPrincipal?.identifier === 'string' && req.skPrincipal.identifier ? { author: req.skPrincipal.identifier } : {}
     try {
       const r = await pedirLogbook('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, category, origin: 'manual', ...autor }) })
       if (!r.ok) {
         app.error(`diário: POST respondeu ${r.status}`)
-        return res.status(502).json({ ok: false, erro: motivoLogbook(r.status) })
+        return motivoLogbook(r.status)
       }
-      res.status(201).json({ ok: true })
+      return null
     } catch (e) {
       if (!(e instanceof FalhaLogbook)) app.error(`diário: ${e && e.message ? e.message : e}`)
-      res.status(502).json({ ok: false, erro: e instanceof FalhaLogbook ? e.message : 'o diário (signalk-logbook) deu um erro' })
+      return e instanceof FalhaLogbook ? e.message : 'o diário (signalk-logbook) deu um erro'
     }
+  }
+
+  // ---------- falar com o barco (lib/falar.js) ----------
+  const modeloDoPortatil = falar.criar({ fetch: fetchFn, registar: (m) => app.error(m) })
+  async function falarCom (req, res) {
+    const b = req.body && typeof req.body === 'object' ? req.body : {}
+    const texto = typeof b.texto === 'string' ? b.texto.trim() : ''
+    if (!texto || texto.length > falar.MAX_PERGUNTA) return res.status(400).json({ ok: false, erro: `a pergunta tem de ter 1 a ${falar.MAX_PERGUNTA} letras` })
+    // o diário de hoje ajuda a responder; se o diário falhar, responde-se sem ele
+    let entradas = []
+    try { entradas = (await lerDia(new Date().toISOString().slice(0, 10))) || [] } catch { entradas = [] }
+    let r
+    try {
+      r = await modeloDoPortatil.perguntar({ texto, contexto: falar.dados(app, { saidas: saidas(opcoes.pastaDados), diario: entradas }), url: opcoes.falarUrl, modelo: opcoes.falarModelo })
+    } catch (e) {
+      if (!(e instanceof falar.FalhaModelo)) app.error(`falar: ${e && e.message ? e.message : e}`)
+      return res.status(502).json({ ok: false, erro: e instanceof falar.FalhaModelo ? e.message : 'o modelo de linguagem do portátil deu um erro' })
+    }
+    if (r.ordem?.tipo === 'diario') {
+      const erro = await gravarEntrada(r.ordem.texto, 'navigation', req)
+      if (erro) return res.json({ ok: true, resposta: `Não consegui gravar no diário: ${erro}` })
+      return res.json({ ok: true, resposta: `Gravei no diário: «${r.ordem.texto}»`, gravou: true })
+    }
+    // tirar a rota mexe na navegação: o programa só pergunta; quem tira é o dono, no botão do ecrã
+    if (r.ordem?.tipo === 'tirar_rota') return res.json({ ok: true, resposta: 'Queres que eu tire a rota ativa? (a rota fica guardada; só deixa de estar ligada)', confirmar: 'tirar_rota' })
+    res.json({ ok: true, resposta: r.resposta || 'Não percebi. Diz-me por outras palavras.' })
   }
 
   plugin.registerWithRouter = function (router) {
@@ -181,6 +231,7 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
     ler.get('/janela', (req, res) => res.json({ ultimo }))
     ler.get('/diario/:dia', (req, res) => { diario(req, res) })
     escreverR.post('/diario', (req, res) => { escrever(req, res) })
+    escreverR.post('/falar', (req, res) => { falarCom(req, res) })
   }
 
   plugin.start = function (props) {
