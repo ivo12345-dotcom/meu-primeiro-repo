@@ -110,3 +110,70 @@ test('sem o modelo de linguagem a responder: 502 com o motivo em português; tex
   assert.equal((await chamar(plugin({}, mundo({})).post['/falar'], { texto: '  ' })).code, 400)
   assert.equal((await chamar(plugin({}, mundo({})).post['/falar'], { texto: 'a'.repeat(501) })).code, 400)
 })
+
+// ---------- 14/12: as horas do motor lembradas, o plano de manutenção e a conversa seguida ----------
+test('sem leitura do motor, o modelo recebe as últimas horas que o sistema viu, e de quando são', () => {
+  const t = falar.dados(appFalso({ 'arlequin.caixas.1.estado': 'sem-ligacao' }), { saidas: [], memoria: { horasMotor: { horas: 1401.9, quando: '2026-12-13T03:36:00Z' } } })
+  assert.match(t, /horas do motor: 1401,9 \(última leitura, a 13\/12\/2026/)
+  assert.match(t, /caixa dos instrumentos: não está ligada ao portátil/)
+})
+
+test('o modelo recebe o plano de manutenção da Volvo e as notas de manutenção que o dono gravou', () => {
+  const t = falar.dados(appFalso({}), { saidas: [], memoria: { manutencao: [{ quando: '2026-12-20T10:00:00Z', texto: 'Mudei o óleo e o filtro', horas: 1410.2 }] } })
+  assert.match(falar.FICHA, /óleo e o filtro de óleo: de 200 em 200 h de motor ou uma vez por ano/)
+  assert.match(t, /MANUTENÇÃO QUE O DONO REGISTOU/)
+  assert.match(t, /20\/12\/2026, às 1410,2 h de motor: Mudei o óleo e o filtro/)
+  assert.match(falar.dados(appFalso({}), { saidas: [], memoria: { horasMotor: { horas: 1401.9, quando: '2026-12-13T03:36:00Z' } } }), /não há registo da última mudança.*Agora o motor tem 1401,9 h/)
+  const c = falar.dados(appFalso({ 'propulsion.main.runTime': 1450 * 3600 }), { saidas: [], memoria: { manutencao: [{ quando: '2026-12-20T10:00:00Z', texto: 'Mudei o óleo e o filtro', horas: 1410.2 }] } })
+  assert.match(c, /última mudança registada a 20\/12\/2026, às 1410,2 h\. Próxima: às 1610,2 h de motor \(faltam 160,2 h; o motor tem 1450,0 h\) ou a 20\/12\/2027/)
+})
+
+test('a conversa segue: as perguntas e respostas anteriores vão para o modelo antes da pergunta nova', async () => {
+  const m = mundo({ resposta: 'De 200 em 200 horas.', ordem: null })
+  await chamar(plugin({}, m).post['/falar'], { texto: 'Quando é que tenho de fazer?', anteriores: [{ eu: 'A manutenção do óleo e filtro', ela: 'O óleo muda-se de 200 em 200 h.' }, { eu: 7, ela: null }] })
+  const ms = m.pedidos.find(x => x.url.endsWith('/api/chat')).corpo.messages
+  assert.deepEqual(ms.map(x => x.role), ['system', 'user', 'assistant', 'user'])
+  assert.equal(ms[1].content, 'A manutenção do óleo e filtro')
+  assert.match(ms[2].content, /de 200 em 200 h/)
+  assert.match(ms[3].content, /Quando é que tenho de fazer\?/)
+})
+
+test('uma nota de manutenção gravada no diário fica lembrada com as horas do motor desse momento', async () => {
+  const guardado = {}
+  const m = mundo({ resposta: 'ok', ordem: null })
+  const p = criar(appFalso({ 'propulsion.main.runTime': 1410.2 * 3600 }), { fetch: m.fetch, saidas: () => [], memoria: { ler: () => guardado.v || {}, escrever: (x) => { guardado.v = x } } })
+  p.start({})
+  const r = rotas(p)
+  await chamar(r.post['/diario'], { text: 'Mudei o óleo e o filtro', category: 'navigation' })
+  assert.equal(guardado.v.manutencao.length, 1)
+  assert.equal(guardado.v.manutencao[0].horas, 1410.2)
+  assert.equal(guardado.v.horasMotor.horas, 1410.2)
+  await chamar(r.post['/diario'], { text: 'Rizei a grande', category: 'navigation' })
+  assert.equal(guardado.v.manutencao.length, 1, 'uma nota que não é de manutenção não entra')
+})
+
+test('manutenção do motor: responde o sistema, sem o modelo, com o plano, as horas e o que está registado', async () => {
+  const m = mundo({ resposta: 'inventei', ordem: null })
+  const mem = { horasMotor: { horas: 1401.9, quando: '2026-12-13T03:36:00Z' } }
+  const p = criar(appFalso({}), { fetch: m.fetch, saidas: () => [], memoria: { ler: () => mem, escrever: () => {} } })
+  p.start({})
+  const r = await chamar(rotas(p).post['/falar'], { texto: 'Quando é a manutenção do motor?' })
+  assert.match(r.resposta, /de 200 em 200 horas de motor ou uma vez por ano/)
+  assert.match(r.resposta, /O motor tem 1401,9 h \(última leitura, a 13\/12\/2026\)/)
+  assert.match(r.resposta, /Não tenho registo da última mudança/)
+  assert.ok(!m.pedidos.some(x => x.url.endsWith('/api/chat')), 'o modelo não é chamado')
+  // a pergunta seguinte, sem dizer de quê, continua a ser de manutenção
+  const r2 = await chamar(rotas(p).post['/falar'], { texto: 'Vê as horas e diz-me quando é que é', anteriores: [{ eu: 'x', ela: r.resposta }] })
+  assert.match(r2.resposta, /Não tenho registo da última mudança/)
+  // com a mudança registada, faz a conta
+  mem.manutencao = [{ quando: '2026-12-20T10:00:00Z', texto: 'Mudei o óleo e o filtro', horas: 1410.2 }]
+  mem.horasMotor = { horas: 1450, quando: '2027-02-01T10:00:00Z' }
+  const r3 = await chamar(rotas(p).post['/falar'], { texto: 'quando mudo o óleo?' })
+  assert.match(r3.resposta, /Mudaste-os a 20\/12\/2026, às 1410,2 h\. A próxima mudança é às 1610,2 h de motor ou a 20\/12\/2027\. O motor tem 1450,0 h .* Faltam 160,2 h\./)
+})
+
+test('"mudei o óleo, aponta no diário" é uma ordem: segue para o modelo e fica gravada', async () => {
+  const m = mundo({ resposta: 'ok', ordem: { tipo: 'diario', texto: 'Mudei o óleo e o filtro' } })
+  const r = await chamar(plugin({}, m).post['/falar'], { texto: 'Mudei hoje o óleo e o filtro, aponta no diário' })
+  assert.equal(r.gravou, true)
+})

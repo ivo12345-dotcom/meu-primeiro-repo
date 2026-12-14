@@ -80,3 +80,18 @@ test('uma resposta com letras de HTML não parte a página', async () => {
   const html = diario.render(ctx)
   assert.doesNotMatch(html, /<b>olá<\/b>|<i>x<\/i>/)
 })
+
+test('a segunda pergunta leva a conversa anterior, para o barco saber do que se está a falar', async () => {
+  const { ctx, pedidos } = contexto({ 'POST /plugins/arlequin-ecra/falar': { ok: true, resposta: 'De 200 em 200 horas.' } })
+  ctx.estado.nota = 'A manutenção do óleo e filtro'
+  await diario.acao('perguntar', {}, ctx)
+  ctx.estado.nota = 'Quando é que tenho de fazer?'
+  await diario.acao('perguntar', {}, ctx)
+  const segundo = pedidos.filter(p => p[0] === 'POST')[1][2]
+  assert.deepEqual(segundo, { texto: 'Quando é que tenho de fazer?', anteriores: [{ eu: 'A manutenção do óleo e filtro', ela: 'De 200 em 200 horas.' }] })
+})
+
+test('os botões Gravar e Perguntar não ficam cortados num ecrã estreito: a linha parte-se', () => {
+  const { ctx } = contexto()
+  assert.match(diario.render(ctx), /flex-wrap:wrap[^>]*><input type="text" id="nota"/)
+})

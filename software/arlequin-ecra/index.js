@@ -48,7 +48,19 @@ function saidasDaPasta (pasta) {
   return nomes.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) } catch { return null } }).filter(Boolean)
 }
 
-module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = execPadrao, saidas = saidasDaPasta } = {}) {
+// O que o falar com o barco lembra de uma vez para a outra (as últimas horas do motor que viu e as notas de
+// manutenção): um ficheiro na pasta de dados que o SignalK dá ao plugin. Sem essa pasta, não lembra nada.
+function memoriaEmDisco (app) {
+  const dir = typeof app.getDataDirPath === 'function' ? app.getDataDirPath() : null
+  if (!dir) return { ler: () => ({}), escrever: () => {} }
+  const f = path.join(dir, 'falar-memoria.json')
+  return {
+    ler: () => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : {} } catch { return {} } },
+    escrever: (x) => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${f}.tmp`, JSON.stringify(x)); fs.renameSync(`${f}.tmp`, f) } catch (e) { app.error(`falar: não guardei a memória: ${e && e.message ? e.message : e}`) } }
+  }
+}
+
+module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = execPadrao, saidas = saidasDaPasta, memoria = memoriaEmDisco(app) } = {}) {
   const plugin = {
     id: 'arlequin-ecra',
     name: 'Arlequin · ecrã',
@@ -72,6 +84,7 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
   }
 
   let opcoes = {}
+  let relogioHoras = null
   let ultimo = null
 
   function correr (nome, comando, res) {
@@ -180,6 +193,7 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
         app.error(`diário: POST respondeu ${r.status}`)
         return motivoLogbook(r.status)
       }
+      lembrarManutencao(text)
       return null
     } catch (e) {
       if (!(e instanceof FalhaLogbook)) app.error(`diário: ${e && e.message ? e.message : e}`)
@@ -189,16 +203,37 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
 
   // ---------- falar com o barco (lib/falar.js) ----------
   const modeloDoPortatil = falar.criar({ fetch: fetchFn, registar: (m) => app.error(m) })
+  // as horas do motor que o sistema está a ler agora, se estiver; ficam guardadas para quando não há leitura
+  function lembrarHoras () {
+    const p = app.getSelfPath?.('propulsion.main.runTime')
+    const s = p && typeof p === 'object' && 'value' in p ? p.value : p
+    const m = memoria.ler()
+    if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return m
+    const horas = Math.round(s / 360) / 10
+    if (m.horasMotor?.horas === horas) return m
+    const novo = { ...m, horasMotor: { horas, quando: new Date().toISOString() } }
+    memoria.escrever(novo)
+    return novo
+  }
+  function lembrarManutencao (texto) {
+    const m = lembrarHoras()
+    if (!falar.MANUTENCAO.test(texto)) return
+    const nota = { quando: new Date().toISOString(), texto: String(texto).slice(0, 300), ...(typeof m.horasMotor?.horas === 'number' ? { horas: m.horasMotor.horas } : {}) }
+    memoria.escrever({ ...m, manutencao: [...(Array.isArray(m.manutencao) ? m.manutencao : []), nota].slice(-40) })
+  }
   async function falarCom (req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {}
     const texto = typeof b.texto === 'string' ? b.texto.trim() : ''
     if (!texto || texto.length > falar.MAX_PERGUNTA) return res.status(400).json({ ok: false, erro: `a pergunta tem de ter 1 a ${falar.MAX_PERGUNTA} letras` })
+    // manutenção do motor: a conta é do sistema, sem o modelo
+    const direta = falar.manutencaoDireta(texto, b.anteriores, app, lembrarHoras())
+    if (direta) return res.json({ ok: true, resposta: direta })
     // o diário de hoje ajuda a responder; se o diário falhar, responde-se sem ele
     let entradas = []
     try { entradas = (await lerDia(new Date().toISOString().slice(0, 10))) || [] } catch { entradas = [] }
     let r
     try {
-      r = await modeloDoPortatil.perguntar({ texto, contexto: falar.dados(app, { saidas: saidas(opcoes.pastaDados), diario: entradas }), url: opcoes.falarUrl, modelo: opcoes.falarModelo })
+      r = await modeloDoPortatil.perguntar({ texto, contexto: falar.dados(app, { saidas: saidas(opcoes.pastaDados), diario: entradas, memoria: lembrarHoras() }), url: opcoes.falarUrl, modelo: opcoes.falarModelo, anteriores: b.anteriores })
     } catch (e) {
       if (!(e instanceof falar.FalhaModelo)) app.error(`falar: ${e && e.message ? e.message : e}`)
       return res.status(502).json({ ok: false, erro: e instanceof falar.FalhaModelo ? e.message : 'o modelo de linguagem do portátil deu um erro' })
@@ -236,9 +271,12 @@ module.exports = function (app, { fetch: fetchFn = globalThis.fetch, exec = exec
 
   plugin.start = function (props) {
     opcoes = { ...props }
+    clearInterval(relogioHoras)
+    relogioHoras = setInterval(() => { try { lembrarHoras() } catch { /* fica para a próxima */ } }, 10 * 60 * 1000)
+    relogioHoras.unref?.()
     app.setPluginStatus(`Pronto · painel em /arlequin-ecra/${opcoes.token ? '' : ' · diário sem o token de admin (configuração)'}`)
   }
-  plugin.stop = function () {}
+  plugin.stop = function () { clearInterval(relogioHoras); relogioHoras = null }
 
   return plugin
 }

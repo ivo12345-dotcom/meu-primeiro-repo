@@ -142,7 +142,7 @@ export default {
       : '<div class="lab">Ainda não há entradas hoje.</div>'
     return `<div class="col" style="flex:1.4;">
 <div class="tile rolar" data-rolar="diario-entradas" style="flex:1;"><div class="lab">Diário de hoje · ${hoje(ctx)}</div>${lista ? `<table class="grande">${lista}</table>` : vazio}</div>
-<div class="tile" style="display:flex;gap:.4rem;"><input type="text" id="nota" data-campo="nota" value="${esc(e.nota || '')}" placeholder="Escreve uma nota (Gravar) ou uma pergunta ao barco (Perguntar)"><button class="acao go" data-acao="nota">Gravar</button><button class="acao" data-acao="perguntar"${e.aPerguntar ? ' disabled' : ''}>Perguntar</button></div>
+<div class="tile" style="display:flex;gap:.4rem;flex-wrap:wrap;"><input type="text" id="nota" data-campo="nota" value="${esc(e.nota || '')}" style="flex:1 1 12rem;min-width:0;" placeholder="Escreve uma nota (Gravar) ou uma pergunta ao barco (Perguntar)"><button class="acao go" data-acao="nota">Gravar</button><button class="acao" data-acao="perguntar"${e.aPerguntar ? ' disabled' : ''}>Perguntar</button></div>
 ${cartaoFalar(e)}
 ${e.msg ? `<div class="tile ${e.msgErro ? 'perigo' : 'ok'}">${esc(e.msg)}</div>` : ''}
 ${cartaoIa(e.ia)}
@@ -183,7 +183,9 @@ ${RAPIDAS.map(([t, c, rotulo]) => `<button class="acao" data-acao="rapida" data-
       ctx.refrescar()
       const troca = { eu: pergunta, ela: '' }
       try {
-        const r = await ctx.pedir(URL_FALAR, { method: 'POST', body: { texto: pergunta } })
+        // as últimas perguntas e respostas seguem com a nova, para o barco saber do que se está a falar
+        const anteriores = (e.conversa || []).filter(c => !c.erro && c.ela).slice(0, 3).reverse().map(c => ({ eu: c.eu, ela: c.ela }))
+        const r = await ctx.pedir(URL_FALAR, { method: 'POST', body: anteriores.length ? { texto: pergunta, anteriores } : { texto: pergunta } })
         troca.ela = String(r?.resposta ?? '') || 'Não percebi. Diz-me por outras palavras.'
         if (r?.confirmar === 'tirar_rota') troca.confirmar = 'tirar_rota'
         if (r?.gravou) buscar(ctx, true)
