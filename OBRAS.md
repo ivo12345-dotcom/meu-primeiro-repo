@@ -191,6 +191,7 @@ não usar.
 | **Organizadores de estibordo** | **Recuperados** | out. 2026 | Ivo | Casquilhos novos feitos pelo Ivo |
 | **Vários moitões** | **Substituídos** | out. 2026 | Ivo | Registar quais |
 | 3.º rizo: cabo permanente ou só quando precisa | Por decidir | | | A grande tem 3 rizos (22/10) |
+| **Travão de retranca** | **A bordo** | 22/12/2026 | Ivo | Entrou a bordo a 22/12. Montagem e afinação: registar |
 
 ## 8. Velas
 
@@ -211,6 +212,11 @@ não usar.
 | As 3 baterias a sair, as 4 AGM novas e a obra do eletricista (barramentos 250 A, fusíveis MEGA e Class T, corta-corrente 300 A, SmartShunt, Cyrix-ct no lugar do PF 270, cabos 50/35/16 mm², circuitos do EV-100 e do Pi, ventilação das de ácido livre) | **Por fazer** | | eletricista / Ivo | Esquema entregue a 10/10 (`docs/esquema-eletrico-eletricista.pdf`). Depois das 4 novas: `energia.capacidadeAh` a 576 no plugin |
 | Solar: 2 × Yingli PANDA 625 W + 2 × MPPT SmartSolar 100/50 + fusíveis 63 A + estrutura inox do teto | Por fazer | | | Medidas do arco por tirar; estrutura de serralheiro |
 | Carregador de cais Invac Duovolt: perfil AGM por confirmar na placa | A confirmar | | | Se não tiver, Blue Smart IP22 12/30 (opcional) |
+| **Victron SmartShunt 500 A** no negativo do banco de serviço | **Instalado e provado** | 22/12/2026 | Ivo | Lado BATERIA: só os 5 negativos de serviço (2 × TG1101 + TL652 + 2 × TK960, 477 Ah nominais). Lado SISTEMA: tudo o resto (motor, régua de negativos, inversor, carregador de cais). Fio fino vermelho no positivo da bateria de arranque (lê só a tensão dela). Provado a 22/12 com leitura no portátil: consumos a negativo, alternador e carregador de cais a positivo, o inversor passa pelo shunt. **Capacidade real do banco por medir** (descarga controlada): até lá a percentagem e as horas não são de fiar |
+| Bombas de porão (2; uma 3.ª para mais tarde) **fora do shunt** | Decidido | 22/12/2026 | Ivo | Só trabalham pelas boias ou por ordem do Ivo; ficam ligadas direto à bateria |
+| Corta-corrente do positivo de serviço gasto (falhou a 22/12, já contornado) | **Por comprar** | 22/12/2026 | Ivo | Novo: ON/OFF, 300 A, 12 V, bornes M10 |
+| Banco de serviço cai a 11,8 V com 56 A (inversor) | A investigar | 22/12/2026 | | Baterias cansadas ou um terminal fraco; causa por ver |
+| SmartShunt no ecrã do sistema (tensão, entra/sai, contador, bateria do motor) | Por fazer | | Claude | Acordado em 3 fases; a 1.ª é só consulta, sem avisos |
 
 ## 10. Navegação e eletrónica (sistema do Pi)
 
@@ -221,6 +227,9 @@ não usar.
 | Material da fase 1 nas outras lojas (SVB: 2 × A06045 e porta-fusível; OpenMarine: HAT e módulo 12→5 V; Botnroll; o-charts; RaspberryPi.dk) | Por comprar | | | |
 | Instalação a bordo: Pi + MacArthur na caixa ASA, ecrã na roda, sensores (gasóleo, barómetro, frigorífico, bombas), J1939 do motor | Por fazer | | | Depois do material |
 | Rede SeaTalkng do EV-100 com o Pi e o AIS (2 × A06045) | Por fazer | após 20/11 | | |
+| **Roda do log nova** (a velha não dava impulsos) | **Encomendada** | 22/12/2026 | Ivo | Quando chegar: fio do meio → fio 7, malha → fio 6 da caixa 1; rodar à mão e ver a velocidade no ecrã |
+| Raspberry Pi 5 de 8 GB | Por encomendar | 22/12/2026 | Ivo | Tentou encomendar a 22/12, não conseguiu. Alimentação a bordo: conversor 12 → 5 V, 5 A, com entrada larga (o banco vai de 11 a quase 15 V) |
+| Modo de vigia à distância: router 4G + Pi (a MacArthur fica guardada por agora), vento, adornamento e agitação com o barco amarrado; mais tarde alagamento, fumo, monóxido e câmaras | Ideia, por desenhar | 22/12/2026 | | Depois de fechada a auditoria |
 | Equipamento existente que se mantém: Garmin GPSMAP 421, AIS em-trak B330, NASA vento/log/sonda, VHF Navicom RT750, radar JRC 1000, Lowrance HDS-9 (solta) | Existente | | | Radar e sonda TotalScan em pausa (decisão de 02/10) |
 
 ## 11. Gasóleo e água
@@ -236,7 +245,7 @@ não usar.
 | Obra | Estado | Data | Quem | Notas |
 |---|---|---|---|---|
 | Extintores, pirotecnia, balsa, coletes, arnês e linhas de vida, EPIRB/PLB | A confirmar | | | Validades e onde estão |
-| Bomba de porão automática e manual | A confirmar | | | A automática fica ligada direto à bateria (esquema) |
+| Bombas de porão: 2 a bordo (uma 3.ª para mais tarde), com boias | Existente | 22/12/2026 | Ivo | Ligadas direto à bateria, fora do shunt (decisão de 22/12) |
 | Alarme sonoro a solo (besouros do sistema) e zona de segurança AIS no Garmin | Por fazer | | | |
 
 ## 13. Peças substituídas (lista corrida)
